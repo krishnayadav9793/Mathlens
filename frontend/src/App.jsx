@@ -38,7 +38,7 @@ import Step21VectorNorms from './steps/Step21VectorNorms';
 import Step22QRDecomposition from './steps/Step22QRDecomposition';
 import Step23QRMatrixNorms from './steps/Step23QRMatrixNorms';
 
-import { Analytics } from "@vercel/analytics/react"
+// import { Analytics } from "@vercel/analytics/react"
 import { getFeatureByStep, FEATURES, VISIBLE_FEATURES, MAX_VISIBLE_STEP, TOTAL_VISIBLE_LABS } from './config/features';
 import './index.css';
 import './App.css';
@@ -491,7 +491,7 @@ export default function App() {
         isOpen={isCreditsOpen}
         onClose={() => setIsCreditsOpen(false)}
       /> */}
-      <Analytics />
+      {/* <Analytics /> */}
     </div>
   );
 }
