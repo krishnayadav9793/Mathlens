@@ -1447,122 +1447,146 @@ export const MODULE_DOCUMENTATION = {
     code: '17',
     title: 'Ray Optics & Optical Matrices',
     category: 'Ray Optics',
-    oneLiner: 'Model light rays as 2D direction vectors and optical reflections as 2×2 linear matrix transformations.',
-    formula: 'd\' = R \\cdot d, \\quad R_x = \\begin{bmatrix} 1 & 0 \\\\ 0 & -1 \\end{bmatrix}, \\quad R_y = \\begin{bmatrix} -1 & 0 \\\\ 0 & 1 \\end{bmatrix}, \\quad R_y R_x = R_x R_y = -I',
-    formulaDisplay: 'd\' = R · d,  R_x = [1 0; 0 −1],  R_y = [−1 0; 0 1],  R_y · R_x = −I',
+    oneLiner:
+      'Model light rays as 2D spatial vectors, rotate beams via rotation matrix R(θ), formalize specular plane mirror reflection using d_r = R(θ)d_i, and analyze successive reflections (retroreflection: R_y · R_x = −I).',
+    formula:
+      'd_r = R(\\theta) d_i, \\quad R(\\theta) = \\begin{bmatrix} \\cos 2\\theta & \\sin 2\\theta \\\\ \\sin 2\\theta & -\\cos 2\\theta \\end{bmatrix}, \\quad R_{\\text{rot}}(\\theta) = \\begin{bmatrix} \\cos\\theta & -\\sin\\theta \\\\ \\sin\\theta & \\cos\\theta \\end{bmatrix}, \\quad R_y R_x = -I',
+    formulaDisplay:
+      'd_r = R(θ) · d_i,  R(θ) = [cos 2θ  sin 2θ; sin 2θ  −cos 2θ],  R_rot(θ) = [cosθ  −sinθ; sinθ  cosθ],  R_y · R_x = −I',
     whatIsThis:
-      'In geometric and matrix optics, a light ray traveling through a 2D optical system is modeled as a direction vector d = [dx, dy]ᵀ. When a light ray strikes a mirror or passes through optical components, Snell\'s Law and the Law of Reflection are expressed as linear matrix multiplications d′ = R · d. By chaining matrices together, optical engineers track millions of laser beams through complex lens trains, mirrors, and retroreflectors.',
+      'In geometric and matrix optics, propagating light rays in a 2D optical system are modeled as spatial direction vectors d = [dx, dy]ᵀ. Optical transformations—including rigid beam steering, specular plane mirror reflection, and successive reflections from multiple mirrors—are represented rigorously as linear 2×2 matrix operators. By representing optical elements as matrices, optical physicists and laser engineers evaluate multi-element mirror setups, resonators, and retroreflectors through straightforward matrix multiplication.',
     whyNeedIt:
-      'Designing telescope systems, laser resonators, camera lenses, and retroreflectors requires calculating light ray trajectories with extreme precision. Ray Transfer Matrix Analysis (ABCD matrix formalism) replaces laborious manual trigonometry with compact, high-speed matrix multiplications.',
+      'Designing telescope optics, laser cavity resonators, LIDAR sensor systems, camera optics, and orbital retroreflectors requires tracking ray trajectories with high mathematical precision. Matrix optics replaces tedious manual trigonometry and geometric constructions with efficient, programmable matrix operations d′ = M · d that scale seamlessly across complex optical trains.',
     subsections: [
       {
-        title: 'Light Rays as 2D Direction Vectors',
+        title: '1. Light Rays as 2D Direction Vectors',
         content:
-          'A propagating beam of light in the xy-plane is formalized as a direction vector d = [dx, dy]ᵀ:\n' +
-          '• Horizontal velocity component dx and vertical velocity component dy.\n' +
-          '• Ray slope: m = dy / dx.\n' +
-          '• Propagation angle relative to the optical x-axis: θ = atan2(dy, dx).\n' +
-          '• Beam magnitude/speed: ‖d‖ = √(dx² + dy²).',
-        formula: 'd = \\begin{bmatrix} dx \\\\ dy \\end{bmatrix}, \\quad m = \\frac{dy}{dx}, \\quad \\|d\\| = \\sqrt{dx^2 + dy^2}'
+          'A propagating ray of light in the xy-plane is formalized as a direction vector d = [dx, dy]ᵀ:\n' +
+          '• Horizontal propagation component dx and vertical propagation component dy.\n' +
+          '• Unit direction vector: d̂ = d / ‖d‖ = [cos φ, sin φ]ᵀ, normalized to unit length.\n' +
+          '• Spatial ray slope: m = dy / dx.\n' +
+          '• Propagation trajectory angle relative to the positive x-axis: φ = atan2(dy, dx).\n' +
+          '• Optical speed / vector magnitude: ‖d‖ = √(dx² + dy²).',
+        formula: 'd = \\begin{bmatrix} dx \\\\ dy \\end{bmatrix}, \\quad \\hat{d} = \\frac{d}{\\|d\\|}, \\quad m = \\frac{dy}{dx}, \\quad \\|d\\| = \\sqrt{dx^2 + dy^2}'
       },
       {
-        title: 'Specular Mirror Reflection & The Involution Property (R² = I)',
+        title: '2. Angular Rotation of a Light Ray via R(θ)',
         content:
-          'When light strikes a flat mirror, the angle of incidence equals the angle of reflection (θ_i = θ_r):\n' +
-          '• Horizontal Mirror (x-axis): Reverses vertical velocity dy while preserving dx: R_x = [[1, 0], [0, −1]].\n' +
-          '• Vertical Mirror (y-axis): Reverses horizontal velocity dx while preserving dy: R_y = [[−1, 0], [0, 1]].\n' +
-          '• Normal Incidence: When incidence angle i = 0°, reflection angle r = 0°, bouncing the beam directly back along its normal.\n' +
-          '• Involution Property: Reflecting twice across the same mirror returns the ray to its initial state: R_x² = I and R_y² = I.\n' +
-          '• Orientation Inversion: Every single reflection has determinant det(R) = −1, flipping ray chirality (handedness).',
-        formula: 'R_x = \\begin{bmatrix} 1 & 0 \\\\ 0 & -1 \\end{bmatrix}, \\quad R_x^2 = I, \\quad \\det(R_x) = -1'
+          'Rotating a light beam counter-clockwise through angle θ about the optical pivot is achieved by multiplying the ray vector by the orthogonal 2D rotation matrix R_rot(θ):\n' +
+          '• d′ = R_rot(θ) · d = [[cos θ, −sin θ], [sin θ, cos θ]] · [dx, dy]ᵀ = [dx cos θ − dy sin θ, dx sin θ + dy cos θ]ᵀ.\n' +
+          '• Length Conservation: Because R_rot(θ) is orthogonal, ‖d′‖ = ‖d‖. The ray length is preserved without stretching.\n' +
+          '• Determinant: det(R_rot(θ)) = cos²θ + sin²θ = +1. Rotation preserves ray chirality and orientation without reflection.',
+        formula: 'R_{\\text{rot}}(\\theta) = \\begin{bmatrix} \\cos\\theta & -\\sin\\theta \\\\ \\sin\\theta & \\cos\\theta \\end{bmatrix}, \\quad d\' = R_{\\text{rot}}(\\theta) d, \\quad \\det(R_{\\text{rot}}(\\theta)) = +1'
       },
       {
-        title: 'Beam Rotation via Rotation Matrices R(θ)',
+        title: '3. Specular Plane Mirror Reflection Matrix R(θ)',
         content:
-          'Rotating a light beam by angle θ is achieved by multiplying the ray vector by the standard 2D rotation matrix R(θ):\n' +
-          'd′ = R(θ) · d = [[cosθ, −sinθ], [sinθ, cosθ]] · [dx, dy]ᵀ.\n' +
-          'Because det(R(θ)) = cos²θ + sin²θ = 1, rotation preserves ray magnitude ‖d‖ and orientation without reflection.',
-        formula: 'R(\\theta) = \\begin{bmatrix} \\cos\\theta & -\\sin\\theta \\\\ \\sin\\theta & \\cos\\theta \\end{bmatrix}, \\quad \\det(R(\\theta)) = 1'
+          'For a flat plane mirror inclined at an angle θ with respect to the horizontal x-axis, specular reflection is governed by the reflection matrix R(θ):\n' +
+          '• Reflection Matrix: R(θ) = [[cos 2θ, sin 2θ], [sin 2θ, −cos 2θ]].\n' +
+          '• Reflected Ray Formula: d_r = R(θ) · d_i, where d_i is the incident ray vector arriving at the mirror.\n' +
+          '• Mirror Normal Vector: n̂ = [−sin θ, cos θ]ᵀ, pointing perpendicularly into the reflective half-plane.\n' +
+          '• Law of Reflection: The angle of incidence i equals the angle of reflection r (i = r), both measured strictly from the mirror normal n̂.\n' +
+          '• Horizontal Mirror (θ = 0°): R(0°) = [[1, 0], [0, −1]] = R_x, preserving dx while reversing dy (dy′ = −dy).\n' +
+          '• Vertical Mirror (θ = 90°): R(90°) = [[−1, 0], [0, 1]] = R_y, reversing dx while preserving dy (dx′ = −dx).\n' +
+          '• Normal Incidence (i = 0°): The ray strikes directly along n̂, yielding d_r = −d_i (retracing its incoming path with a 180° turnaround).\n' +
+          '• Involution Property: Reflecting twice across the same mirror plane returns the ray to its initial state: R(θ)² = I.\n' +
+          '• Determinant: det(R(θ)) = −cos² 2θ − sin² 2θ = −1, representing chiral inversion (orientation flip).\n' +
+          '• Core Principle: This shows that the direction of the reflected ray is governed by both the incident ray direction and the orientation of the mirror plane.',
+        formula: 'R(\\theta) = \\begin{bmatrix} \\cos 2\\theta & \\sin 2\\theta \\\\ \\sin 2\\theta & -\\cos 2\\theta \\end{bmatrix}, \\quad d_r = R(\\theta) d_i, \\quad R(\\theta)^2 = I, \\quad \\det(R(\\theta)) = -1'
       },
       {
-        title: 'Successive Reflections & 90° Corner Cube Retroreflection',
+        title: '4. Successive Reflections & 90° Corner Cube Retroreflection',
         content:
-          'When light bounces off two perpendicular plane mirrors at 90° (first horizontal mirror R_x, then vertical mirror R_y):\n' +
-          'R_total = R_y · R_x = [[−1, 0], [0, 1]] · [[1, 0], [0, −1]] = [[−1, 0], [0, −1]] = −I.\n' +
-          'Notice that R_y · R_x = R_x · R_y = −I (the matrices commute to −I!).\n' +
-          'Multiplying any incoming ray d by −I yields d′′ = −I · d = −d.\n' +
-          'The beam emerges exactly anti-parallel (180° reversed) to its incoming direction, regardless of the angle of incidence!\n' +
-          'For two plane mirrors intersecting at an arbitrary angle α, two successive reflections produce a pure rotation by angle 2α: R₂ · R₁ = R(2α).',
-        formula: 'R_y \\cdot R_x = R_x \\cdot R_y = -I = \\begin{bmatrix} -1 & 0 \\\\ 0 & -1 \\end{bmatrix} \\implies d\'\' = -d'
+          'When light undergoes two successive reflections across two plane mirrors intersecting at angle α:\n' +
+          '• General Dual Reflection Theorem: Two successive reflections from mirrors separated by angle α produce a net pure rotation by 2α: R₂ · R₁ = R_rot(2α).\n' +
+          '• Perpendicular Mirrors (α = 90° Corner Reflector): R_total = R_y · R_x = [[−1, 0], [0, 1]] · [[1, 0], [0, −1]] = [[−1, 0], [0, −1]] = −I.\n' +
+          '• Commutativity at 90°: R_y · R_x = R_x · R_y = −I. Because the matrices commute to −I, the reflection order does not matter!\n' +
+          '• Retroreflection: Multiplying any incoming ray d_i by −I produces d_r2 = −I · d_i = −d_i. The beam emerges exactly anti-parallel (180° reversed) to its incoming direction, regardless of the angle of incidence!\n' +
+          '• Non-Commutativity for α ≠ 90°: Order A (M1 then M2) rotates by +2α, while Order B (M2 then M1) rotates by −2α. The emerging rays diverge by |4α| mod 360°.',
+        formula: 'R_y R_x = R_x R_y = -I = \\begin{bmatrix} -1 & 0 \\\\ 0 & -1 \\end{bmatrix} \\implies d_{r2} = -d_i, \\quad R_2 R_1 = R_{\\text{rot}}(2\\alpha)'
       }
     ],
     howItWorks: [
       {
         step: 1,
-        title: 'Define Ray Vector (d)',
-        description: 'Represent the propagating light beam as direction vector d = [dx, dy]ᵀ.'
+        title: 'Define Ray Direction Vector',
+        description: 'Represent the optical beam as direction vector d = [dx, dy]ᵀ with unit normalization d̂ = d / ‖d‖.'
       },
       {
         step: 2,
-        title: 'Apply Reflection Matrix',
-        description: 'Multiply by mirror matrix R_x to invert vertical velocity: d′ = R_x · d = [dx, −dy]ᵀ.'
+        title: 'Rotate Beam via R_rot(θ)',
+        description: 'Multiply by standard 2D rotation matrix R_rot(θ) = [cosθ, −sinθ; sinθ, cosθ] to steer the ray without distortion.'
       },
       {
         step: 3,
-        title: 'Rotate via R(θ)',
-        description: 'Multiply by rotation matrix R(θ) to steer the light beam through angle θ without distortion.'
+        title: 'Specular Mirror Reflection R(θ)',
+        description: 'Reflect off a mirror inclined at angle θ via d_r = R(θ) · d_i where R(θ) = [cos 2θ, sin 2θ; sin 2θ, −cos 2θ].'
       },
       {
         step: 4,
-        title: '90° Retroreflection',
-        description: 'Reflect off perpendicular mirrors to achieve matrix product −I, sending light 180° back to its source.'
+        title: 'Multi-Mirror Retroreflection',
+        description: 'Reflect off perpendicular mirrors (α = 90°) to achieve composite product −I, sending light 180° back toward its source.'
       }
     ],
     symbols: [
       { symbol: 'd = [dx, dy]ᵀ', name: 'Ray Direction Vector', meaning: 'Spatial direction and velocity vector of propagating light ray.' },
-      { symbol: 'R_x', name: 'Horizontal Mirror Matrix', meaning: '[[1, 0], [0, −1]] reflecting across the horizontal plane.' },
-      { symbol: 'R_y', name: 'Vertical Mirror Matrix', meaning: '[[−1, 0], [0, 1]] reflecting across the vertical plane.' },
-      { symbol: '-I', name: 'Retroreflector Matrix', meaning: '[[−1, 0], [0, −1]] reversing ray direction 180° back toward source.' },
-      { symbol: 'R(θ)', name: 'Beam Rotation Matrix', meaning: '[[cosθ, −sinθ], [sinθ, cosθ]] steering beam angle.' },
-      { symbol: 'α', name: 'Mirror Intersection Angle', meaning: 'Angle between two intersecting mirrors; successive reflection yields R(2α).' }
+      { symbol: 'd̂', name: 'Unit Direction Vector', meaning: 'd / ‖d‖, normalized unit-length vector indicating beam direction.' },
+      { symbol: 'R_rot(θ)', name: 'Beam Rotation Matrix', meaning: '[[cosθ, −sinθ], [sinθ, cosθ]] steering the beam angle rigidly.' },
+      { symbol: 'θ', name: 'Mirror Orientation Angle', meaning: 'Angle between the mirror plane and the optical x-axis (0° to 180°).' },
+      { symbol: 'R(θ)', name: 'Plane Mirror Reflection Matrix', meaning: '[[cos 2θ, sin 2θ], [sin 2θ, −cos 2θ]] reflecting rays across mirror plane θ.' },
+      { symbol: 'n̂', name: 'Mirror Normal Unit Vector', meaning: '[−sin θ, cos θ]ᵀ perpendicular to the reflective mirror surface.' },
+      { symbol: 'i, r', name: 'Incidence & Reflection Angles', meaning: 'Angles measured from mirror normal n̂; Snell’s Law: i = r.' },
+      { symbol: 'R_x', name: 'Horizontal Mirror Matrix', meaning: '[[1, 0], [0, −1]] reflecting across the horizontal x-axis (θ = 0°).' },
+      { symbol: 'R_y', name: 'Vertical Mirror Matrix', meaning: '[[−1, 0], [0, 1]] reflecting across the vertical y-axis (θ = 90°).' },
+      { symbol: '-I', name: 'Retroreflector Composite Matrix', meaning: '[[−1, 0], [0, −1]] reversing ray direction 180° back toward source.' },
+      { symbol: 'α', name: 'Intersection Angle Between Mirrors', meaning: 'Angle separating two plane mirrors; successive reflection yields rotation R_rot(2α).' }
     ],
     additionalFormulas: [
-      { label: 'Ray Direction Vector', formula: 'd = [dx, dy]^T, \\quad \\|d\\| = \\sqrt{dx^2 + dy^2}', desc: 'Cartesian representation of propagating light ray.' },
-      { label: 'Mirror Involution Property', formula: 'R_x^2 = I, \\quad R_y^2 = I', desc: 'Reflecting twice across the same mirror returns original ray.' },
-      { label: 'Corner Cube Retroreflection', formula: 'R_y \\cdot R_x = -I \\implies d\'\' = -d', desc: 'Perpendicular mirrors reverse ray direction by 180° regardless of incidence.' },
-      { label: 'Dual Mirror Rotation Theorem', formula: 'R_2 \\cdot R_1 = R(2\\alpha)', desc: 'Reflecting across two mirrors angled at α produces a pure rotation by 2α.' }
+      { label: 'Normalized Ray Vector', formula: '\\hat{d} = \\frac{d}{\\|d\\|} = \\begin{bmatrix} \\cos\\phi \\\\ \\sin\\phi \\end{bmatrix}', desc: 'Unit-length direction vector with trajectory angle φ.' },
+      { label: 'Beam Rotation Matrix', formula: 'R_{\\text{rot}}(\\theta) = \\begin{bmatrix} \\cos\\theta & -\\sin\\theta \\\\ \\sin\\theta & \\cos\\theta \\end{bmatrix}', desc: 'Steers light beam by angle θ; det(R) = +1.' },
+      { label: 'Inclined Mirror Reflection Matrix', formula: 'R(\\theta) = \\begin{bmatrix} \\cos 2\\theta & \\sin 2\\theta \\\\ \\sin 2\\theta & -\\cos 2\\theta \\end{bmatrix}', desc: 'Specular reflection matrix for mirror inclined at angle θ with x-axis.' },
+      { label: 'Reflected Ray Vector', formula: 'd_r = R(\\theta) d_i', desc: 'Direct linear matrix multiplication computing reflected ray direction.' },
+      { label: 'Mirror Involution Property', formula: 'R(\\theta)^2 = I', desc: 'Reflecting twice across the same mirror plane restores the original ray vector.' },
+      { label: 'Corner Cube Retroreflection', formula: 'R_y R_x = R_x R_y = -I \\implies d_{r2} = -d_i', desc: 'Perpendicular 90° mirrors reverse ray direction by 180° regardless of incidence.' },
+      { label: 'Dual Mirror Rotation Theorem', formula: 'R_2 \\cdot R_1 = R_{\\text{rot}}(2\\alpha)', desc: 'Reflecting across two mirrors angled at α produces a pure rotation by 2α.' }
     ],
     workedExample: {
-      title: 'Ray Hitting a Perpendicular Corner Cube Reflector',
-      input: 'Incident laser ray d = [3, -2]ᵀ reflecting off horizontal mirror R_x then vertical mirror R_y:',
+      title: 'Ray Rotation and Plane Mirror Reflection Calculations',
+      input: '1) Initial ray d = [2, 1]ᵀ rotated by θ = 30°.\n2) Incident ray d_i = [0.707, -0.707]ᵀ reflected off mirror inclined at θ = 30°.\n3) Ray entering perpendicular 90° corner reflector (Rx then Ry):',
       matrixDisplay: [
-        [1, 0],
-        [0, -1]
+        [0.866, -0.5],
+        [0.5, 0.866]
       ],
       calculation:
-        'First reflection: d\' = R_x · d = [[1, 0], [0, -1]] · [3, -2]ᵀ = [3, 2]ᵀ\n' +
-        'Second reflection: d\'\' = R_y · d\' = [[-1, 0], [0, 1]] · [3, 2]ᵀ = [-3, 2]ᵀ\n' +
-        'Total transformation: R_y · R_x = [[-1, 0], [0, -1]] = -I\n' +
-        '-I · [3, -2]ᵀ = [-3, 2]ᵀ = -[3, -2]ᵀ (Exact 180° reverse direction!)',
-      output: 'The light ray reflects back exactly parallel to its original incoming path.'
+        'Example 1 (Beam Rotation):\n' +
+        'R_rot(30°) = [[cos 30°, -sin 30°], [sin 30°, cos 30°]] = [[0.866, -0.500], [0.500, 0.866]]\n' +
+        'd\' = R_rot(30°) · [2, 1]ᵀ = [2(0.866) - 1(0.500), 2(0.500) + 1(0.866)]ᵀ = [1.232, 1.866]ᵀ\n\n' +
+        'Example 2 (Plane Mirror Reflection with θ = 30°):\n' +
+        '2θ = 60° → cos(60°) = 0.500, sin(60°) = 0.866\n' +
+        'R(30°) = [[cos 60°, sin 60°], [sin 60°, -cos 60°]] = [[0.500, 0.866], [0.866, -0.500]]\n' +
+        'd_r = R(30°) · [0.707, -0.707]ᵀ = [0.500(0.707) + 0.866(-0.707), 0.866(0.707) - 0.500(-0.707)]ᵀ = [-0.259, 0.966]ᵀ\n\n' +
+        'Example 3 (90° Corner Retroreflector):\n' +
+        'R_y · R_x = [[-1, 0], [0, 1]] · [[1, 0], [0, -1]] = [[-1, 0], [0, -1]] = -I\n' +
+        'd\'\' = -I · [0.707, -0.707]ᵀ = [-0.707, 0.707]ᵀ = -d_i (Exact 180° turnaround!)',
+      output: 'All optical beam paths match linear matrix operations d\' = R · d with absolute geometric precision.'
     },
     observations: [
-      'A plane mirror is an involution: R² = I (reflecting twice across the same mirror returns the original direction).',
-      'Two perpendicular mirrors form a retroreflector with matrix product R_y · R_x = −I.',
-      'A retroreflector returns any light ray back toward its source regardless of the initial angle of incidence.',
-      'Single reflections reverse chiral orientation (det = −1), while two reflections restore orientation (det = (−1)(−1) = +1).'
+      'A plane mirror reflection matrix is an involution: R(θ)² = I (reflecting twice restores the original direction).',
+      'The direction of the reflected ray is governed by both the incident ray direction and the orientation of the mirror plane: d_r = R(θ)d_i.',
+      'Two perpendicular mirrors form a retroreflector with matrix product R_y · R_x = −I, returning rays antiparallel regardless of incident angle.',
+      'Single reflections reverse chiral orientation (det = −1), while pure beam rotations preserve orientation (det = +1).'
     ],
     applications: [
-      { name: 'Apollo Lunar Laser Ranging Retroreflectors', desc: 'Astronauts placed corner-cube prism reflectors on the Moon to measure Earth-Moon distance with millimeter laser precision.' },
-      { name: 'Highway & Bicycle Safety Reflectors', desc: 'Corner-cube reflectors bounce car headlight beams directly back to the driver’s eyes in the dark.' },
-      { name: 'Laser Cavity Resonators', desc: 'ABCD optical transfer matrices simulate photon round-trips inside helium-neon and ultrafast fiber laser cavities.' },
-      { name: 'Surveying & LIDAR Prisms', desc: 'Optical surveying total stations measure kilometer distances using retroreflecting target prisms.' }
+      { name: 'Apollo Lunar Laser Ranging Retroreflectors', desc: 'Astronauts placed corner-cube prism retroreflectors on the Moon to measure Earth-Moon distance with millimeter laser precision.' },
+      { name: 'Laser Cavity Resonators & ABCD Matrices', desc: 'Transfer matrices simulate optical photon round-trips inside helium-neon and ultrafast fiber laser cavities.' },
+      { name: 'Highway & Bicycle Safety Retroreflectors', desc: 'Corner-cube micro-prisms bounce vehicle headlight beams directly back to the driver’s eyes in the dark.' },
+      { name: 'Computer Graphics & Photorealistic Ray Tracing', desc: 'Matrix linear transformations d_r = R(θ)d_i accelerate real-time specular highlights and mirror reflections on GPU shaders.' }
     ],
     keyTakeaways: [
-      'Light rays in 2D are vectors [dx, dy]ᵀ; optical reflections are matrix multiplications.',
-      'A single mirror reflection matrix has det(R) = −1 and satisfies the involution rule R² = I.',
-      'Perpendicular mirrors multiply to −I, returning rays directly back toward their source.',
-      'Successive reflections across mirrors angled at α equal a pure rotation by 2α: R₂ · R₁ = R(2α).'
+      'Propagating light rays are spatial vectors d = [dx, dy]ᵀ; optical reflections and rotations are linear matrix transformations.',
+      'The reflection matrix for a mirror inclined at angle θ with the x-axis is R(θ) = [cos 2θ, sin 2θ; sin 2θ, −cos 2θ], with d_r = R(θ)d_i.',
+      'Perpendicular mirrors (α = 90°) commute to R_y · R_x = −I, achieving retroreflection (d_r2 = −d_i).',
+      'Successive reflections across mirrors separated by angle α create a pure rotation by 2α: R₂ · R₁ = R_rot(2α).'
     ]
   },
 

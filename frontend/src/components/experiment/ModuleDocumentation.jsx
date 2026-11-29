@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import katex from 'katex';
+// KaTeX runtime resolver with zero build-dependency failure
+const getKaTeX = () => (typeof window !== 'undefined' ? window.katex : null);
 import {
   BookOpen,
   ChevronDown,
@@ -78,22 +79,26 @@ export function formatMathText(str) {
 
 export function MathView({ math, displayMode = false, className = '' }) {
   if (!math) return null;
-  try {
-    const html = katex.renderToString(math, {
-      throwOnError: false,
-      displayMode,
-      strict: false,
-      trust: true
-    });
-    return (
-      <span
-        className={`math-rendered ${displayMode ? 'math-display' : 'math-inline'} ${className}`}
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
-    );
-  } catch {
-    return <code className={`math-fallback ${className}`}>{formatMathText(math)}</code>;
+  const k = getKaTeX();
+  if (k) {
+    try {
+      const html = k.renderToString(math, {
+        throwOnError: false,
+        displayMode,
+        strict: false,
+        trust: true
+      });
+      return (
+        <span
+          className={`math-rendered ${displayMode ? 'math-display' : 'math-inline'} ${className}`}
+          dangerouslySetInnerHTML={{ __html: html }}
+        />
+      );
+    } catch {
+      // Fall through to text fallback
+    }
   }
+  return <code className={`math-fallback ${className}`}>{formatMathText(math)}</code>;
 }
 
 export function renderFormattedContent(text) {

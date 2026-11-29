@@ -1,5 +1,6 @@
-import QRCode from 'qrcode';
-import jsQR from 'jsqr';
+// Fallback resolvers for browser/bundle environment
+const QRCode = typeof window !== 'undefined' ? window.QRCode : null;
+const jsQR = typeof window !== 'undefined' ? window.jsQR : null;
 
 // 5x5 Binary Shapes for Step 1
 export const SHAPE_PRESETS_5X5 = {
