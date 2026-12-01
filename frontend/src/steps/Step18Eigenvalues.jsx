@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import StepFooter from '../components/layout/StepFooter';
 import ModuleDocumentation from '../components/experiment/ModuleDocumentation';
+import { MathEquationCard } from '../components/math/MathView';
 
 // Procedural preset graphics rendered onto an offscreen canvas
 function drawPresetGraphic(ctx, presetId, size) {
@@ -1219,13 +1220,17 @@ export default function Step18Eigenvalues({ onSelectStep }) {
                   <span>Current Linear System</span>
                 </h4>
               </div>
-              <div style={{ padding: '0.65rem 0.85rem', borderRadius: 8, background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', fontFamily: 'var(--font-mono)', fontSize: '0.78rem', textAlign: 'center', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
-                  A = [{lambdaX.toFixed(1)} &nbsp; 0; &nbsp; 0 &nbsp; {lambdaY.toFixed(1)}]
-                </div>
-                <div style={{ fontSize: '0.70rem', color: 'var(--text-secondary)' }}>
-                  Av₁ = {lambdaX.toFixed(1)} · [1, 0]ᵀ &nbsp; | &nbsp; Av₂ = {lambdaY.toFixed(1)} · [0, 1]ᵀ
-                </div>
+              <div className="math-cards-container">
+                <MathEquationCard
+                  label="Diagonal Matrix A"
+                  formula={`A = \\begin{bmatrix} ${lambdaX.toFixed(1)} & 0 \\\\ 0 & ${lambdaY.toFixed(1)} \\end{bmatrix}`}
+                  interpretation="Diagonal entries define independent scaling along the horizontal and vertical axes."
+                />
+                <MathEquationCard
+                  label="Eigenvector Scaling"
+                  formula={`A\\mathbf{v}_1 = ${lambdaX.toFixed(1)}\\begin{bmatrix} 1 \\\\ 0 \\end{bmatrix}, \\quad A\\mathbf{v}_2 = ${lambdaY.toFixed(1)}\\begin{bmatrix} 0 \\\\ 1 \\end{bmatrix}`}
+                  interpretation={`Principal eigenvalues: λ₁ = ${lambdaX.toFixed(1)}, λ₂ = ${lambdaY.toFixed(1)}.`}
+                />
               </div>
             </div>
           </div>
@@ -1550,16 +1555,15 @@ export default function Step18Eigenvalues({ onSelectStep }) {
                       <span>Line Subspace vs. Arrow Orientation</span>
                     </h4>
                   </div>
-                  <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: '0.45rem', lineHeight: 1.45 }}>
+                  <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: '0.55rem', lineHeight: 1.45 }}>
                     <p style={{ margin: 0 }}>
                       <strong>Subspace Invariance:</strong> An eigenvector only requires that Av lies within the <em>1-dimensional subspace</em> (the infinite straight line) spanned by v:
                     </p>
-                    <div style={{ padding: '0.45rem 0.65rem', borderRadius: 6, background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', fontFamily: 'var(--font-mono)', textAlign: 'center', fontSize: '0.74rem', color: 'var(--text-primary)' }}>
-                      A · v₁ = [-1 &nbsp; 0; 0 &nbsp; 1] · [1, 0]ᵀ = [-1, 0]ᵀ = (-1) · v₁
-                    </div>
-                    <p style={{ margin: 0 }}>
-                      The scalar factor λ = −1 reverses orientation along the axis, but <strong>preserves its direction as a line</strong>. Thus, v₁ = [1, 0]ᵀ remains a valid eigenvector.
-                    </p>
+                    <MathEquationCard
+                      label="Reflection Eigenvalue Verification"
+                      formula={"A\\mathbf{v}_1 = \\begin{bmatrix} -1 & 0 \\\\ 0 & 1 \\end{bmatrix} \\begin{bmatrix} 1 \\\\ 0 \\end{bmatrix} = \\begin{bmatrix} -1 \\\\ 0 \\end{bmatrix} = (-1)\\mathbf{v}_1"}
+                      interpretation="Scalar λ = −1 flips the arrow direction while keeping it strictly on the same 1D span line."
+                    />
                   </div>
                 </motion.div>
               )}

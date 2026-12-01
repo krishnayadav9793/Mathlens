@@ -782,18 +782,21 @@ export default function Step19MatrixRank({ onSelectStep }) {
               </div>
 
               <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                <p style={{ margin: '0 0 0.4rem 0' }}>
+                <p style={{ margin: '0 0 0.45rem 0' }}>
                   Convert each 2×2 image matrix into a 4×1 column vector:
                 </p>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.4rem', marginBottom: '0.6rem', textAlign: 'center', fontFamily: 'var(--font-mono)', fontSize: '0.74rem' }}>
-                  <div style={{ background: 'var(--bg-secondary)', padding: '0.4rem', borderRadius: 6, border: '1px solid var(--border-color)' }}>
-                    vec(A) = [{vecA.join(', ')}]ᵀ
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: '0.4rem', marginBottom: '0.6rem', textAlign: 'center', fontFamily: 'var(--font-mono)', fontSize: '0.74rem' }}>
+                  <div style={{ background: 'var(--bg-secondary)', padding: '0.45rem', borderRadius: 8, border: '1px solid var(--border-color)' }}>
+                    <span style={{ color: 'var(--text-muted)', fontSize: '0.66rem', display: 'block', marginBottom: '0.15rem' }}>Column 1</span>
+                    <strong>vec(A) = [{vecA.join(', ')}]ᵀ</strong>
                   </div>
-                  <div style={{ background: 'var(--bg-secondary)', padding: '0.4rem', borderRadius: 6, border: '1px solid var(--border-color)' }}>
-                    vec(B) = [{vecB.join(', ')}]ᵀ
+                  <div style={{ background: 'var(--bg-secondary)', padding: '0.45rem', borderRadius: 8, border: '1px solid var(--border-color)' }}>
+                    <span style={{ color: 'var(--text-muted)', fontSize: '0.66rem', display: 'block', marginBottom: '0.15rem' }}>Column 2</span>
+                    <strong>vec(B) = [{vecB.join(', ')}]ᵀ</strong>
                   </div>
-                  <div style={{ background: 'var(--bg-secondary)', padding: '0.4rem', borderRadius: 6, border: '1px solid var(--border-color)' }}>
-                    vec(C) = [{vecC.join(', ')}]ᵀ
+                  <div style={{ background: 'var(--bg-secondary)', padding: '0.45rem', borderRadius: 8, border: '1px solid var(--border-color)' }}>
+                    <span style={{ color: 'var(--text-muted)', fontSize: '0.66rem', display: 'block', marginBottom: '0.15rem' }}>Column 3</span>
+                    <strong>vec(C) = [{vecC.join(', ')}]ᵀ</strong>
                   </div>
                 </div>
 
