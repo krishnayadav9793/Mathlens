@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import StepFooter from '../components/layout/StepFooter';
 import ModuleDocumentation from '../components/experiment/ModuleDocumentation';
+import { MathView } from '../components/math/MathView';
 import {
   SHAPE_PRESETS_5X5,
   isFunctionalModule,
@@ -397,7 +398,7 @@ export default function Step23QRMatrixNorms({ onSelectStep }) {
       {/* TAB 1: STEP 1: FROM DOTS TO DATA */}
       {/* ========================================================================= */}
       {activeTab === 'step1-dots' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.25rem', alignItems: 'start' }}>
+        <div className="step23-workbench">
           {/* Left Column: Visual 5x5 Canvas Grid */}
           <div className="card-glass" style={{ padding: '1.2rem', borderRadius: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
@@ -721,7 +722,7 @@ export default function Step23QRMatrixNorms({ onSelectStep }) {
           </div>
 
           {/* Side-by-Side QR Codes Comparison Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.25rem' }}>
+          <div className="step23-comparison-grid">
             {/* Word 1: HELLO */}
             <div className="card-glass" style={{ padding: '1.2rem', borderRadius: 12 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
@@ -951,47 +952,55 @@ export default function Step23QRMatrixNorms({ onSelectStep }) {
       {activeTab === 'step3-norms' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           {/* Top KPI Cards: The 3 Matrix Norms */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '1rem' }}>
             {/* L1 Norm */}
-            <div className="card-glass" style={{ padding: '1.1rem', borderRadius: 12, borderTop: '3px solid #EF4444' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
+            <div className="card-glass" style={{ padding: '1.1rem', borderRadius: 12, borderTop: '3px solid #EF4444', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600 }}>Entrywise L₁ Norm</span>
                 <span className="badge-tag-mini" style={{ fontSize: '0.7rem' }}>Hamming Distance</span>
               </div>
-              <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#EF4444', fontFamily: 'var(--font-mono)' }}>
+              <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#EF4444', fontFamily: 'var(--font-mono)' }}>
                 ‖D‖₁ = {diffAndNormsStep3.l1}
               </div>
-              <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: '0.35rem', lineHeight: 1.45 }}>
-                Formula: ∑ |D_ij|. Exactly counts the <strong>number of differing squares</strong> ({diffAndNormsStep3.l1} out of 441 = {diffAndNormsStep3.diffPercentage.toFixed(1)}%).
+              <div className="math-card-equation-box">
+                <MathView math={"\\|D\\|_1 = \\sum_{i,j} |D_{ij}|"} displayMode={true} />
+              </div>
+              <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                Counts the exact <strong>number of differing squares</strong> ({diffAndNormsStep3.l1} out of 441 = {diffAndNormsStep3.diffPercentage.toFixed(1)}%).
               </div>
             </div>
 
             {/* L2 Frobenius Norm */}
-            <div className="card-glass" style={{ padding: '1.1rem', borderRadius: 12, borderTop: '3px solid #3B82F6' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
+            <div className="card-glass" style={{ padding: '1.1rem', borderRadius: 12, borderTop: '3px solid #3B82F6', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600 }}>Entrywise L₂ (Frobenius)</span>
                 <span className="badge-tag-mini" style={{ fontSize: '0.7rem' }}>Root Sum Square</span>
               </div>
-              <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#3B82F6', fontFamily: 'var(--font-mono)' }}>
+              <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#3B82F6', fontFamily: 'var(--font-mono)' }}>
                 ‖D‖₂ = {diffAndNormsStep3.l2.toFixed(2)}
               </div>
-              <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: '0.35rem', lineHeight: 1.45 }}>
-                Formula: √(∑ D_ij²) = √‖D‖₁ = √{diffAndNormsStep3.l1}.
-                Because (±1)² = 1, Frobenius norm is always √‖D‖₁!
+              <div className="math-card-equation-box">
+                <MathView math={`\\|D\\|_2 = \\sqrt{\\sum_{i,j} D_{ij}^2} = \\sqrt{${diffAndNormsStep3.l1}}`} displayMode={true} />
+              </div>
+              <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                Because (±1)² = 1, the Frobenius norm simplifies directly to √‖D‖₁.
               </div>
             </div>
 
             {/* Lmax Norm */}
-            <div className="card-glass" style={{ padding: '1.1rem', borderRadius: 12, borderTop: '3px solid var(--accent-primary, #C59B67)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
+            <div className="card-glass" style={{ padding: '1.1rem', borderRadius: 12, borderTop: '3px solid var(--accent-primary, #C59B67)', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600 }}>Entrywise L_max Norm</span>
                 <span className="badge-tag-mini" style={{ fontSize: '0.7rem' }}>Chebyshev Peak</span>
               </div>
-              <div style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--accent-primary, #C59B67)', fontFamily: 'var(--font-mono)' }}>
+              <div style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--accent-primary, #C59B67)', fontFamily: 'var(--font-mono)' }}>
                 ‖D‖_max = {diffAndNormsStep3.lMax}
               </div>
-              <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: '0.35rem', lineHeight: 1.45 }}>
-                Formula: max |D_ij|. Evaluates to <strong>1</strong> whenever at least one square differs, and 0 only if matrices are identical!
+              <div className="math-card-equation-box">
+                <MathView math={"\\|D\\|_{\\max} = \\max_{i,j} |D_{ij}|"} displayMode={true} />
+              </div>
+              <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                Evaluates to <strong>1</strong> whenever at least one square differs, and 0 only if matrices are identical.
               </div>
             </div>
           </div>
@@ -1603,7 +1612,7 @@ export default function Step23QRMatrixNorms({ onSelectStep }) {
               </div>
 
               {/* Side-by-Side: Original Clean vs Interactive Modified QR */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.25rem' }}>
+              <div className="step23-comparison-grid">
                 {/* Original Clean QR Code */}
                 <div className="card-glass" style={{ padding: '1.2rem', textAlign: 'center', borderRadius: 12 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
@@ -1611,7 +1620,7 @@ export default function Step23QRMatrixNorms({ onSelectStep }) {
                     <span className="badge-tag-mini" style={{ fontSize: '0.7rem' }}>Clean Reference</span>
                   </div>
 
-                  <div style={{ display: 'flex', justifyContent: 'center', padding: '0.5rem 0' }}>
+                  <div style={{ display: 'flex', justifyContent: 'center', padding: '0.5rem 0', overflowX: 'auto', maxWidth: '100%' }}>
                     <div
                       style={{
                         display: 'grid',
@@ -1650,7 +1659,7 @@ export default function Step23QRMatrixNorms({ onSelectStep }) {
                     <span className="badge-tag-mini" style={{ fontSize: '0.7rem' }}>Click Any Cell to Flip</span>
                   </div>
 
-                  <div style={{ display: 'flex', justifyContent: 'center', padding: '0.5rem 0' }}>
+                  <div style={{ display: 'flex', justifyContent: 'center', padding: '0.5rem 0', overflowX: 'auto', maxWidth: '100%' }}>
                     <div
                       style={{
                         display: 'grid',

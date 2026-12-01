@@ -1106,11 +1106,26 @@ export const MODULE_DOCUMENTATION = {
       {
         title: 'Area Scaling & The Quadratic Determinant Rule',
         content:
-          'While linear dimensions (width and height) grow by factor k, 2D surface area scales quadratically by the determinant:\n' +
-          'det(S) = (k)(k) − (0)(0) = k².\n' +
-          'For example, a 2× zoom (k = 2) quadruples the image area (4× pixel count), while a 3× zoom yields a 9× area expansion.\n' +
-          'Conversely, the inverse scaling matrix has determinant det(S⁻¹) = 1/k², guaranteeing det(S⁻¹) · det(S) = (1/k²) · k² = 1 upon round-trip.',
-        formula: '\\det(S) = k^2, \\quad \\det(S^{-1}) = \\frac{1}{k^2}, \\quad \\det(S^{-1}) \\cdot \\det(S) = 1'
+          'While linear dimensions (width and height) grow by factor k, 2D surface area scales quadratically by the determinant.\n' +
+          'For example, a 2× zoom (k = 2) quadruples the image area (4× pixel count), while a 3× zoom yields a 9× area expansion.',
+        formula: '\\det(S) = k^2, \\quad \\det(S^{-1}) = \\frac{1}{k^2}, \\quad \\det(S^{-1}) \\cdot \\det(S) = 1',
+        equations: [
+          {
+            label: 'Forward Scaling Determinant',
+            formula: '\\det(S) = k^2',
+            interpretation: '2D area grows with the square of linear magnification factor k.'
+          },
+          {
+            label: 'Inverse Scaling Determinant',
+            formula: '\\det(S^{-1}) = \\frac{1}{k^2}',
+            interpretation: 'Inverse matrix shrinks the magnified area back by factor 1/k².'
+          },
+          {
+            label: 'Round-Trip Area Conservation',
+            formula: '\\det(S^{-1}) \\cdot \\det(S) = 1',
+            interpretation: 'Applying S followed by S⁻¹ leaves overall surface area unchanged.'
+          }
+        ]
       },
       {
         title: 'Digital Resampling & Interpolation Algorithms',
@@ -1461,49 +1476,122 @@ export const MODULE_DOCUMENTATION = {
       {
         title: '1. Light Rays as 2D Direction Vectors',
         content:
-          'A propagating ray of light in the xy-plane is formalized as a direction vector d = [dx, dy]ᵀ:\n' +
-          '• Horizontal propagation component dx and vertical propagation component dy.\n' +
-          '• Unit direction vector: d̂ = d / ‖d‖ = [cos φ, sin φ]ᵀ, normalized to unit length.\n' +
-          '• Spatial ray slope: m = dy / dx.\n' +
-          '• Propagation trajectory angle relative to the positive x-axis: φ = atan2(dy, dx).\n' +
-          '• Optical speed / vector magnitude: ‖d‖ = √(dx² + dy²).',
-        formula: 'd = \\begin{bmatrix} dx \\\\ dy \\end{bmatrix}, \\quad \\hat{d} = \\frac{d}{\\|d\\|}, \\quad m = \\frac{dy}{dx}, \\quad \\|d\\| = \\sqrt{dx^2 + dy^2}'
+          'In geometric and matrix optics, a propagating ray of light in the xy-plane is formalized as a 2D spatial direction vector d = [dx, dy]ᵀ:\n' +
+          '• Horizontal and vertical displacement: Component dx represents horizontal propagation, and dy represents vertical propagation.\n' +
+          '• Unit direction vector: The beam is normalized to unit length d̂ = d / ‖d‖ = [cos φ, sin φ]ᵀ with trajectory angle φ = atan2(dy, dx).\n' +
+          '• Spatial ray slope: The tangent slope of the ray line is m = dy / dx.\n' +
+          '• Vector magnitude: Optical speed and step displacement length are given by ‖d‖ = √(dx² + dy²).',
+        formula: 'd = \\begin{bmatrix} dx \\\\ dy \\end{bmatrix}, \\quad \\hat{d} = \\frac{d}{\\|d\\|}, \\quad m = \\frac{dy}{dx}, \\quad \\|d\\| = \\sqrt{dx^2 + dy^2}',
+        equations: [
+          {
+            label: 'Direction Vector',
+            formula: '\\mathbf{d} = \\begin{bmatrix} dx \\\\ dy \\end{bmatrix}',
+            interpretation: 'Spatial vector modeling horizontal displacement dx and vertical displacement dy.'
+          },
+          {
+            label: 'Unit Direction Vector',
+            formula: '\\mathbf{\\hat{d}} = \\frac{\\mathbf{d}}{\\|\\mathbf{d}\\|} = \\begin{bmatrix} \\cos\\phi \\\\ \\sin\\phi \\end{bmatrix}',
+            interpretation: 'Normalized vector of unit length indicating the propagation trajectory angle φ.'
+          },
+          {
+            label: 'Ray Slope',
+            formula: 'm = \\frac{dy}{dx}',
+            interpretation: 'Spatial slope of the light ray path in the Cartesian coordinate plane.'
+          },
+          {
+            label: 'Vector Magnitude',
+            formula: '\\|\\mathbf{d}\\| = \\sqrt{dx^2 + dy^2}',
+            interpretation: 'Geometric length representing optical speed or step displacement magnitude.'
+          }
+        ]
       },
       {
-        title: '2. Angular Rotation of a Light Ray via R(θ)',
+        title: '2. Angular Rotation of a Light Ray via R_rot(θ)',
         content:
-          'Rotating a light beam counter-clockwise through angle θ about the optical pivot is achieved by multiplying the ray vector by the orthogonal 2D rotation matrix R_rot(θ):\n' +
-          '• d′ = R_rot(θ) · d = [[cos θ, −sin θ], [sin θ, cos θ]] · [dx, dy]ᵀ = [dx cos θ − dy sin θ, dx sin θ + dy cos θ]ᵀ.\n' +
-          '• Length Conservation: Because R_rot(θ) is orthogonal, ‖d′‖ = ‖d‖. The ray length is preserved without stretching.\n' +
-          '• Determinant: det(R_rot(θ)) = cos²θ + sin²θ = +1. Rotation preserves ray chirality and orientation without reflection.',
-        formula: 'R_{\\text{rot}}(\\theta) = \\begin{bmatrix} \\cos\\theta & -\\sin\\theta \\\\ \\sin\\theta & \\cos\\theta \\end{bmatrix}, \\quad d\' = R_{\\text{rot}}(\\theta) d, \\quad \\det(R_{\\text{rot}}(\\theta)) = +1'
+          'Rotation changes the direction of a ray while preserving its length and orientation.\n' +
+          '• Rigid beam steering: Rotating a light beam counter-clockwise through angle θ about the optical pivot is achieved by multiplying the ray vector by the orthogonal 2D rotation matrix R_rot(θ).\n' +
+          '• Length conservation: Because R_rot(θ) is an orthogonal matrix, ‖d′‖ = ‖d‖. The beam is redirected without stretching or compressing.\n' +
+          '• Chirality preservation: The determinant det(R_rot(θ)) = cos²θ + sin²θ = +1. Rotation preserves ray chirality and orientation without reflection.',
+        formula: 'R_{\\text{rot}}(\\theta) = \\begin{bmatrix} \\cos\\theta & -\\sin\\theta \\\\ \\sin\\theta & \\cos\\theta \\end{bmatrix}, \\quad d\' = R_{\\text{rot}}(\\theta) d, \\quad \\det(R_{\\text{rot}}(\\theta)) = +1',
+        equations: [
+          {
+            label: 'Rotation Matrix',
+            formula: 'R_{\\mathrm{rot}}(\\theta) = \\begin{bmatrix} \\cos\\theta & -\\sin\\theta \\\\ \\sin\\theta & \\cos\\theta \\end{bmatrix}',
+            interpretation: 'Orthogonal transformation matrix steering the light beam through angle θ.'
+          },
+          {
+            label: 'Transformed Direction',
+            formula: '\\mathbf{d}\' = R_{\\mathrm{rot}}(\\theta) \\mathbf{d}',
+            interpretation: 'New rotated ray vector following counter-clockwise rotation by angle θ.'
+          },
+          {
+            label: 'Determinant',
+            formula: '\\det(R_{\\mathrm{rot}}(\\theta)) = +1',
+            interpretation: 'Positive unit determinant confirms orientation and chirality are strictly conserved.'
+          }
+        ]
       },
       {
         title: '3. Specular Plane Mirror Reflection Matrix R(θ)',
         content:
-          'For a flat plane mirror inclined at an angle θ with respect to the horizontal x-axis, specular reflection is governed by the reflection matrix R(θ):\n' +
-          '• Reflection Matrix: R(θ) = [[cos 2θ, sin 2θ], [sin 2θ, −cos 2θ]].\n' +
-          '• Reflected Ray Formula: d_r = R(θ) · d_i, where d_i is the incident ray vector arriving at the mirror.\n' +
-          '• Mirror Normal Vector: n̂ = [−sin θ, cos θ]ᵀ, pointing perpendicularly into the reflective half-plane.\n' +
-          '• Law of Reflection: The angle of incidence i equals the angle of reflection r (i = r), both measured strictly from the mirror normal n̂.\n' +
-          '• Horizontal Mirror (θ = 0°): R(0°) = [[1, 0], [0, −1]] = R_x, preserving dx while reversing dy (dy′ = −dy).\n' +
-          '• Vertical Mirror (θ = 90°): R(90°) = [[−1, 0], [0, 1]] = R_y, reversing dx while preserving dy (dx′ = −dx).\n' +
-          '• Normal Incidence (i = 0°): The ray strikes directly along n̂, yielding d_r = −d_i (retracing its incoming path with a 180° turnaround).\n' +
-          '• Involution Property: Reflecting twice across the same mirror plane returns the ray to its initial state: R(θ)² = I.\n' +
-          '• Determinant: det(R(θ)) = −cos² 2θ − sin² 2θ = −1, representing chiral inversion (orientation flip).\n' +
-          '• Core Principle: This shows that the direction of the reflected ray is governed by both the incident ray direction and the orientation of the mirror plane.',
-        formula: 'R(\\theta) = \\begin{bmatrix} \\cos 2\\theta & \\sin 2\\theta \\\\ \\sin 2\\theta & -\\cos 2\\theta \\end{bmatrix}, \\quad d_r = R(\\theta) d_i, \\quad R(\\theta)^2 = I, \\quad \\det(R(\\theta)) = -1'
+          'For a flat plane mirror inclined at an angle θ with respect to the horizontal x-axis, specular reflection reverses the component perpendicular to the mirror surface:\n' +
+          '• Reflection matrix: Governs reflection across a plane mirror inclined at angle θ with the x-axis.\n' +
+          '• Reflected ray determination: d_r = R(θ) · d_i, where d_i is the incident ray vector arriving at the mirror.\n' +
+          '• Law of reflection: The angle of incidence i equals the angle of reflection r (i = r), both measured strictly from the mirror normal n̂ = [−sin θ, cos θ]ᵀ.\n' +
+          '• Involution property: Reflecting twice across the same mirror plane restores the original ray: R(θ)² = I.\n' +
+          '• Chiral inversion: The determinant det(R(θ)) = −cos² 2θ − sin² 2θ = −1, representing chiral inversion (orientation flip).\n' +
+          '• Core principle: This shows that the direction of the reflected ray is governed by both the incident ray direction and the orientation of the mirror plane.',
+        formula: 'R(\\theta) = \\begin{bmatrix} \\cos 2\\theta & \\sin 2\\theta \\\\ \\sin 2\\theta & -\\cos 2\\theta \\end{bmatrix}, \\quad d_r = R(\\theta) d_i, \\quad R(\\theta)^2 = I, \\quad \\det(R(\\theta)) = -1',
+        equations: [
+          {
+            label: 'Specular Reflection Matrix',
+            formula: 'R(\\theta) = \\begin{bmatrix} \\cos 2\\theta & \\sin 2\\theta \\\\ \\sin 2\\theta & -\\cos 2\\theta \\end{bmatrix}',
+            interpretation: 'Reflects incoming ray vectors across a mirror plane tilted at angle θ.'
+          },
+          {
+            label: 'Reflected Ray Vector',
+            formula: '\\mathbf{d}_r = R(\\theta) \\mathbf{d}_i',
+            interpretation: 'Direct linear matrix product yielding the reflected ray trajectory.'
+          },
+          {
+            label: 'Involution Property',
+            formula: 'R(\\theta)^2 = I',
+            interpretation: 'Reflecting twice across the same mirror plane returns the ray to its initial state.'
+          },
+          {
+            label: 'Determinant (Inversion)',
+            formula: '\\det(R(\\theta)) = -1',
+            interpretation: 'Negative unit determinant represents reflection / chiral parity flip.'
+          }
+        ]
       },
       {
         title: '4. Successive Reflections & 90° Corner Cube Retroreflection',
         content:
           'When light undergoes two successive reflections across two plane mirrors intersecting at angle α:\n' +
-          '• General Dual Reflection Theorem: Two successive reflections from mirrors separated by angle α produce a net pure rotation by 2α: R₂ · R₁ = R_rot(2α).\n' +
-          '• Perpendicular Mirrors (α = 90° Corner Reflector): R_total = R_y · R_x = [[−1, 0], [0, 1]] · [[1, 0], [0, −1]] = [[−1, 0], [0, −1]] = −I.\n' +
+          '• Dual reflection theorem: Two successive reflections from mirrors separated by angle α produce a net pure rotation by 2α: R₂ · R₁ = R_rot(2α).\n' +
+          '• Perpendicular mirrors (α = 90° corner reflector): R_total = R_y · R_x = [[−1, 0], [0, 1]] · [[1, 0], [0, −1]] = [[−1, 0], [0, −1]] = −I.\n' +
           '• Commutativity at 90°: R_y · R_x = R_x · R_y = −I. Because the matrices commute to −I, the reflection order does not matter!\n' +
           '• Retroreflection: Multiplying any incoming ray d_i by −I produces d_r2 = −I · d_i = −d_i. The beam emerges exactly anti-parallel (180° reversed) to its incoming direction, regardless of the angle of incidence!\n' +
-          '• Non-Commutativity for α ≠ 90°: Order A (M1 then M2) rotates by +2α, while Order B (M2 then M1) rotates by −2α. The emerging rays diverge by |4α| mod 360°.',
-        formula: 'R_y R_x = R_x R_y = -I = \\begin{bmatrix} -1 & 0 \\\\ 0 & -1 \\end{bmatrix} \\implies d_{r2} = -d_i, \\quad R_2 R_1 = R_{\\text{rot}}(2\\alpha)'
+          '• Non-commutativity for α ≠ 90°: Order A (M1 then M2) rotates by +2α, while Order B (M2 then M1) rotates by −2α. The emerging rays diverge by |4α| mod 360°.',
+        formula: 'R_y R_x = R_x R_y = -I = \\begin{bmatrix} -1 & 0 \\\\ 0 & -1 \\end{bmatrix} \\implies d_{r2} = -d_i, \\quad R_2 R_1 = R_{\\text{rot}}(2\\alpha)',
+        equations: [
+          {
+            label: 'Corner Cube Retroreflection',
+            formula: 'R_y R_x = R_x R_y = -I = \\begin{bmatrix} -1 & 0 \\\\ 0 & -1 \\end{bmatrix}',
+            interpretation: 'For perpendicular 90° mirrors, the matrices commute to composite negative identity −I.'
+          },
+          {
+            label: 'Antiparallel Return Ray',
+            formula: '\\mathbf{d}_{r2} = -I \\mathbf{d}_i = -\\mathbf{d}_i',
+            interpretation: 'Light returns exactly 180° reversed toward its light source, independent of incident angle.'
+          },
+          {
+            label: 'General Dual Reflection Theorem',
+            formula: 'R_2 R_1 = R_{\\mathrm{rot}}(2\\alpha)',
+            interpretation: 'Successive reflections from two mirrors at angle α produce a net beam rotation of 2α.'
+          }
+        ]
       }
     ],
     howItWorks: [
@@ -2006,33 +2094,85 @@ export const MODULE_DOCUMENTATION = {
       {
         title: 'Module 1: What is the Length of a Vector?',
         content:
-          'Begin with a 2D vector v = [3, 4]ᵀ. Its Euclidean length is ||v||₂ = √(3² + 4²) = 5. If we double both components to 2v = [6, 8]ᵀ, the length doubles to √(6² + 8²) = 10 = 2 × 5. But is Euclidean distance the only way to measure vector size? This fundamental question motivates the concept of general vector norms.',
-        formula: '\\|v\\|_2 = \\sqrt{x^2 + y^2}, \\quad v = \\begin{bmatrix} 3 \\\\ 4 \\end{bmatrix} \\implies \\|v\\|_2 = 5'
+          'Begin with a 2D vector v = [3, 4]ᵀ. Its Euclidean length is 5. Doubling both components to 2v = [6, 8]ᵀ doubles the length to 10.\n' +
+          'But is Euclidean distance the only way to measure vector size? This fundamental question motivates general vector norms.',
+        formula: '\\|v\\|_2 = \\sqrt{x^2 + y^2}, \\quad v = \\begin{bmatrix} 3 \\\\ 4 \\end{bmatrix} \\implies \\|v\\|_2 = 5',
+        equations: [
+          {
+            label: 'Euclidean Norm (L₂)',
+            formula: '\\|\\mathbf{v}\\|_2 = \\sqrt{x^2 + y^2}',
+            interpretation: 'Pythagorean straight-line hypotenuse distance from origin.'
+          },
+          {
+            label: 'Sample Evaluation',
+            formula: '\\mathbf{v} = \\begin{bmatrix} 3 \\\\ 4 \\end{bmatrix} \\implies \\|\\mathbf{v}\\|_2 = 5',
+            interpretation: 'Doubling components [6, 8]ᵀ scales vector length linearly to 10.'
+          }
+        ]
       },
       {
         title: 'Step 2: The Three Axiomatic Norm Properties',
         content:
-          'For a function N(v) to qualify as a valid norm, it must satisfy three rigorous axioms:\n' +
-          '1. Positive Definiteness: ||X|| ≥ 0, and ||X|| = 0 if and only if X = 0.\n' +
-          '2. Absolute Homogeneity: ||c·X|| = |c|·||X|| for any scalar c.\n' +
-          '3. Triangle Inequality: ||X + Y|| ≤ ||X|| + ||Y|| (the shortest distance between two points is direct).',
-        formula: '\\|X\\| \\ge 0 \\iff X \\ne \\mathbf{0}, \\quad \\|cX\\| = |c|\\|X\\|, \\quad \\|X + Y\\| \\le \\|X\\| + \\|Y\\|'
+          'For a function N(v) to qualify as a valid norm, it must satisfy three rigorous mathematical axioms:',
+        formula: '\\|X\\| \\ge 0 \\iff X \\ne \\mathbf{0}, \\quad \\|cX\\| = |c|\\|X\\|, \\quad \\|X + Y\\| \\le \\|X\\| + \\|Y\\|',
+        equations: [
+          {
+            label: '1. Positive Definiteness',
+            formula: '\\|X\\| \\ge 0 \\quad \\text{and} \\quad \\|X\\| = 0 \\iff X = \\mathbf{0}',
+            interpretation: 'Only the zero vector has zero length; all non-zero vectors have positive size.'
+          },
+          {
+            label: '2. Absolute Homogeneity',
+            formula: '\\|cX\\| = |c| \\cdot \\|X\\|',
+            interpretation: 'Scaling a vector by scalar c stretches its length proportionally by |c|.'
+          },
+          {
+            label: '3. Triangle Inequality',
+            formula: '\\|X + Y\\| \\le \\|X\\| + \\|Y\\|',
+            interpretation: 'Direct path length between two points never exceeds the sum of indirect legs.'
+          }
+        ]
       },
       {
         title: 'Step 3: Unit Balls — Why L₁ is a Diamond, L₂ is a Circle, and L_∞ is a Square',
         content:
-          'A closed unit ball contains all vectors whose norm is ≤ 1; at its boundary, ||v|| = 1. The unit ball need not be circular!\n' +
-          '• L₁ norm (Manhattan): |x| + |y| = 1. In the first quadrant, x + y = 1 connecting (1, 0) and (0, 1). Rotating across four quadrants forms a Diamond!\n' +
-          '• L₂ norm (Euclidean): √(x² + y²) = 1 ⟹ x² + y² = 1, the standard Circle.\n' +
-          '• L_∞ norm (Chebyshev): max(|x|, |y|) = 1 ⟹ x ∈ [-1, 1] and y ∈ [-1, 1], forming a Square with corners at (±1, ±1).',
-        formula: '\\{ v \\in \\mathbb{R}^2 \\mid \\|v\\|_p \\le 1 \\}: \\quad L_1 \\to \\text{Diamond}, \\quad L_2 \\to \\text{Circle}, \\quad L_\\infty \\to \\text{Square}'
+          'A closed unit ball contains all vectors satisfying ‖v‖ ≤ 1. Changing the norm reshapes the boundary geometry:',
+        formula: '\\{ v \\in \\mathbb{R}^2 \\mid \\|v\\|_p \\le 1 \\}: \\quad L_1 \\to \\text{Diamond}, \\quad L_2 \\to \\text{Circle}, \\quad L_\\infty \\to \\text{Square}',
+        equations: [
+          {
+            label: 'L₁ Unit Ball (Diamond)',
+            formula: '\\|\\mathbf{v}\\|_1 = |x| + |y| = 1',
+            interpretation: 'Quadrant 1 forms line x + y = 1; mirroring across quadrants creates a Diamond.'
+          },
+          {
+            label: 'L₂ Unit Ball (Circle)',
+            formula: '\\|\\mathbf{v}\\|_2 = \\sqrt{x^2 + y^2} = 1 \\implies x^2 + y^2 = 1',
+            interpretation: 'Classical Cartesian equation of a unit Circle of radius 1.'
+          },
+          {
+            label: 'L∞ Unit Ball (Square)',
+            formula: '\\|\\mathbf{v}\\|_\\infty = \\max(|x|, |y|) = 1',
+            interpretation: 'Bounds |x| ≤ 1 and |y| ≤ 1 simultaneously, enclosing a Square with corners (±1, ±1).'
+          }
+        ]
       },
       {
         title: 'Activity: Measuring Image Changes (One Large vs. Four Small Errors)',
         content:
-          'Consider a 3×3 grayscale image where all pixels are 40. Suppose Modification 1 changes the central pixel by +80, while Modification 2 changes four pixels by +20 each. In both cases, the L₁ norm of the difference matrix is identically 80!\n' +
-          'Does this mean the images changed in the same way? No! Modification 1 is a severe single-pixel spike (dead pixel / impulse noise), with L_∞ = 80 and L₂ = 80. Modification 2 distributes the error into gentle blur, dropping L₂ to 40 and L_∞ to 20. Different norms distinguish between concentrated and distributed image defects!',
-        formula: '\\Delta_1 = [80, 0, ..., 0] \\implies \\|D\\|_1 = 80, \\, \\|D\\|_2 = 80, \\, \\|D\\|_\\infty = 80'
+          'Compare Modification 1 (single center pixel +80) against Modification 2 (four pixels +20 each). Both share the exact same L₁ norm of 80, yet differ dramatically in peak and RMS metrics!',
+        formula: '\\Delta_1 = [80, 0, ..., 0] \\implies \\|D\\|_1 = 80, \\, \\|D\\|_2 = 80, \\, \\|D\\|_\\infty = 80',
+        equations: [
+          {
+            label: 'Concentrated Error (1 × +80)',
+            formula: '\\|D\\|_1 = 80, \\quad \\|D\\|_2 = 80, \\quad \\|D\\|_\\infty = 80',
+            interpretation: 'Single severe impulse spike yields identical L₁, L₂, and L∞ values.'
+          },
+          {
+            label: 'Distributed Error (4 × +20)',
+            formula: '\\|D\\|_1 = 80, \\quad \\|D\\|_2 = 40, \\quad \\|D\\|_\\infty = 20',
+            interpretation: 'Spreading the same total error across 4 pixels halves L₂ and quarters L∞.'
+          }
+        ]
       }
     ],
     howItWorks: [
@@ -2303,26 +2443,48 @@ export const MODULE_DOCUMENTATION = {
       {
         title: 'Step 3: Measuring the Difference Using Matrix Norms',
         content:
-          'To quantify how different two QR codes are, we subtract their binary matrices to form the difference matrix $D = A - B$. Because entries are binary, $D_{ij} \\in \\{-1, 0, +1\\}$. We then compute three entrywise matrix norms:',
-        points: [
-          'Difference Matrix: $D = A - B$ with $D_{ij} = +1$ (A is black, B is white), $-1$ (A is white, B is black), or $0$ (matching colors).',
-          'L₁ Norm (Hamming Count): $\\|D\\|_1 = \\sum_{i,j} |D_{ij}|$ directly counts the total number of differing squares!',
-          'L₂ Norm (Frobenius Norm): $\\|D\\|_2 = \\sqrt{\\sum_{i,j} D_{ij}^2} = \\sqrt{\\|D\\|_1}$, because $(\\pm 1)^2 = 1$.',
-          'L_max Norm (Chebyshev Norm): $\\|D\\|_{\\max} = \\max_{i,j} |D_{ij}| = 1$ whenever at least one square differs, and $0$ only when matrices are identical.'
-        ],
-        formula: 'D = A - B, \\quad \\|D\\|_1 = \\sum |D_{ij}|, \\quad \\|D\\|_2 = \\sqrt{\\|D\\|_1}, \\quad \\|D\\|_{\\max} = \\max |D_{ij}|'
+          'To quantify how different two QR codes are, we subtract their binary matrices to form the difference matrix $D = A - B$. Because entries are binary, $D_{ij} \\in \\{-1, 0, +1\\}$.',
+        formula: 'D = A - B, \\quad \\|D\\|_1 = \\sum |D_{ij}|, \\quad \\|D\\|_2 = \\sqrt{\\|D\\|_1}, \\quad \\|D\\|_{\\max} = \\max |D_{ij}|',
+        equations: [
+          {
+            label: 'Difference Matrix',
+            formula: 'D = A - B, \\quad D_{ij} \\in \\{-1, 0, +1\\}',
+            interpretation: '+1 if A is black and B is white; −1 if inverted; 0 where modules match.'
+          },
+          {
+            label: 'Entrywise L₁ Norm (Hamming Count)',
+            formula: '\\|D\\|_1 = \\sum_{i,j} |D_{ij}|',
+            interpretation: 'Directly counts the exact total number of differing QR squares.'
+          },
+          {
+            label: 'Frobenius Norm (L₂)',
+            formula: '\\|D\\|_2 = \\sqrt{\\sum_{i,j} D_{ij}^2} = \\sqrt{\\|D\\|_1}',
+            interpretation: 'Because (±1)² = 1, the Frobenius norm simplifies cleanly to √‖D‖₁.'
+          },
+          {
+            label: 'Chebyshev Max Norm (L∞)',
+            formula: '\\|D\\|_{\\max} = \\max_{i,j} |D_{ij}|',
+            interpretation: 'Evaluates to 1 whenever at least one square differs, or 0 if identical.'
+          }
+        ]
       },
       {
         title: 'Step 4: Mutating Words & Flipping QR Modules (Error Correction)',
         content:
-          'Does changing one letter change only one square? NO! QR codes scramble data with polynomial division and masking. Can a QR code remain readable when its matrix is corrupted? YES! Reed-Solomon error correction allows decoders to recover the original word even when dozens of squares are damaged.',
-        points: [
-          'Single Letter Impact: Changing "HELLO" to "HELLP" flips dozens of modules across the matrix due to polynomial encoding and mask evaluation.',
-          'Module Flipping: Manually flipping $k$ modules increases $\\|D\\|_1$ by exactly $k$, $\\|D\\|_2$ to $\\sqrt{k}$, and maintains $\\|D\\|_{\\max} = 1$.',
-          'Readability Threshold: Level M error correction tolerates up to ~15% corrupted modules before decoding fails.',
-          'Key Distinction: Matrix norms measure spatial numerical distance; error correction restores semantic information.'
-        ],
-        formula: '\\|D\\|_1 = k, \\quad \\|D\\|_2 = \\sqrt{k}, \\quad \\text{Decodable if } k \\le \\text{Capacity}'
+          'Changing one letter flips dozens of modules due to polynomial division and masking, yet Reed-Solomon error correction recovers the original message even when multiple squares are damaged.',
+        formula: '\\|D\\|_1 = k, \\quad \\|D\\|_2 = \\sqrt{k}, \\quad \\text{Decodable if } k \\le \\text{Capacity}',
+        equations: [
+          {
+            label: 'Corruption Norms (k Flips)',
+            formula: '\\|D\\|_1 = k, \\quad \\|D\\|_2 = \\sqrt{k}',
+            interpretation: 'Flipping k modules adds +1 per square to L₁ and scales Frobenius norm by √k.'
+          },
+          {
+            label: 'Reed-Solomon Readability Condition',
+            formula: 'k \\le \\text{Capacity} \\; (\\approx 15\\% \\text{ at Level M})',
+            interpretation: 'Matrix norms measure geometric distortion; parity codes preserve semantic data.'
+          }
+        ]
       }
     ],
     howItWorks: [

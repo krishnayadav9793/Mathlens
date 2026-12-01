@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import StepFooter from '../components/layout/StepFooter';
 import ModuleDocumentation from '../components/experiment/ModuleDocumentation';
+import { MathEquationCard, renderFormattedContent } from '../components/math/MathView';
 import {
   dot,
   norm,
@@ -798,8 +799,10 @@ export default function Step22QRDecomposition({ onSelectStep }) {
         </div>
 
         <p className="step-description" style={{ fontSize: '0.82rem', margin: 0, lineHeight: 1.5 }}>
-          <strong>Core Inquiry:</strong> Can we represent any set of vectors — and even a digital grayscale image matrix — using mutually perpendicular unit directions?
-          Explore dot products, orthogonal vector projections, the step-by-step Gram–Schmidt algorithm in 2D &amp; 3D, and factorize matrices into $A = QR$ to reconstruct visual pixels.
+          <strong>Core Inquiry:</strong>{' '}
+          {renderFormattedContent(
+            'Can we represent any set of vectors — and even a digital grayscale image matrix — using mutually perpendicular unit directions? Explore dot products, orthogonal vector projections, the step-by-step Gram–Schmidt algorithm in 2D & 3D, and factorize matrices into $A = QR$ to reconstruct visual pixels.'
+          )}
         </p>
 
         {/* SUB-CHAPTER / EXPLORATION OPTIONS HEADER */}
@@ -872,7 +875,7 @@ export default function Step22QRDecomposition({ onSelectStep }) {
       {/* SECTION 1: WHAT DOES PERPENDICULAR MEAN? (ORTHOGONAL VECTORS) */}
       {/* ========================================================================= */}
       {activeTab === 'perpendicular' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1rem', alignItems: 'start' }}>
+        <div className="step22-workbench">
           {/* Left: Interactive Canvas */}
           <div className="card-glass" style={{ padding: '1rem', borderRadius: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
@@ -913,32 +916,32 @@ export default function Step22QRDecomposition({ onSelectStep }) {
                 Preset Vector Configurations:
               </div>
               <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                onClick={() => { setM1Ax(3); setM1Ay(1); setM1Bx(-1); setM1By(3); }}
-                className="sub-chapter-pill"
-                style={{ fontSize: '0.74rem', padding: '0.25rem 0.6rem' }}
-              >
-                Default [3, 1] &amp; [-1, 3]
-              </button>
-              <button
-                type="button"
-                onClick={() => { setM1Ax(4); setM1Ay(0); setM1Bx(0); setM1By(3); }}
-                className="sub-chapter-pill"
-                style={{ fontSize: '0.74rem', padding: '0.25rem 0.6rem' }}
-              >
-                Standard Axes [4, 0] &amp; [0, 3]
-              </button>
-              <button
-                type="button"
-                onClick={() => { setM1Bx(-m1Ay); setM1By(m1Ax); }}
-                className="sub-chapter-pill"
-                style={{ fontSize: '0.74rem', padding: '0.25rem 0.6rem', color: '#10B981', borderColor: 'rgba(16, 185, 129, 0.4)' }}
-              >
-                Snap b to 90° (-a_y, a_x)
-              </button>
+                <button
+                  type="button"
+                  onClick={() => { setM1Ax(3); setM1Ay(1); setM1Bx(-1); setM1By(3); }}
+                  className="sub-chapter-pill"
+                  style={{ fontSize: '0.74rem', padding: '0.25rem 0.6rem' }}
+                >
+                  Default [3, 1] &amp; [-1, 3]
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setM1Ax(4); setM1Ay(0); setM1Bx(0); setM1By(3); }}
+                  className="sub-chapter-pill"
+                  style={{ fontSize: '0.74rem', padding: '0.25rem 0.6rem' }}
+                >
+                  Standard Axes [4, 0] &amp; [0, 3]
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setM1Bx(-m1Ay); setM1By(m1Ax); }}
+                  className="sub-chapter-pill"
+                  style={{ fontSize: '0.74rem', padding: '0.25rem 0.6rem', color: '#10B981', borderColor: 'rgba(16, 185, 129, 0.4)' }}
+                >
+                  Snap b to 90° (-a_y, a_x)
+                </button>
+              </div>
             </div>
-          </div>
           </div>
 
           {/* Right: Dot Product Analysis & Controls */}
@@ -981,38 +984,24 @@ export default function Step22QRDecomposition({ onSelectStep }) {
                 {m1Angle.isOrthogonal
                   ? 'The dot product is ZERO! When a · b = 0, the two arrows form an exact 90° angle — meaning neither vector casts any shadow or projection onto the other.'
                   : m1Dot > 0
-                  ? 'Dot product > 0: Both vectors point generally in the same forward direction (angle θ < 90°).'
-                  : 'Dot product < 0: The vectors point in opposing directions (angle θ > 90°).'}
+                    ? 'Dot product > 0: Both vectors point generally in the same forward direction (angle θ < 90°).'
+                    : 'Dot product < 0: The vectors point in opposing directions (angle θ > 90°).'}
               </p>
             </div>
 
             {/* Dot Product Calculation Box */}
-            <div className="card-glass" style={{ padding: '0.9rem', borderRadius: 12 }}>
-              <div style={{ fontSize: '0.78rem', fontWeight: 700, marginBottom: '0.45rem', color: 'var(--text-primary)' }}>
-                Dot Product Formula Breakdown
-              </div>
-              <div
-                style={{
-                  background: 'var(--bg-secondary)',
-                  padding: '0.7rem 0.85rem',
-                  borderRadius: 8,
-                  border: '1px solid var(--border-color)',
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '0.8rem',
-                  lineHeight: 1.6
-                }}
-              >
-                <div>a · b = (a_x × b_x) + (a_y × b_y)</div>
-                <div style={{ color: 'var(--text-muted)' }}>
-                  = ({m1Ax.toFixed(1)} × {m1Bx.toFixed(1)}) + ({m1Ay.toFixed(1)} × {m1By.toFixed(1)})
-                </div>
-                <div style={{ color: 'var(--text-muted)' }}>
-                  = {(m1Ax * m1Bx).toFixed(2)} + {(m1Ay * m1By).toFixed(2)}
-                </div>
-                <div style={{ fontWeight: 700, color: m1Angle.isOrthogonal ? '#10B981' : 'var(--accent-primary, #C59B67)' }}>
-                  = {m1Dot.toFixed(2)} {m1Angle.isOrthogonal && '== 0 (Orthogonal!)'}
-                </div>
-              </div>
+            <div className="math-cards-container">
+              <MathEquationCard
+                label="Dot Product Formula"
+                formula={"\\mathbf{a} \\cdot \\mathbf{b} = a_x b_x + a_y b_y"}
+                interpretation="Sum of coordinate products measuring directional alignment."
+              />
+              <MathEquationCard
+                label="Live Numerical Evaluation"
+                formula={`(${m1Ax.toFixed(1)})(${m1Bx.toFixed(1)}) + (${m1Ay.toFixed(1)})(${m1By.toFixed(1)}) = ${m1Dot.toFixed(2)}`}
+                interpretation={m1Angle.isOrthogonal ? 'Zero inner product confirms exact 90° orthogonality!' : 'Adjust arrows until a · b = 0 to make them orthogonal.'}
+                tag={m1Angle.isOrthogonal ? 'Orthogonal' : `θ = ${m1Angle.deg.toFixed(1)}°`}
+              />
             </div>
 
             {/* Vector Component Sliders */}
@@ -1095,7 +1084,7 @@ export default function Step22QRDecomposition({ onSelectStep }) {
       {/* SECTION 2: PROJECTION — HOW MUCH OF ONE VECTOR LIES ALONG ANOTHER? */}
       {/* ========================================================================= */}
       {activeTab === 'projection' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1rem', alignItems: 'start' }}>
+        <div className="step22-workbench">
           {/* Left: Interactive Canvas */}
           <div className="card-glass" style={{ padding: '1rem', borderRadius: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
@@ -1186,60 +1175,19 @@ export default function Step22QRDecomposition({ onSelectStep }) {
               </div>
             </div>
 
-            {/* 1. Projection Math Box */}
-            <div className="card-glass" style={{ padding: '0.9rem', borderRadius: 12 }}>
-              <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#10B981', marginBottom: '0.35rem' }}>
-                1. PROJECTION OF b ONTO a
-              </div>
-              <div
-                style={{
-                  background: 'var(--bg-secondary)',
-                  padding: '0.7rem 0.85rem',
-                  borderRadius: 8,
-                  border: '1px solid var(--border-color)',
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '0.78rem',
-                  lineHeight: 1.6
-                }}
-              >
-                <div>proj_a(b) = [ (aᵀ b) / (aᵀ a) ] · a</div>
-                <div style={{ color: 'var(--text-muted)' }}>
-                  = [ ({m2Ax}×{m2Bx.toFixed(1)} + {m2Ay}×{m2By.toFixed(1)}) / ({m2Ax}² + {m2Ay}²) ] · a
-                </div>
-                <div style={{ color: 'var(--text-muted)' }}>
-                  = [ {m2DotAB.toFixed(2)} / {m2DotAA.toFixed(2)} ] · [{m2Ax}, {m2Ay}]
-                </div>
-                <div style={{ fontWeight: 700, color: '#10B981' }}>
-                  = [{m2Proj[0].toFixed(2)}, {m2Proj[1].toFixed(2)}]ᵀ
-                </div>
-              </div>
-            </div>
+            {/* 1. Projection Math Card */}
+            <MathEquationCard
+              label="1. Projection of b onto a"
+              formula={`\\mathrm{proj}_{\\mathbf{a}}(\\mathbf{b}) = \\frac{\\mathbf{a}^T \\mathbf{b}}{\\mathbf{a}^T \\mathbf{a}} \\mathbf{a} = \\frac{${m2DotAB.toFixed(2)}}{${m2DotAA.toFixed(2)}} \\begin{bmatrix} ${m2Ax} \\\\ ${m2Ay} \\end{bmatrix} = \\begin{bmatrix} ${m2Proj[0].toFixed(2)} \\\\ ${m2Proj[1].toFixed(2)} \\end{bmatrix}`}
+              interpretation="Component of vector b lying parallel to vector a."
+            />
 
-            {/* 2. Perpendicular Component Math Box */}
-            <div className="card-glass" style={{ padding: '0.9rem', borderRadius: 12 }}>
-              <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#EF4444', marginBottom: '0.35rem' }}>
-                2. REMAINING PERPENDICULAR COMPONENT (b_⊥)
-              </div>
-              <div
-                style={{
-                  background: 'var(--bg-secondary)',
-                  padding: '0.7rem 0.85rem',
-                  borderRadius: 8,
-                  border: '1px solid var(--border-color)',
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '0.78rem',
-                  lineHeight: 1.6
-                }}
-              >
-                <div>b_⊥ = b − proj_a(b)</div>
-                <div style={{ color: 'var(--text-muted)' }}>
-                  = [{m2Bx.toFixed(1)}, {m2By.toFixed(1)}] − [{m2Proj[0].toFixed(2)}, {m2Proj[1].toFixed(2)}]
-                </div>
-                <div style={{ fontWeight: 700, color: '#EF4444' }}>
-                  = [{m2Perp[0].toFixed(2)}, {m2Perp[1].toFixed(2)}]ᵀ
-                </div>
-              </div>
-            </div>
+            {/* 2. Perpendicular Component Math Card */}
+            <MathEquationCard
+              label="2. Perpendicular Remainder (b_⊥)"
+              formula={`\\mathbf{b}_\\perp = \\mathbf{b} - \\mathrm{proj}_{\\mathbf{a}}(\\mathbf{b}) = \\begin{bmatrix} ${m2Perp[0].toFixed(2)} \\\\ ${m2Perp[1].toFixed(2)} \\end{bmatrix}`}
+              interpretation="Residual vector strictly orthogonal to base direction a."
+            />
 
             {/* 3. Verification of Orthogonality */}
             <div
@@ -1261,7 +1209,7 @@ export default function Step22QRDecomposition({ onSelectStep }) {
                   • <strong>Dot Product:</strong> proj_a(b) · b_⊥ = {dot(m2Proj, m2Perp).toFixed(4)} ≈ 0 (Strictly Perpendicular!) ✓
                 </div>
                 <div>
-                  • <strong>Pythagoras Length:</strong> ‖proj‖² ({norm(m2Proj)**2 | 0}) + ‖b_⊥‖² ({norm(m2Perp)**2 | 0}) = ‖b‖² ({norm(m2VecB)**2 | 0}) ✓
+                  • <strong>Pythagoras Length:</strong> ‖proj‖² ({norm(m2Proj) ** 2 | 0}) + ‖b_⊥‖² ({norm(m2Perp) ** 2 | 0}) = ‖b‖² ({norm(m2VecB) ** 2 | 0}) ✓
                 </div>
               </div>
             </div>
@@ -1273,7 +1221,7 @@ export default function Step22QRDecomposition({ onSelectStep }) {
       {/* SECTION 3: GRAM-SCHMIDT ORTHOGONALIZATION PROCESS */}
       {/* ========================================================================= */}
       {activeTab === 'gram-schmidt' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1rem', alignItems: 'start' }}>
+        <div className="step22-workbench">
           {/* Left: Step Progression & Visualizer */}
           <div className="card-glass" style={{ padding: '1rem', borderRadius: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.4rem' }}>
@@ -1480,22 +1428,20 @@ export default function Step22QRDecomposition({ onSelectStep }) {
                     opacity: gsStep >= 2 ? 1 : 0.6
                   }}
                 >
-                  <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#10B981', marginBottom: '0.25rem' }}>
+                  <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#10B981', marginBottom: '0.45rem' }}>
                     STEP 2: Subtract the Parallel Projection
                   </div>
-                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', lineHeight: 1.6, color: 'var(--text-secondary)' }}>
-                    <div>u₁ = a₁ = [{gs2Results.orthogonalCols[0][0]}, {gs2Results.orthogonalCols[0][1]}]ᵀ</div>
-                    <div>u₂ = a₂ − [ (a₁ᵀ a₂) / (a₁ᵀ a₁) ] · a₁</div>
-                    <div style={{ color: 'var(--text-muted)' }}>
-                      = [{gs2A2[0]}, {gs2A2[1]}]ᵀ − ({dot(gs2A1, gs2A2)} / {dot(gs2A1, gs2A1)}) · [{gs2A1[0]}, {gs2A1[1]}]ᵀ
-                    </div>
-                    <div style={{ fontWeight: 700, color: '#10B981' }}>
-                      = [{gs2Results.orthogonalCols[1][0].toFixed(2)}, {gs2Results.orthogonalCols[1][1].toFixed(2)}]ᵀ
-                    </div>
+                  <div className="math-cards-container">
+                    <MathEquationCard
+                      label="First Axis"
+                      formula={`\\mathbf{u}_1 = \\mathbf{a}_1 = \\begin{bmatrix} ${gs2Results.orthogonalCols[0][0]} \\\\ ${gs2Results.orthogonalCols[0][1]} \\end{bmatrix}`}
+                    />
+                    <MathEquationCard
+                      label="Orthogonalized Second Axis"
+                      formula={`\\mathbf{u}_2 = \\mathbf{a}_2 - \\frac{\\mathbf{a}_1^T \\mathbf{a}_2}{\\mathbf{a}_1^T \\mathbf{a}_1}\\mathbf{a}_1 = \\begin{bmatrix} ${gs2Results.orthogonalCols[1][0].toFixed(2)} \\\\ ${gs2Results.orthogonalCols[1][1].toFixed(2)} \\end{bmatrix}`}
+                      interpretation={`Verification: u₁ · u₂ = ${dot(gs2Results.orthogonalCols[0], gs2Results.orthogonalCols[1]).toFixed(4)} ≈ 0 (Orthogonalized!).`}
+                    />
                   </div>
-                  <p style={{ fontSize: '0.75rem', margin: '0.35rem 0 0', color: 'var(--text-muted)' }}>
-                    Check: u₁ · u₂ = {dot(gs2Results.orthogonalCols[0], gs2Results.orthogonalCols[1]).toFixed(4)} ≈ 0 (Orthogonalized!).
-                  </p>
                 </div>
 
                 {/* Step 3 Math Card */}
@@ -1508,16 +1454,22 @@ export default function Step22QRDecomposition({ onSelectStep }) {
                     opacity: gsStep === 3 ? 1 : 0.6
                   }}
                 >
-                  <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#38BDF8', marginBottom: '0.25rem' }}>
+                  <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#38BDF8', marginBottom: '0.45rem' }}>
                     STEP 3: Normalize to Unit Vectors (Orthonormal Basis)
                   </div>
-                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', lineHeight: 1.6, color: 'var(--text-secondary)' }}>
-                    <div>q₁ = u₁ / ‖u₁‖ = [{gs2Results.orthonormalCols[0][0].toFixed(3)}, {gs2Results.orthonormalCols[0][1].toFixed(3)}]ᵀ &nbsp;(‖q₁‖ = 1)</div>
-                    <div>q₂ = u₂ / ‖u₂‖ = [{gs2Results.orthonormalCols[1][0].toFixed(3)}, {gs2Results.orthonormalCols[1][1].toFixed(3)}]ᵀ &nbsp;(‖q₂‖ = 1)</div>
+                  <div className="math-cards-container">
+                    <MathEquationCard
+                      label="Normalized Basis q₁"
+                      formula={`\\mathbf{q}_1 = \\frac{\\mathbf{u}_1}{\\|\\mathbf{u}_1\\|} = \\begin{bmatrix} ${gs2Results.orthonormalCols[0][0].toFixed(3)} \\\\ ${gs2Results.orthonormalCols[0][1].toFixed(3)} \\end{bmatrix}`}
+                      tag="‖q₁‖ = 1"
+                    />
+                    <MathEquationCard
+                      label="Normalized Basis q₂"
+                      formula={`\\mathbf{q}_2 = \\frac{\\mathbf{u}_2}{\\|\\mathbf{u}_2\\|} = \\begin{bmatrix} ${gs2Results.orthonormalCols[1][0].toFixed(3)} \\\\ ${gs2Results.orthonormalCols[1][1].toFixed(3)} \\end{bmatrix}`}
+                      interpretation="Now {q₁, q₂} forms a pristine orthonormal coordinate system where QᵀQ = I."
+                      tag="‖q₂‖ = 1"
+                    />
                   </div>
-                  <p style={{ fontSize: '0.75rem', margin: '0.35rem 0 0', color: 'var(--text-muted)' }}>
-                    Now {`{q₁, q₂}`} forms a pristine orthonormal coordinate system where Qᵀ Q = I!
-                  </p>
                 </div>
               </>
             ) : (
@@ -1587,13 +1539,22 @@ export default function Step22QRDecomposition({ onSelectStep }) {
                   </div>
                 </div>
 
-                <div style={{ fontSize: '0.76rem', lineHeight: 1.6, fontFamily: 'var(--font-mono)', display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
-                  <div>u₁ = a₁ = [{gs3A1.join(', ')}]ᵀ</div>
-                  <div>u₂ = a₂ − proj_{'{u₁}'}(a₂) = [{gs3Results.orthogonalCols[1].map(v => v.toFixed(2)).join(', ')}]ᵀ</div>
-                  <div>u₃ = a₃ − proj_{'{u₁}'}(a₃) − proj_{'{u₂}'}(a₃) = [{gs3Results.orthogonalCols[2].map(v => v.toFixed(2)).join(', ')}]ᵀ</div>
+                <div className="math-cards-container">
+                  <MathEquationCard
+                    label="1. Initial Basis Vector"
+                    formula={`\\mathbf{u}_1 = \\mathbf{a}_1 = \\begin{bmatrix} ${gs3A1.join(' \\\\ ')} \\end{bmatrix}`}
+                  />
+                  <MathEquationCard
+                    label="2. Second Orthogonal Vector"
+                    formula={`\\mathbf{u}_2 = \\mathbf{a}_2 - \\mathrm{proj}_{\\mathbf{u}_1}(\\mathbf{a}_2) = \\begin{bmatrix} ${gs3Results.orthogonalCols[1].map(v => v.toFixed(2)).join(' \\\\ ')} \\end{bmatrix}`}
+                  />
+                  <MathEquationCard
+                    label="3. Third Orthogonal Vector"
+                    formula={`\\mathbf{u}_3 = \\mathbf{a}_3 - \\mathrm{proj}_{\\mathbf{u}_1}(\\mathbf{a}_3) - \\mathrm{proj}_{\\mathbf{u}_2}(\\mathbf{a}_3) = \\begin{bmatrix} ${gs3Results.orthogonalCols[2].map(v => v.toFixed(2)).join(' \\\\ ')} \\end{bmatrix}`}
+                  />
                 </div>
 
-                <div style={{ marginTop: '0.75rem', padding: '0.65rem', background: 'var(--bg-secondary)', borderRadius: 8, fontSize: '0.74rem' }}>
+                <div className="math-highlight-note" style={{ marginTop: '0.65rem' }}>
                   <div style={{ fontWeight: 700, marginBottom: '0.25rem' }}>Mutual Orthogonality Check:</div>
                   <div>• q₁ · q₂ = {dot(gs3Results.orthonormalCols[0], gs3Results.orthonormalCols[1]).toFixed(4)} ≈ 0</div>
                   <div>• q₁ · q₃ = {dot(gs3Results.orthonormalCols[0], gs3Results.orthonormalCols[2]).toFixed(4)} ≈ 0</div>
@@ -1832,9 +1793,10 @@ export default function Step22QRDecomposition({ onSelectStep }) {
               Central Question: Can we represent an image matrix using perpendicular unit vectors and then reconstruct the original image?
             </div>
             <p style={{ fontSize: '0.82rem', margin: 0, lineHeight: 1.55 }}>
-              <strong>YES!</strong> A digital grayscale image is mathematically just a grid matrix A ∈ ℝ^(m × n).
-              By applying QR Decomposition, we factorize the image into A = Q × R.
-              Here, $Q$ holds mutually perpendicular unit vectors (spatial feature patterns) that eliminate all redundant correlation between columns, while $R$ contains the exact blending weights needed to reconstruct the original image without losing a single pixel!
+              <strong>YES!</strong>{' '}
+              {renderFormattedContent(
+                'A digital grayscale image is mathematically just a grid matrix $A \\in \\mathbb{R}^{m \\times n}$. By applying QR Decomposition, we factorize the image into $A = Q \\times R$. Here, $Q$ holds mutually perpendicular unit vectors (spatial feature patterns) that eliminate all redundant correlation between columns, while $R$ contains the exact blending weights needed to reconstruct the original image without losing a single pixel!'
+              )}
             </p>
           </div>
 
@@ -1853,48 +1815,48 @@ export default function Step22QRDecomposition({ onSelectStep }) {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.65rem' }}>
               <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
                 <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-muted)' }}>Image Size:</span>
-              <button
-                type="button"
-                onClick={() => {
-                  setImageSize(2);
-                  setActiveImagePreset('diagonal');
-                  setCustomImage2x2(IMAGE_PRESETS_2X2[0].matrix);
-                }}
-                className={`sub-chapter-pill ${imageSize === 2 ? 'active' : ''}`}
-                style={{ fontSize: '0.74rem', padding: '0.25rem 0.65rem' }}
-              >
-                2×2 Pixels
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setImageSize(3);
-                  setActiveImagePreset('cross');
-                  setCustomImage3x3(IMAGE_PRESETS_3X3[0].matrix);
-                }}
-                className={`sub-chapter-pill ${imageSize === 3 ? 'active' : ''}`}
-                style={{ fontSize: '0.74rem', padding: '0.25rem 0.65rem' }}
-              >
-                3×3 Pixels
-              </button>
-            </div>
-
-            {/* Presets */}
-            <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
-              {(imageSize === 2 ? IMAGE_PRESETS_2X2 : IMAGE_PRESETS_3X3).map((preset) => (
                 <button
-                  key={preset.id}
                   type="button"
-                  onClick={() => handleImagePreset(preset)}
-                  className={`sub-chapter-pill ${activeImagePreset === preset.id ? 'active' : ''}`}
-                  style={{ fontSize: '0.72rem', padding: '0.25rem 0.55rem' }}
+                  onClick={() => {
+                    setImageSize(2);
+                    setActiveImagePreset('diagonal');
+                    setCustomImage2x2(IMAGE_PRESETS_2X2[0].matrix);
+                  }}
+                  className={`sub-chapter-pill ${imageSize === 2 ? 'active' : ''}`}
+                  style={{ fontSize: '0.74rem', padding: '0.25rem 0.65rem' }}
                 >
-                  {preset.label}
+                  2×2 Pixels
                 </button>
-              ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setImageSize(3);
+                    setActiveImagePreset('cross');
+                    setCustomImage3x3(IMAGE_PRESETS_3X3[0].matrix);
+                  }}
+                  className={`sub-chapter-pill ${imageSize === 3 ? 'active' : ''}`}
+                  style={{ fontSize: '0.74rem', padding: '0.25rem 0.65rem' }}
+                >
+                  3×3 Pixels
+                </button>
+              </div>
+
+              {/* Presets */}
+              <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+                {(imageSize === 2 ? IMAGE_PRESETS_2X2 : IMAGE_PRESETS_3X3).map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => handleImagePreset(preset)}
+                    className={`sub-chapter-pill ${activeImagePreset === preset.id ? 'active' : ''}`}
+                    style={{ fontSize: '0.72rem', padding: '0.25rem 0.55rem' }}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
-        </div>
 
           {/* 4-Stage Image Representation: Original -> Q -> R -> Reconstructed */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.85rem' }}>

@@ -1,7 +1,5 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-// KaTeX runtime resolver with zero build-dependency failure
-const getKaTeX = () => (typeof window !== 'undefined' ? window.katex : null);
 import {
   BookOpen,
   ChevronDown,
@@ -17,123 +15,180 @@ import {
   HelpCircle
 } from 'lucide-react';
 import { MODULE_DOCUMENTATION } from '../../data/moduleDocumentation';
+import {
+  MathView,
+  formatMathText,
+  renderFormattedContent,
+  MathEquationCard
+} from '../math/MathView';
 
-export function formatMathText(str) {
-  if (!str) return '';
-  return str
-    .replace(/\\rightarrow/g, '→')
-    .replace(/\\Rightarrow/g, '⟹')
-    .replace(/\\mid/g, '|')
-    .replace(/\\sigma/g, 'σ')
-    .replace(/\\%/g, '%')
-    .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '($1)/($2)')
-    .replace(/\\mathbb\{Z\}/g, 'ℤ')
-    .replace(/\\mathbb\{R\}\^?\+?/g, 'ℝ')
-    .replace(/\\mathbb\{R\}/g, 'ℝ')
-    .replace(/\\Omega/g, 'Ω')
-    .replace(/\\mathcal\{I\}/g, 'I')
-    .replace(/\\mathcal\{M\}/g, 'M')
-    .replace(/\\sum/g, '∑')
-    .replace(/\\in/g, '∈')
-    .replace(/\\subset/g, '⊂')
-    .replace(/\\to/g, '→')
-    .replace(/\\leftarrow/g, '←')
-    .replace(/\\implies/g, '⟹')
-    .replace(/\\cdot/g, '·')
-    .replace(/\\times/g, '×')
-    .replace(/\\pm/g, '±')
-    .replace(/\\leq/g, '≤')
-    .replace(/\\geq/g, '≥')
-    .replace(/\\neq/g, '≠')
-    .replace(/\\dots/g, '…')
-    .replace(/\\quad/g, '   ')
-    .replace(/\\qquad/g, '     ')
-    .replace(/\\vec\{([^}]+)\}/g, '$1⃗')
-    .replace(/\\hat\{([^}]+)\}/g, '$1̂')
-    .replace(/\\text\{([^}]+)\}/g, '$1')
-    .replace(/\\det/g, 'det')
-    .replace(/\\Delta/g, 'Δ')
-    .replace(/\\lambda/g, 'λ')
-    .replace(/\\alpha/g, 'α')
-    .replace(/\\beta/g, 'β')
-    .replace(/\\theta/g, 'θ')
-    .replace(/\\odot/g, '⊙')
-    .replace(/\\oslash/g, '⊘')
-    .replace(/\\approx/g, '≈')
-    .replace(/\\deg/g, '°')
-    .replace(/\\begin\{bmatrix\}/g, '[')
-    .replace(/\\end\{bmatrix\}/g, ']')
-    .replace(/\\begin\{pmatrix\}/g, '(')
-    .replace(/\\end\{pmatrix\}/g, ')')
-    .replace(/\\left\[/g, '[')
-    .replace(/\\right\]/g, ']')
-    .replace(/\\left\(/g, '(')
-    .replace(/\\right\)/g, ')')
-    .replace(/\\\{/g, '{')
-    .replace(/\\\}/g, '}')
-    .replace(/\\\\/g, '\n')
-    .replace(/&/g, '  ')
-    .replace(/\\;/g, ' ')
-    .replace(/\\,/g, ' ');
-}
+export { MathView, formatMathText, renderFormattedContent, MathEquationCard };
 
-export function MathView({ math, displayMode = false, className = '' }) {
-  if (!math) return null;
-  const k = getKaTeX();
-  if (k) {
-    try {
-      const html = k.renderToString(math, {
-        throwOnError: false,
-        displayMode,
-        strict: false,
-        trust: true
-      });
-      return (
-        <span
-          className={`math-rendered ${displayMode ? 'math-display' : 'math-inline'} ${className}`}
-          dangerouslySetInnerHTML={{ __html: html }}
-        />
-      );
-    } catch {
-      // Fall through to text fallback
+/**
+ * Parses and splits subsection body text into clear paragraphs and bullet points.
+ */
+function renderSubsectionContent(content) {
+  if (!content) return null;
+  const lines = content.split('\n');
+  const paragraphs = [];
+  const bullets = [];
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('•')) {
+      bullets.push(trimmed.replace(/^•\s*/, ''));
+    } else if (trimmed.length > 0) {
+      paragraphs.push(trimmed);
     }
   }
-  return <code className={`math-fallback ${className}`}>{formatMathText(math)}</code>;
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+      {paragraphs.map((p, pIdx) => (
+        <p key={pIdx} className="docs-prose" style={{ margin: 0 }}>
+          {renderFormattedContent(p)}
+        </p>
+      ))}
+      {bullets.length > 0 && (
+        <ul style={{ margin: '0.45rem 0 0 0', padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+          {bullets.map((b, bIdx) => (
+            <li key={bIdx} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.45rem', fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+              <span style={{ color: 'var(--accent-primary)', fontWeight: 700, fontSize: '0.8rem', marginTop: '0.05rem' }}>•</span>
+              <span>{renderFormattedContent(b)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }
 
-export function renderFormattedContent(text) {
-  if (!text) return null;
-  if (typeof text !== 'string') return text;
-  
-  if (!text.includes('$')) {
-    const cleaned = text
-      .replace(/\\le\b/g, '≤')
-      .replace(/\\ge\b/g, '≥')
-      .replace(/\\approx\b/g, '≈')
-      .replace(/\\cdot\b/g, '·')
-      .replace(/\\times\b/g, '×')
-      .replace(/\\theta\b/g, 'θ')
-      .replace(/\\Delta\b/g, 'Δ')
-      .replace(/\\perp\b/g, '⟂')
-      .replace(/b_⊥/g, 'b⟂')
-      .replace(/\\implies\b/g, '⟹');
-    return cleaned;
+/**
+ * Splits a compound LaTeX formula string on top-level `\quad` delimiters
+ * unless the `\quad` precedes qualifying text like `\text{for}`, `\text{where}`, or `\text{vs}`.
+ */
+function splitCompoundFormula(formula) {
+  if (!formula || !formula.includes('\\quad')) return [formula];
+  // Do not split inside environments like \begin{cases}...\end{cases}
+  if (formula.includes('\\begin{cases}')) return [formula];
+
+  const rawParts = formula.split(/(?:,\s*)?\\quad\s*/).filter(Boolean);
+  const merged = [];
+
+  for (const part of rawParts) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    // Merge trailing condition/qualifier clauses back onto the previous formula
+    if (
+      merged.length > 0 &&
+      /^(\\text\{(for|where|vs|with|if)\b|\(|\\;)/.test(trimmed)
+    ) {
+      merged[merged.length - 1] = `${merged[merged.length - 1]} \\quad ${trimmed}`;
+    } else {
+      merged.push(trimmed);
+    }
+  }
+  return merged;
+}
+
+/**
+ * Infers a clear, human-readable label and optional interpretation for an equation.
+ */
+function inferEquationMeta(part, fallbackLabel = 'Key Relation') {
+  let label = fallbackLabel;
+  let interpretation = '';
+
+  if (part.includes('d = \\begin{bmatrix}')) {
+    label = 'Direction Vector';
+    interpretation = 'Spatial 2D ray vector with horizontal (dx) and vertical (dy) components.';
+  } else if (part.includes('\\hat{d} =')) {
+    label = 'Unit Direction Vector';
+    interpretation = 'Normalized unit vector specifying propagation orientation angle.';
+  } else if (part.includes('m = \\frac{dy}{dx}')) {
+    label = 'Ray Slope';
+    interpretation = 'Spatial tangent gradient of the light beam in the Cartesian plane.';
+  } else if (part.includes('\\|d\\| =')) {
+    label = 'Vector Magnitude';
+    interpretation = 'Optical beam step length and geometric propagation magnitude.';
+  } else if (part.includes('R_{\\text{rot}}') || part.includes('R_{\\mathrm{rot}}')) {
+    label = 'Rotation Matrix';
+    interpretation = 'Orthogonal transformation steering the ray trajectory through angle θ.';
+  } else if (part.includes("d' =") || part.includes("d'=")) {
+    label = 'Transformed Ray Vector';
+    interpretation = 'Rotated ray direction vector after orthogonal matrix steering.';
+  } else if (part.includes('\\det(R_{\\text{rot}}') || part.includes('\\det(R_{\\mathrm{rot}}')) {
+    label = 'Determinant';
+    interpretation = 'Positive unit determinant (+1) confirms conservation of length and chirality.';
+  } else if (part.includes('R(\\theta) =')) {
+    label = 'Specular Reflection Matrix';
+    interpretation = 'Matrix governing reflection across a plane mirror tilted at angle θ.';
+  } else if (part.includes('d_r =')) {
+    label = 'Reflected Ray Vector';
+    interpretation = 'Reflected direction vector governed by incident ray and mirror angle.';
+  } else if (part.includes('R(\\theta)^2 = I')) {
+    label = 'Involution Property';
+    interpretation = 'Reflecting twice across the same mirror plane returns ray to its initial state.';
+  } else if (part.includes('\\det(R(\\theta)) = -1')) {
+    label = 'Determinant';
+    interpretation = 'Negative unit determinant (-1) reflects chiral orientation inversion.';
+  } else if (part.includes('R_y R_x =') || part.includes('-I')) {
+    label = 'Retroreflection Matrix';
+    interpretation = 'Perpendicular mirrors commute to −I, returning light 180° back to its source.';
+  } else if (part.includes('R_2 R_1 =')) {
+    label = 'Dual Reflection Theorem';
+    interpretation = 'Successive reflection across two mirrors separated by α rotates rays by 2α.';
+  } else if (part.includes('A^{-1}')) {
+    label = part.includes('\\det') ? 'Invertibility & Inverse' : 'Matrix Inverse';
+  } else if (part.includes('\\det(')) {
+    label = 'Determinant Condition';
+  } else if (part.includes('A \\vec{v} = \\lambda') || part.includes('Av = \\lambda')) {
+    label = 'Eigenvalue Equation';
+  } else if (part.includes('\\|v\\|_1') || part.includes('\\|D\\|_1')) {
+    label = 'L₁ Norm (Manhattan / Sum)';
+  } else if (part.includes('\\|v\\|_2') || part.includes('\\|D\\|_2') || part.includes('\\|D\\|_F')) {
+    label = 'L₂ Norm (Euclidean / Frobenius)';
+  } else if (part.includes('\\|v\\|_\\infty') || part.includes('\\|D\\|_\\infty') || part.includes('\\|D\\|_{\\max}')) {
+    label = 'L∞ Norm (Chebyshev / Max)';
+  } else if (part.includes('Q^T Q = I')) {
+    label = 'Orthonormal Basis Condition';
+  } else if (part.includes('A = Q R') || part.includes('A_{\\text{image}} = Q R')) {
+    label = 'QR Factorization';
+  } else if (part.includes('\\vec{u}_k =')) {
+    label = 'Gram–Schmidt Orthogonalization';
+  } else if (part.includes('\\text{proj}')) {
+    label = 'Vector Projection Decomposition';
+  } else if (part.includes('\\text{rank}')) {
+    label = 'Matrix Rank Property';
+  } else if (part.includes('D = A - B') || part.includes('D = |')) {
+    label = 'Difference Matrix';
+  } else if (part.includes("R' =")) {
+    label = 'Red Channel Scaling';
+  } else if (part.includes("G' =")) {
+    label = 'Green Channel Scaling';
+  } else if (part.includes("B' =")) {
+    label = 'Blue Channel Scaling';
+  } else if (part.includes('A X = B')) {
+    label = 'Linear System (AX = B)';
   }
 
-  const parts = text.split(/\$([^$]+)\$/g);
-  return parts.map((part, idx) => {
-    if (idx % 2 === 1) {
-      return (
-        <span key={idx} className="inline-math-wrap" style={{ display: 'inline', padding: '0 0.12rem' }}>
-          <MathView math={part} displayMode={false} />
-        </span>
-      );
-    }
-    return part
-      .replace(/\\le\b/g, '≤')
-      .replace(/\\ge\b/g, '≥')
-      .replace(/b_⊥/g, 'b⟂');
-  });
+  return { label, formula: part, interpretation };
+}
+
+/**
+ * Extracts and formats equations into individual structured equation cards.
+ */
+function getStructuredEquations(sub) {
+  if (sub.equations && sub.equations.length > 0) {
+    return sub.equations;
+  }
+  if (!sub.formula) return [];
+
+  const parts = splitCompoundFormula(sub.formula);
+  if (parts.length > 1) {
+    return parts.map((part) => inferEquationMeta(part, 'Mathematical Expression'));
+  }
+
+  return [inferEquationMeta(sub.formula, 'Governing Formulation')];
 }
 
 export default function ModuleDocumentation({ stepNumber = 1, defaultOpen = false }) {
@@ -248,7 +303,7 @@ export default function ModuleDocumentation({ stepNumber = 1, defaultOpen = fals
                       <HelpCircle size={16} className="docs-subcard-icon" />
                       <h3 className="docs-subcard-title">What Is This?</h3>
                     </div>
-                    <p className="docs-prose">{renderFormattedContent(doc.whatIsThis)}</p>
+                    {renderSubsectionContent(doc.whatIsThis)}
                   </div>
 
                   {/* Right: Why Do We Need It? */}
@@ -257,7 +312,7 @@ export default function ModuleDocumentation({ stepNumber = 1, defaultOpen = fals
                       <Sparkles size={16} className="docs-subcard-icon" />
                       <h3 className="docs-subcard-title">Why Do We Need It?</h3>
                     </div>
-                    <p className="docs-prose">{renderFormattedContent(doc.whyNeedIt)}</p>
+                    {renderSubsectionContent(doc.whyNeedIt)}
                   </div>
                 </div>
 
@@ -267,45 +322,47 @@ export default function ModuleDocumentation({ stepNumber = 1, defaultOpen = fals
                     <h3 className="docs-steps-heading" style={{ margin: '0.2rem 0 0 0' }}>
                       Core Working Principles &amp; Mathematical Concepts
                     </h3>
-                    <div style={{ display: 'grid', gridTemplateColumns: subsections.length > 1 ? 'repeat(auto-fit, minmax(340px, 1fr))' : '1fr', gap: '0.85rem' }}>
-                      {subsections.map((sub, sIdx) => (
-                        <div key={sIdx} className="docs-subcard">
-                          <div className="docs-subcard-header">
-                            <Compass size={15} className="docs-subcard-icon" />
-                            <h4 className="docs-subcard-title">{sub.title}</h4>
-                          </div>
-                          <p className="docs-prose" style={{ whiteSpace: 'pre-line' }}>{renderFormattedContent(sub.content)}</p>
-                          {sub.formula && (
-                            <div
-                              className="docs-card-formula-box"
-                              style={{
-                                marginTop: '0.65rem',
-                                padding: '0.45rem 0.65rem',
-                                background: 'rgba(0, 0, 0, 0.25)',
-                                borderRadius: '8px',
-                                border: '1px solid var(--border-color)',
-                                overflowX: 'auto',
-                                maxWidth: '100%',
-                                fontSize: '0.84rem',
-                                scrollbarWidth: 'thin',
-                                textAlign: 'center'
-                              }}
-                            >
-                              <MathView math={sub.formula} displayMode={true} />
+                    <div style={{ display: 'grid', gridTemplateColumns: subsections.length > 1 ? 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))' : '1fr', gap: '0.85rem' }}>
+                      {subsections.map((sub, sIdx) => {
+                        const structuredEqs = getStructuredEquations(sub);
+                        return (
+                          <div key={sIdx} className="docs-subcard">
+                            <div className="docs-subcard-header">
+                              <Compass size={15} className="docs-subcard-icon" />
+                              <h4 className="docs-subcard-title">{sub.title}</h4>
                             </div>
-                          )}
-                          {sub.points && sub.points.length > 0 && (
-                            <ul style={{ margin: '0.55rem 0 0 0', padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                              {sub.points.map((pt, pIdx) => (
-                                <li key={pIdx} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.45rem', fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                                  <span style={{ color: 'var(--accent-primary)', fontWeight: 700, fontSize: '0.74rem', marginTop: '0.1rem' }}>•</span>
-                                  <span>{renderFormattedContent(pt)}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          )}
-                        </div>
-                      ))}
+                            
+                            {/* Structured, readable concept paragraphs and bullets */}
+                            {renderSubsectionContent(sub.content)}
+
+                            {/* Structured Mathematical Equations Cards */}
+                            {structuredEqs && structuredEqs.length > 0 && (
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', marginTop: '0.65rem' }}>
+                                {structuredEqs.map((eq, eqIdx) => (
+                                  <MathEquationCard
+                                    key={eqIdx}
+                                    label={eq.label}
+                                    formula={eq.formula}
+                                    interpretation={eq.interpretation}
+                                    tag={eq.tag}
+                                  />
+                                ))}
+                              </div>
+                            )}
+
+                            {sub.points && sub.points.length > 0 && (
+                              <ul style={{ margin: '0.55rem 0 0 0', padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                                {sub.points.map((pt, pIdx) => (
+                                  <li key={pIdx} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.45rem', fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                                    <span style={{ color: 'var(--accent-primary)', fontWeight: 700, fontSize: '0.74rem', marginTop: '0.1rem' }}>•</span>
+                                    <span>{renderFormattedContent(pt)}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -348,8 +405,12 @@ export default function ModuleDocumentation({ stepNumber = 1, defaultOpen = fals
                       <span>{copiedFormula ? 'Copied LaTeX' : 'Copy LaTeX'}</span>
                     </button>
                   </div>
-                  <div className="formula-banner-code-box">
-                    <MathView math={doc.formula || doc.formulaDisplay} displayMode={true} />
+                  <div className="formula-banner-code-box" style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                    {splitCompoundFormula(doc.formula || doc.formulaDisplay).map((part, fIdx) => (
+                      <div key={fIdx} className="math-card-equation-box" style={{ margin: 0 }}>
+                        <MathView math={part} displayMode={true} />
+                      </div>
+                    ))}
                   </div>
                 </div>
 
@@ -389,17 +450,14 @@ export default function ModuleDocumentation({ stepNumber = 1, defaultOpen = fals
                       <Calculator size={16} className="docs-subcard-icon" />
                       <h3 className="docs-subcard-title">Key Associated Formulas &amp; Identities</h3>
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: doc.additionalFormulas.length > 1 ? 'repeat(auto-fit, minmax(260px, 1fr))' : '1fr', gap: '0.65rem', marginTop: '0.5rem' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: doc.additionalFormulas.length > 1 ? 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))' : '1fr', gap: '0.65rem', marginTop: '0.5rem' }}>
                       {additionalFormulas.map((fItem, fIdx) => (
-                        <div key={fIdx} style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', padding: '0.55rem 0.75rem', background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', borderRadius: '8px' }}>
-                          <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--accent-primary)' }}>{fItem.label}</span>
-                          <div style={{ marginTop: '0.2rem' }}>
-                            <MathView math={fItem.formula} displayMode={false} />
-                          </div>
-                          {fItem.desc && (
-                            <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', lineHeight: 1.35 }}>{fItem.desc}</span>
-                          )}
-                        </div>
+                        <MathEquationCard
+                          key={fIdx}
+                          label={fItem.label}
+                          formula={fItem.formula}
+                          interpretation={fItem.desc}
+                        />
                       ))}
                     </div>
                   </div>
@@ -414,7 +472,9 @@ export default function ModuleDocumentation({ stepNumber = 1, defaultOpen = fals
                     </div>
 
                     <div className="worked-example-content">
-                      <p className="worked-example-intro">{doc.workedExample.input}</p>
+                      <div className="worked-example-intro" style={{ whiteSpace: 'pre-line', lineHeight: 1.5 }}>
+                        {renderFormattedContent(doc.workedExample.input)}
+                      </div>
 
                       {doc.workedExample.matrixDisplay && (
                         <div className="worked-example-matrix-box">
@@ -441,7 +501,9 @@ export default function ModuleDocumentation({ stepNumber = 1, defaultOpen = fals
 
                       <div className="worked-example-output-block">
                         <span className="output-block-label">Resulting Visual Output:</span>
-                        <p className="output-block-text">{doc.workedExample.output}</p>
+                        <p className="output-block-text" style={{ whiteSpace: 'pre-line', lineHeight: 1.5 }}>
+                          {renderFormattedContent(doc.workedExample.output)}
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -483,8 +545,8 @@ export default function ModuleDocumentation({ stepNumber = 1, defaultOpen = fals
                     <div className="step15-inquiry-grid" style={{ marginTop: '0.65rem' }}>
                       {guidedInquiry.map((inq, iIdx) => (
                         <div key={iIdx} className="step15-inquiry-item">
-                          <span className="step15-inquiry-q">{inq.question}</span>
-                          <span className="step15-inquiry-a">{inq.answer}</span>
+                          <span className="step15-inquiry-q">{renderFormattedContent(inq.question)}</span>
+                          <span className="step15-inquiry-a">{renderFormattedContent(inq.answer)}</span>
                         </div>
                       ))}
                     </div>
@@ -501,7 +563,7 @@ export default function ModuleDocumentation({ stepNumber = 1, defaultOpen = fals
                       <div key={idx} className="docs-app-item">
                         <div className="app-item-number">0{idx + 1}</div>
                         <h4 className="app-item-name">{app.name}</h4>
-                        <p className="app-item-desc">{app.desc}</p>
+                        <p className="app-item-desc">{renderFormattedContent(app.desc)}</p>
                       </div>
                     ))}
                   </div>

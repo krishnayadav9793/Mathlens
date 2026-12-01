@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import StepFooter from '../components/layout/StepFooter';
 import ModuleDocumentation from '../components/experiment/ModuleDocumentation';
+import { MathEquationCard, renderFormattedContent } from '../components/math/MathView';
 import {
   det2x2,
   invert2x2,
@@ -337,9 +338,10 @@ export default function Step20LinearSystems({ onSelectStep }) {
         </div>
 
         <p className="step-description" style={{ fontSize: '0.82rem', margin: 0, lineHeight: 1.5 }}>
-          <strong>Central Idea:</strong> A digital image can be created by combining multiple image layers.
-          If we know the mixing coefficients, can we recover the original hidden images by solving a system of linear equations $AX = B$?
-          Connect matrix inversion $X = A^{-1}B$, determinants, and rank collapse to digital photography, color printing, and scientific medical imaging.
+          <strong>Central Idea:</strong>{' '}
+          {renderFormattedContent(
+            'A digital image can be created by combining multiple image layers. If we know the mixing coefficients, can we recover the original hidden images by solving a system of linear equations $AX = B$? Connect matrix inversion $X = A^{-1}B$, determinants, and rank collapse to digital photography, color printing, and scientific medical imaging.'
+          )}
         </p>
 
         {/* 5 SUB-CHAPTER NAVIGATION TABS */}
@@ -522,26 +524,15 @@ export default function Step20LinearSystems({ onSelectStep }) {
               </div>
 
               <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                <p style={{ margin: '0 0 0.4rem 0' }}>
-                  For every pixel location $(r, c)$, the two pixel values form a vector $X = [x_1, x_2]^T$, which matrix $A$ transforms into mixed intensities $B = [b_1, b_2]^T$:
+                <p style={{ margin: '0 0 0.5rem 0' }}>
+                  For every pixel location (r, c), the two image values form a vector X = [x₁, x₂]ᵀ, transformed into observed mixed intensities B = [b₁, b₂]ᵀ:
                 </p>
 
-                <div style={{ background: 'var(--bg-secondary)', padding: '0.6rem 0.8rem', borderRadius: 8, border: '1px solid var(--border-color)', fontFamily: 'var(--font-mono)', fontSize: '0.76rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.6rem' }}>
-                  <div style={{ borderLeft: '2px solid var(--text-primary)', borderRight: '2px solid var(--text-primary)', padding: '0.2rem 0.4rem', textAlign: 'center' }}>
-                    <div>{a11.toFixed(2)} &nbsp; {a12.toFixed(2)}</div>
-                    <div>{a21.toFixed(2)} &nbsp; {a22.toFixed(2)}</div>
-                  </div>
-                  <div>·</div>
-                  <div style={{ borderLeft: '2px solid var(--text-primary)', borderRight: '2px solid var(--text-primary)', padding: '0.2rem 0.4rem', textAlign: 'center' }}>
-                    <div>X₁</div>
-                    <div>X₂</div>
-                  </div>
-                  <div>=</div>
-                  <div style={{ borderLeft: '2px solid var(--text-primary)', borderRight: '2px solid var(--text-primary)', padding: '0.2rem 0.4rem', textAlign: 'center' }}>
-                    <div>B₁</div>
-                    <div>B₂</div>
-                  </div>
-                </div>
+                <MathEquationCard
+                  label="Matrix System Formulation"
+                  formula={`\\begin{bmatrix} ${a11.toFixed(2)} & ${a12.toFixed(2)} \\\\ ${a21.toFixed(2)} & ${a22.toFixed(2)} \\end{bmatrix} \\begin{bmatrix} X_1 \\\\ X_2 \\end{bmatrix} = \\begin{bmatrix} B_1 \\\\ B_2 \\end{bmatrix}`}
+                  interpretation={`Determinant det(A) = ${detA.toFixed(3)}. ${isSingular ? 'Matrix is singular (non-invertible).' : 'Matrix is non-singular; system has a unique solution.'}`}
+                />
               </div>
             </div>
           </div>
@@ -622,9 +613,10 @@ export default function Step20LinearSystems({ onSelectStep }) {
               <div className="step20-message-box">
                 <Info size={18} style={{ flexShrink: 0, color: 'var(--accent-primary, #C59B67)' }} />
                 <div style={{ fontSize: '0.78rem', lineHeight: 1.45 }}>
-                  <strong>Question for Learners:</strong> Look at the two mixed images $B_1$ and $B_2$.
-                  Both contain overlapping ghosts of the circle and triangle.
-                  Can you recover the pure original circle and triangle images by using only $B_1$, $B_2$, and the mixing matrix $A$?
+                  <strong>Question for Learners:</strong>{' '}
+                  {renderFormattedContent(
+                    'Look at the two mixed images $B_1$ and $B_2$. Both contain overlapping ghosts of the circle and triangle. Can you recover the pure original circle and triangle images by using only $B_1$, $B_2$, and the mixing matrix $A$?'
+                  )}
                   <div style={{ marginTop: '0.4rem' }}>
                     <button
                       type="button"
@@ -659,37 +651,34 @@ export default function Step20LinearSystems({ onSelectStep }) {
               </div>
 
               <p className="step20-desc">
-                Since <strong>det(A) ≠ 0</strong>, the mixing matrix is non-singular and its inverse <strong>A⁻¹</strong> exists.
-                Multiplying both sides of $AX = B$ by $A^{-1}$ decouples the mixed pixels:
+                Since <strong>det(A) ≠ 0</strong>, the mixing matrix is non-singular and its inverse <strong>A⁻¹</strong> exists.{' '}
+                {renderFormattedContent('Multiplying both sides of $AX = B$ by $A^{-1}$ decouples the mixed pixels:')}
               </p>
 
-              {/* Inverse Derivation Box */}
-              <div style={{ background: 'var(--bg-secondary)', padding: '0.65rem 0.85rem', borderRadius: 8, border: '1px solid var(--border-color)', fontFamily: 'var(--font-mono)', fontSize: '0.76rem', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                <div style={{ color: 'var(--text-muted)' }}>
-                  det(A) = (0.8)(0.7) − (0.2)(0.3) = 0.56 − 0.06 = 0.50
-                </div>
-                <div>
-                  A⁻¹ = 1/det(A) · [[0.7, −0.2], [−0.3, 0.8]]
-                </div>
+              {/* Inverse Derivation Cards */}
+              <div className="math-cards-container">
+                <MathEquationCard
+                  label="Determinant Evaluation"
+                  formula={"\\det(A) = (0.8)(0.7) - (0.2)(0.3) = 0.56 - 0.06 = 0.50"}
+                  interpretation="Non-zero determinant guarantees a unique inverse matrix exists."
+                />
                 {invA && (
-                  <div style={{ color: 'var(--text-primary)', fontWeight: 700 }}>
-                    A⁻¹ = [[{invA[0][0].toFixed(1)}, {invA[0][1].toFixed(1)}], [{invA[1][0].toFixed(1)}, {invA[1][1].toFixed(1)}]]
-                  </div>
+                  <MathEquationCard
+                    label="Inverse Mixing Matrix"
+                    formula={`A^{-1} = \\frac{1}{\\det(A)} \\begin{bmatrix} 0.7 & -0.2 \\\\ -0.3 & 0.8 \\end{bmatrix} = \\begin{bmatrix} ${invA[0][0].toFixed(1)} & ${invA[0][1].toFixed(1)} \\\\ ${invA[1][0].toFixed(1)} & ${invA[1][1].toFixed(1)} \\end{bmatrix}`}
+                    interpretation="Scales the adjugate matrix by 1 / 0.50 = 2.0."
+                  />
                 )}
               </div>
 
               {/* Exact Unmixing Equations from PDF */}
-              <div style={{ marginTop: '0.35rem', background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.25)', padding: '0.65rem 0.85rem', borderRadius: 8 }}>
-                <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#10B981', display: 'block', marginBottom: '0.25rem' }}>
-                  Decoupling Equations:
-                </span>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.80rem', color: 'var(--text-primary)', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                  <div>X₁ = <span style={{ color: '#10B981', fontWeight: 700 }}>1.4</span>·B₁ − <span style={{ color: '#EF4444', fontWeight: 700 }}>0.4</span>·B₂</div>
-                  <div>X₂ = −<span style={{ color: '#EF4444', fontWeight: 700 }}>0.6</span>·B₁ + <span style={{ color: '#10B981', fontWeight: 700 }}>1.6</span>·B₂</div>
-                </div>
-                <p style={{ margin: '0.35rem 0 0 0', fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
-                  Notice the negative weights! Subtraction cancels out the unwanted layer ghost from each mixture.
-                </p>
+              <div style={{ marginTop: '0.45rem' }}>
+                <MathEquationCard
+                  label="Decoupling Equations"
+                  formula={"X = A^{-1} B \\implies \\begin{bmatrix} X_1 \\\\ X_2 \\end{bmatrix} = \\begin{bmatrix} 1.4 & -0.4 \\\\ -0.6 & 1.6 \\end{bmatrix} \\begin{bmatrix} B_1 \\\\ B_2 \\end{bmatrix}"}
+                  interpretation="Notice the negative weights! Subtraction cancels out the unwanted layer ghost from each mixture."
+                  tag="Layer Separation"
+                />
               </div>
 
               {/* Solve Button */}
@@ -1244,7 +1233,9 @@ export default function Step20LinearSystems({ onSelectStep }) {
               <div className="step20-message-box">
                 <Sparkles size={18} style={{ flexShrink: 0, color: 'var(--accent-primary, #C59B67)' }} />
                 <div style={{ fontSize: '0.78rem', lineHeight: 1.45 }}>
-                  By applying matrix equation $X = A^{-1} B$, the medical scanner subtracts the bone shadows from soft tissue and vice versa, giving radiologists clear views of both bone fractures and organ abnormalities from the same examination.
+                  {renderFormattedContent(
+                    'By applying matrix equation $X = A^{-1} B$, the medical scanner subtracts the bone shadows from soft tissue and vice versa, giving radiologists clear views of both bone fractures and organ abnormalities from the same examination.'
+                  )}
                 </div>
               </div>
             </div>

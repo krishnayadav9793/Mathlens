@@ -21,6 +21,7 @@ import {
 import CoordinateTransformCanvas from '../components/visualizers/CoordinateTransformCanvas';
 import StepFooter from '../components/layout/StepFooter';
 import ModuleDocumentation from '../components/experiment/ModuleDocumentation';
+import { MathEquationCard } from '../components/math/MathView';
 
 // Curated presets specifically designed for zoom and inverse scaling (Zero emojis)
 const ZOOM_PRESETS = [
@@ -580,15 +581,20 @@ export default function Step14MatrixInverseZoom({ onSelectStep }) {
               </div>
             </div>
 
-            {/* Verification Formula Strip */}
-            <div style={{ marginTop: '0.75rem', padding: '0.55rem 0.85rem', background: 'var(--bg-secondary)', borderRadius: '6px', border: '1px solid var(--border-color)', fontFamily: 'var(--font-mono)', fontSize: '0.78rem', display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
-              <div>
-                <strong>Diagonal Inverse:</strong> S⁻¹ = [ (1/k)  0; 0  (1/k) ]
-              </div>
+            {/* Scaling Inverse Formulas */}
+            <div className="math-cards-container" style={{ marginTop: '0.75rem' }}>
+              <MathEquationCard
+                label="Diagonal Inverse Rule"
+                formula={"S^{-1} = \\begin{bmatrix} 1/k & 0 \\\\ 0 & 1/k \\end{bmatrix}"}
+                interpretation={`For scale factor k = ${zoomFactorK.toFixed(2)}, each axis scales back by ${(1 / zoomFactorK).toFixed(2)}×.`}
+              />
               {identityProduct && (
-                <div style={{ color: 'var(--accent-primary, #697951)', fontWeight: 700 }}>
-                  Verification: S⁻¹ · S = [ {identityProduct.a.toFixed(2)}  {identityProduct.b.toFixed(2)}; {identityProduct.c.toFixed(2)}  {identityProduct.d.toFixed(2)} ] = I
-                </div>
+                <MathEquationCard
+                  label="Round-Trip Verification"
+                  formula={`S^{-1} S = \\begin{bmatrix} ${identityProduct.a.toFixed(2)} & ${identityProduct.b.toFixed(2)} \\\\ ${identityProduct.c.toFixed(2)} & ${identityProduct.d.toFixed(2)} \\end{bmatrix} = I`}
+                  interpretation="Applying S⁻¹ after S restores 1.00× image proportions."
+                  tag="Verified"
+                />
               )}
             </div>
 

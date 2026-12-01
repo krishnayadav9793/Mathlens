@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import StepFooter from '../components/layout/StepFooter';
 import ModuleDocumentation from '../components/experiment/ModuleDocumentation';
+import { MathEquationCard, MathView, renderFormattedContent } from '../components/math/MathView';
 import {
   CANDIDATE_FUNCTIONS,
   IMAGE_ERROR_PRESETS,
@@ -669,9 +670,10 @@ export default function Step21VectorNorms({ onSelectStep }) {
         </div>
 
         <p className="step-description" style={{ fontSize: '0.82rem', margin: 0, lineHeight: 1.5 }}>
-          <strong>Central Question:</strong> How do we measure the size of a vector or the difference between two images?
-          Explore Euclidean length, the 3 foundational norm axioms, geometric unit balls (diamond $L_1$, circle $L_2$, square $L_\infty$),
-          and discover why different norms distinguish between concentrated and distributed image defects.
+          <strong>Central Question:</strong>{' '}
+          {renderFormattedContent(
+            'How do we measure the size of a vector or the difference between two images? Explore Euclidean length, the 3 foundational norm axioms, geometric unit balls (diamond $L_1$, circle $L_2$, square $L_\\infty$), and discover why different norms distinguish between concentrated and distributed image defects.'
+          )}
         </p>
 
         {/* 5 SUB-CHAPTER NAVIGATION TABS */}
@@ -732,7 +734,7 @@ export default function Step21VectorNorms({ onSelectStep }) {
       {/* SECTION 1: WHAT IS THE LENGTH OF A VECTOR? (MODULE 1) */}
       {/* ========================================================================= */}
       {activeTab === 'vector-length' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 1.15fr) minmax(320px, 1fr)', gap: '1rem', alignItems: 'start' }}>
+        <div className="step21-workbench">
           {/* Left Column: Interactive Vector Canvas */}
           <div className="card-glass" style={{ padding: '1rem', borderRadius: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
@@ -852,17 +854,11 @@ export default function Step21VectorNorms({ onSelectStep }) {
               </div>
 
               {/* Euclidean Formula Calculation */}
-              <div style={{ background: 'var(--bg-secondary)', padding: '0.75rem', borderRadius: 8, border: '1px solid var(--border-color)', fontSize: '0.8rem' }}>
-                <div style={{ fontWeight: 600, color: 'var(--accent-primary, #C59B67)', marginBottom: '0.3rem' }}>
-                  Euclidean Length Formula (L₂):
-                </div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.85rem' }}>
-                  ‖v‖₂ = √(x² + y²) = √({currentVector[0].toFixed(1)}² + {currentVector[1].toFixed(1)}²)
-                </div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '1rem', fontWeight: 700, color: '#3B82F6', marginTop: '0.35rem' }}>
-                  ‖v‖₂ = {lengthL2.toFixed(3)}
-                </div>
-              </div>
+              <MathEquationCard
+                label="Euclidean Length Formula (L₂)"
+                formula={`\\|\\mathbf{v}\\|_2 = \\sqrt{x^2 + y^2} = \\sqrt{${currentVector[0].toFixed(1)}^2 + ${currentVector[1].toFixed(1)}^2} = ${lengthL2.toFixed(3)}`}
+                interpretation="Pythagorean distance from the origin to the tip of vector v."
+              />
             </div>
 
             {/* The Curricular Doubling Inquiry Card */}
@@ -925,7 +921,7 @@ export default function Step21VectorNorms({ onSelectStep }) {
       {/* SECTION 2: 3 NORM AXIOMS & 6 CANDIDATE FUNCTIONS */}
       {/* ========================================================================= */}
       {activeTab === 'candidate-axioms' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 1.15fr) minmax(320px, 1fr)', gap: '1rem', alignItems: 'start' }}>
+        <div className="step21-workbench">
           {/* Left Column: Candidate Selector & Level Curve Canvas */}
           <div className="card-glass" style={{ padding: '1rem', borderRadius: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem' }}>
@@ -1012,7 +1008,7 @@ export default function Step21VectorNorms({ onSelectStep }) {
                     borderLeft: `4px solid ${currentCandidate.axioms.posDef.satisfied ? '#10B981' : '#EF4444'}`
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.35rem', marginBottom: '0.35rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 600, fontSize: '0.82rem' }}>
                       {currentCandidate.axioms.posDef.satisfied ? (
                         <Check size={15} style={{ color: '#10B981' }} />
@@ -1021,7 +1017,7 @@ export default function Step21VectorNorms({ onSelectStep }) {
                       )}
                       <span>1. Positive Definiteness</span>
                     </div>
-                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.74rem' }}>‖X‖ ≥ 0 &amp; ‖X‖ = 0 ⟺ X = 0</span>
+                    <span className="math-card-tag"><MathView math={"\\|X\\| \\ge 0,\\; \\|X\\|=0 \\iff X=0"} displayMode={false} /></span>
                   </div>
                   <p style={{ fontSize: '0.77rem', margin: 0, lineHeight: 1.45 }}>
                     {currentCandidate.axioms.posDef.summary}
@@ -1037,7 +1033,7 @@ export default function Step21VectorNorms({ onSelectStep }) {
                     borderLeft: `4px solid ${currentCandidate.axioms.homogeneity.satisfied ? '#10B981' : '#EF4444'}`
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.35rem', marginBottom: '0.35rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 600, fontSize: '0.82rem' }}>
                       {currentCandidate.axioms.homogeneity.satisfied ? (
                         <Check size={15} style={{ color: '#10B981' }} />
@@ -1046,7 +1042,7 @@ export default function Step21VectorNorms({ onSelectStep }) {
                       )}
                       <span>2. Absolute Homogeneity</span>
                     </div>
-                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.74rem' }}>‖c·X‖ = |c|·‖X‖</span>
+                    <span className="math-card-tag"><MathView math={"\\|cX\\| = |c|\\|X\\|"} displayMode={false} /></span>
                   </div>
                   <p style={{ fontSize: '0.77rem', margin: 0, lineHeight: 1.45 }}>
                     {currentCandidate.axioms.homogeneity.summary}
@@ -1062,7 +1058,7 @@ export default function Step21VectorNorms({ onSelectStep }) {
                     borderLeft: `4px solid ${currentCandidate.axioms.triangle.satisfied ? '#10B981' : '#EF4444'}`
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.35rem', marginBottom: '0.35rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 600, fontSize: '0.82rem' }}>
                       {currentCandidate.axioms.triangle.satisfied ? (
                         <Check size={15} style={{ color: '#10B981' }} />
@@ -1071,7 +1067,7 @@ export default function Step21VectorNorms({ onSelectStep }) {
                       )}
                       <span>3. Triangle Inequality</span>
                     </div>
-                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.74rem' }}>‖X + Y‖ ≤ ‖X‖ + ‖Y‖</span>
+                    <span className="math-card-tag"><MathView math={"\\|X + Y\\| \\le \\|X\\| + \\|Y\\|"} displayMode={false} /></span>
                   </div>
                   <p style={{ fontSize: '0.77rem', margin: 0, lineHeight: 1.45 }}>
                     {currentCandidate.axioms.triangle.summary}
@@ -1127,7 +1123,7 @@ export default function Step21VectorNorms({ onSelectStep }) {
       {/* SECTION 3: UNIT BALLS (L1 DIAMOND, L2 CIRCLE, L_INF SQUARE) */}
       {/* ========================================================================= */}
       {activeTab === 'unit-balls' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 1.15fr) minmax(320px, 1fr)', gap: '1rem', alignItems: 'start' }}>
+        <div className="step21-workbench">
           {/* Left Column: Unit Ball Visualizer Canvas */}
           <div className="card-glass" style={{ padding: '1rem', borderRadius: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem' }}>
@@ -1267,38 +1263,25 @@ export default function Step21VectorNorms({ onSelectStep }) {
             </div>
 
             {/* Derivation 1: L1 Diamond */}
-            <div className="card-glass" style={{ padding: '0.85rem', borderRadius: 10, borderLeft: '4px solid #EF4444' }}>
-              <div style={{ fontWeight: 700, fontSize: '0.82rem', color: '#EF4444', marginBottom: '0.2rem' }}>
-                L₁ Norm: Why is it a Diamond?
-              </div>
-              <p style={{ fontSize: '0.77rem', margin: 0, lineHeight: 1.45 }}>
-                At boundary ‖v‖₁ = |x| + |y| = 1. In quadrant 1 (x, y ≥ 0), this simplifies to the line <strong>x + y = 1</strong>.
-                Valid points include (1, 0), (0, 1), and (0.5, 0.5). Reflecting across all 4 quadrants creates the 4 straight edges of a <strong>Diamond</strong>!
-              </p>
-            </div>
+            <MathEquationCard
+              label="L₁ Norm: Why is it a Diamond?"
+              formula={"\\|\\mathbf{v}\\|_1 = |x| + |y| = 1 \\implies x + y = 1 \\; (x, y \\ge 0)"}
+              interpretation="Valid quadrant-1 points include (1, 0), (0, 1), and (0.5, 0.5). Reflecting across all 4 quadrants creates the 4 straight edges of a Diamond."
+            />
 
             {/* Derivation 2: L2 Circle */}
-            <div className="card-glass" style={{ padding: '0.85rem', borderRadius: 10, borderLeft: '4px solid #3B82F6' }}>
-              <div style={{ fontWeight: 700, fontSize: '0.82rem', color: '#3B82F6', marginBottom: '0.2rem' }}>
-                L₂ Norm: Why is it a Circle?
-              </div>
-              <p style={{ fontSize: '0.77rem', margin: 0, lineHeight: 1.45 }}>
-                At boundary ‖v‖₂ = √(x² + y²) = 1 ⟹ <strong>x² + y² = 1</strong>.
-                This is the classic Cartesian equation of a circle of radius 1 centered at the origin.
-              </p>
-            </div>
+            <MathEquationCard
+              label="L₂ Norm: Why is it a Circle?"
+              formula={"\\|\\mathbf{v}\\|_2 = \\sqrt{x^2 + y^2} = 1 \\implies x^2 + y^2 = 1"}
+              interpretation="Squaring both sides gives the classic Cartesian equation of a unit circle centered at the origin."
+            />
 
             {/* Derivation 3: Linf Square */}
-            <div className="card-glass" style={{ padding: '0.85rem', borderRadius: 10, borderLeft: '4px solid #10B981' }}>
-              <div style={{ fontWeight: 700, fontSize: '0.82rem', color: '#10B981', marginBottom: '0.2rem' }}>
-                L_∞ Norm: Why is it a Square?
-              </div>
-              <p style={{ fontSize: '0.77rem', margin: 0, lineHeight: 1.45 }}>
-                For max(|x|, |y|) ≤ 1, both |x| ≤ 1 and |y| ≤ 1 must hold simultaneously.
-                The allowed coordinates fill the solid box bounded by x = ±1 and y = ±1.
-                For example, point (1, 0.5) has max(1, 0.5) = 1, placing it exactly on the square boundary!
-              </p>
-            </div>
+            <MathEquationCard
+              label="L∞ Norm: Why is it a Square?"
+              formula={"\\|\\mathbf{v}\\|_\\infty = \\max(|x|, |y|) \\le 1 \\implies |x| \\le 1 \\text{ and } |y| \\le 1"}
+              interpretation="Allowed coordinates fill the solid square bounded by x = ±1 and y = ±1 (e.g., (1, 0.5) sits on the edge)."
+            />
           </div>
         </div>
       )}

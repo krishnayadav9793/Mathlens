@@ -26,6 +26,7 @@ import {
 import CoordinateTransformCanvas from '../components/visualizers/CoordinateTransformCanvas';
 import StepFooter from '../components/layout/StepFooter';
 import ModuleDocumentation from '../components/experiment/ModuleDocumentation';
+import { MathEquationCard } from '../components/math/MathView';
 
 // Curated presets specifically designed for matrix inversion exploration (Zero emojis)
 const INVERSE_PRESETS = [
@@ -529,15 +530,20 @@ export default function Step13MatrixInverse({ onSelectStep }) {
               </div>
             </div>
 
-            {/* Verification Formula Strip */}
-            <div style={{ marginTop: '0.65rem', padding: '0.5rem 0.75rem', background: 'var(--bg-secondary)', borderRadius: '6px', border: '1px solid var(--border-color)', fontFamily: 'var(--font-mono)', fontSize: '0.76rem', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-              <div>
-                <strong>Formula:</strong> A⁻¹ = (1/det(A)) · [ d −b; −c a ]
-              </div>
+            {/* Inverse Matrix Formulas */}
+            <div className="math-cards-container" style={{ marginTop: '0.65rem' }}>
+              <MathEquationCard
+                label="2×2 Inverse Matrix Formula"
+                formula={"A^{-1} = \\frac{1}{\\det(A)} \\begin{bmatrix} d & -b \\\\ -c & a \\end{bmatrix}"}
+                interpretation={isSingular ? 'Undefined when det(A) = 0 (singular collapse).' : `Evaluated with det(A) = ${detA.toFixed(2)}.`}
+              />
               {identityProduct && (
-                <div style={{ color: 'var(--accent-primary, #697951)', fontWeight: 700 }}>
-                  Verification: A⁻¹ · A = [ {identityProduct.a.toFixed(2)} {identityProduct.b.toFixed(2)}; {identityProduct.c.toFixed(2)} {identityProduct.d.toFixed(2)} ] = I
-                </div>
+                <MathEquationCard
+                  label="Round-Trip Verification"
+                  formula={`A^{-1} A = \\begin{bmatrix} ${identityProduct.a.toFixed(2)} & ${identityProduct.b.toFixed(2)} \\\\ ${identityProduct.c.toFixed(2)} & ${identityProduct.d.toFixed(2)} \\end{bmatrix} = I`}
+                  interpretation="Multiplying the inverse by A restores the 2×2 Identity matrix."
+                  tag="Verified"
+                />
               )}
             </div>
 

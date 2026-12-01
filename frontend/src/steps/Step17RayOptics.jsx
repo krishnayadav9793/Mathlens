@@ -8,26 +8,22 @@ import {
   ChevronDown,
   ChevronUp,
   Play,
-  Pause,
-  CheckCircle2,
-  Info
+  Pause
 } from 'lucide-react';
 import StepFooter from '../components/layout/StepFooter';
 import ModuleDocumentation from '../components/experiment/ModuleDocumentation';
+import { MathEquationCard } from '../components/math/MathView';
 
 /**
- * Renders an optical light ray in animated dotted form with a directional arrow.
- * Uses a luminous translucent core in the ray's own hue to guarantee vibrant color
- * continuity, overlaid with animated propagating photon pulses.
+ * Renders an optical light ray in clean animated dotted form with a directional arrow.
  */
 function drawDottedRay(ctx, x1, y1, x2, y2, color, isPlaying, animTime, isLight, options = {}) {
   const {
     showArrow = true,
     arrowPos = 'tip', // 'tip' | 'mid'
-    arrowLen = 13,
-    lineWidth = 3.2,
-    dash = [5, 7],
-    glow = true,
+    arrowLen = 12,
+    lineWidth = 2.6,
+    dash = [6, 5],
     timeOffset = 0
   } = options;
 
@@ -40,24 +36,20 @@ function drawDottedRay(ctx, x1, y1, x2, y2, color, isPlaying, animTime, isLight,
 
   ctx.save();
 
-  // 1. Luminous translucent core beam in ray's own color for rich contrast
+  // 1. Clean subtle guide line under dashed ray (no glow or blur)
   ctx.beginPath();
   ctx.moveTo(x1, y1);
   ctx.lineTo(x2, y2);
   ctx.strokeStyle = color;
-  ctx.lineWidth = lineWidth;
-  ctx.globalAlpha = isLight ? 0.35 : 0.45;
-  if (glow) {
-    ctx.shadowColor = color;
-    ctx.shadowBlur = isLight ? 4 : 8;
-  }
+  ctx.lineWidth = 1.4;
+  ctx.globalAlpha = 0.28;
   ctx.stroke();
 
-  // 2. Animated bright photon pulses propagating in travel direction
+  // 2. Crisp animated dashed ray in ray's own theme color
   ctx.beginPath();
   ctx.moveTo(x1, y1);
   ctx.lineTo(x2, y2);
-  ctx.strokeStyle = isLight ? color : '#FFFFFF';
+  ctx.strokeStyle = color;
   ctx.lineWidth = lineWidth;
   ctx.globalAlpha = 1.0;
   ctx.lineCap = 'round';
@@ -76,10 +68,6 @@ function drawDottedRay(ctx, x1, y1, x2, y2, color, isPlaying, animTime, isLight,
     const arrowAngle = Math.PI / 6.5;
 
     ctx.save();
-    if (glow) {
-      ctx.shadowColor = color;
-      ctx.shadowBlur = isLight ? 3 : 7;
-    }
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.moveTo(ax, ay);
@@ -102,13 +90,12 @@ function drawDottedRay(ctx, x1, y1, x2, y2, color, isPlaying, animTime, isLight,
 }
 
 /**
- * Renders a clean Cartesian square grid on the canvas background.
- * Simple, elegant, high contrast math grid; no busy polar rings or crosshairs.
+ * Renders a mathematically symmetrical Cartesian square grid centered on (originX, originY).
  */
 function drawCanvasGrid(ctx, width, height, isLight, options = {}) {
   const {
-    gridSize = 25,
-    majorEvery = 4,
+    gridSize = 20,
+    majorEvery = 2,
     showOrigin = false,
     originX = width / 2,
     originY = height / 2,
@@ -116,42 +103,58 @@ function drawCanvasGrid(ctx, width, height, isLight, options = {}) {
 
   ctx.save();
 
-  // 1. Clean, elegant background fill
-  ctx.fillStyle = isLight ? '#FFFFFF' : '#0F172A';
+  // 1. Clean flat background matching theme surface
+  ctx.fillStyle = isLight ? '#FAF9F2' : '#0D0A08';
   ctx.fillRect(0, 0, width, height);
 
-  // 2. Minor Grid Lines
+  // 2. Minor Square Grid Lines (symmetrical outward from origin)
   ctx.lineWidth = 0.75;
-  ctx.strokeStyle = isLight ? '#F1F5F9' : 'rgba(255, 255, 255, 0.05)';
+  ctx.strokeStyle = isLight ? 'rgba(41, 47, 37, 0.055)' : 'rgba(255, 255, 255, 0.045)';
   ctx.beginPath();
-  for (let x = 0; x <= width; x += gridSize) {
+  for (let x = originX; x <= width; x += gridSize) {
     ctx.moveTo(x, 0);
     ctx.lineTo(x, height);
   }
-  for (let y = 0; y <= height; y += gridSize) {
+  for (let x = originX - gridSize; x >= 0; x -= gridSize) {
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, height);
+  }
+  for (let y = originY; y <= height; y += gridSize) {
+    ctx.moveTo(0, y);
+    ctx.lineTo(width, y);
+  }
+  for (let y = originY - gridSize; y >= 0; y -= gridSize) {
     ctx.moveTo(0, y);
     ctx.lineTo(width, y);
   }
   ctx.stroke();
 
-  // 3. Major Grid Lines
+  // 3. Major Square Grid Lines (symmetrical outward from origin)
   const majorSize = gridSize * majorEvery;
-  ctx.lineWidth = 1.2;
-  ctx.strokeStyle = isLight ? '#E2E8F0' : 'rgba(255, 255, 255, 0.12)';
+  ctx.lineWidth = 1.1;
+  ctx.strokeStyle = isLight ? 'rgba(105, 121, 81, 0.16)' : 'rgba(255, 255, 255, 0.11)';
   ctx.beginPath();
-  for (let x = 0; x <= width; x += majorSize) {
+  for (let x = originX; x <= width; x += majorSize) {
     ctx.moveTo(x, 0);
     ctx.lineTo(x, height);
   }
-  for (let y = 0; y <= height; y += majorSize) {
+  for (let x = originX - majorSize; x >= 0; x -= majorSize) {
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, height);
+  }
+  for (let y = originY; y <= height; y += majorSize) {
+    ctx.moveTo(0, y);
+    ctx.lineTo(width, y);
+  }
+  for (let y = originY - majorSize; y >= 0; y -= majorSize) {
     ctx.moveTo(0, y);
     ctx.lineTo(width, y);
   }
   ctx.stroke();
 
-  // 4. Coordinate Axes
+  // 4. Coordinate Axes intersecting cleanly at (originX, originY)
   if (showOrigin) {
-    ctx.strokeStyle = isLight ? '#94A3B8' : 'rgba(255, 255, 255, 0.35)';
+    ctx.strokeStyle = isLight ? '#707568' : 'rgba(255, 255, 255, 0.35)';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.moveTo(0, originY);
@@ -221,16 +224,13 @@ function drawCleanAngleArc(ctx, cx, cy, radius, ang1, ang2, strokeColor, fillCol
     const bw = tm.width + 12;
     const bh = 22;
 
-    ctx.fillStyle = isLight ? '#FFFFFF' : '#1E293B';
+    ctx.fillStyle = isLight ? '#FAF9F2' : '#130F0D';
     ctx.strokeStyle = strokeColor;
-    ctx.lineWidth = 1.3;
-    ctx.shadowColor = 'rgba(0,0,0,0.12)';
-    ctx.shadowBlur = 3;
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.roundRect(lx - bw / 2, ly - bh / 2, bw, bh, 4);
     ctx.fill();
     ctx.stroke();
-    ctx.shadowBlur = 0;
 
     ctx.fillStyle = strokeColor;
     ctx.textAlign = 'center';
@@ -242,7 +242,7 @@ function drawCleanAngleArc(ctx, cx, cy, radius, ang1, ang2, strokeColor, fillCol
 }
 
 /**
- * Draws a solid, crisp, elegant light ray with an arrowhead and label badge.
+ * Draws a solid, crisp, clean light ray with an arrowhead and label badge.
  */
 function drawOpticRay(ctx, fromX, fromY, toX, toY, color, label, isLight, isPlaying, animTime, timeOffset = 0) {
   const dx = toX - fromX;
@@ -253,27 +253,27 @@ function drawOpticRay(ctx, fromX, fromY, toX, toY, color, label, isLight, isPlay
 
   ctx.save();
 
-  // 1. Solid Ray Line
+  // 1. Crisp Solid Ray Line (no glow)
   ctx.strokeStyle = color;
-  ctx.lineWidth = 3.2;
+  ctx.lineWidth = 2.6;
   ctx.lineCap = 'round';
-  ctx.shadowColor = color;
-  ctx.shadowBlur = 3;
   ctx.beginPath();
   ctx.moveTo(fromX, fromY);
   ctx.lineTo(toX, toY);
   ctx.stroke();
-  ctx.shadowBlur = 0;
 
   // 2. Subtle animated light photon packet
   if (isPlaying) {
     const t = (((animTime + timeOffset) % 1) + 1) % 1;
     const px = fromX + t * dx;
     const py = fromY + t * dy;
-    ctx.fillStyle = isLight ? '#FFFFFF' : '#FEF3C7';
+    ctx.fillStyle = isLight ? '#FAF9F2' : '#130F0D';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.arc(px, py, 3.2, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
   }
 
   // 3. Arrowhead at midpoint (55% along ray)
@@ -313,7 +313,7 @@ function drawOpticRay(ctx, fromX, fromY, toX, toY, color, label, isLight, isPlay
     const bw = tm.width + 12;
     const bh = 20;
 
-    ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.95)' : 'rgba(15, 23, 42, 0.95)';
+    ctx.fillStyle = isLight ? 'rgba(250, 249, 242, 0.96)' : 'rgba(19, 15, 13, 0.94)';
     ctx.strokeStyle = color;
     ctx.lineWidth = 1.2;
     ctx.beginPath();
@@ -425,18 +425,18 @@ export default function Step17RayOptics({ onSelectStep }) {
 
     const originX = width / 2;
     const originY = height / 2;
-    const scale = Math.min(width, height) / 11;
+    const scale = 40; // Exact unit square: 40px = 1 unit (20px minor sub-squares)
 
-    // Technical Grid & Axes
+    // Symmetrical Square Technical Grid & Axes intersecting exactly at (originX, originY)
     drawCanvasGrid(ctx, width, height, isLight, {
       showOrigin: true,
       originX,
       originY,
-      gridSize: 25,
-      majorEvery: 4
+      gridSize: 20,
+      majorEvery: 2
     });
 
-    ctx.fillStyle = isLight ? 'rgba(51, 65, 85, 0.7)' : 'rgba(255, 255, 255, 0.7)';
+    ctx.fillStyle = isLight ? '#707568' : 'rgba(255, 255, 255, 0.65)';
     ctx.font = 'bold 11px var(--font-mono, monospace)';
     ctx.fillText('+x', width - 26, originY - 8);
     ctx.fillText('+y', originX + 8, 18);
@@ -445,7 +445,7 @@ export default function Step17RayOptics({ onSelectStep }) {
     const tipY = originY - vecDy * scale;
 
     // Component projections
-    ctx.strokeStyle = isLight ? 'rgba(217, 119, 6, 0.45)' : 'rgba(245, 158, 11, 0.45)';
+    ctx.strokeStyle = isLight ? 'rgba(105, 121, 81, 0.48)' : 'rgba(255, 255, 255, 0.35)';
     ctx.setLineDash([4, 4]);
     ctx.lineWidth = 1.4;
     ctx.beginPath();
@@ -458,7 +458,7 @@ export default function Step17RayOptics({ onSelectStep }) {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    ctx.fillStyle = isLight ? '#B45309' : '#FBBF24';
+    ctx.fillStyle = isLight ? '#424F34' : '#A8BDD9';
     ctx.font = 'bold 11px var(--font-mono, monospace)';
     ctx.fillText(`dx = ${vecDx.toFixed(1)}`, originX + (vecDx * scale) / 2 - 22, originY + (vecDy >= 0 ? 15 : -8));
     ctx.fillText(`dy = ${vecDy.toFixed(1)}`, tipX + (vecDx >= 0 ? 8 : -50), originY - (vecDy * scale) / 2 + 4);
@@ -467,12 +467,12 @@ export default function Step17RayOptics({ onSelectStep }) {
     const angleRad = Math.atan2(vecDy, vecDx);
     ctx.beginPath();
     ctx.arc(originX, originY, 28, 0, -angleRad, vecDy < 0);
-    ctx.strokeStyle = isLight ? '#D97706' : '#F59E0B';
+    ctx.strokeStyle = isLight ? '#697951' : '#9EC5AB';
     ctx.lineWidth = 1.8;
     ctx.stroke();
 
-    // Animated Light Ray
-    const rayColor = isLight ? '#D97706' : '#F59E0B'; // Vivid Amber
+    // Animated Light Ray (Original MathLens Theme)
+    const rayColor = isLight ? '#697951' : '#FFFFFF';
     drawDottedRay(ctx, originX, originY, tipX, tipY, rayColor, isPlaying, animTime, isLight, {
       showArrow: true,
       arrowPos: 'tip',
@@ -483,7 +483,7 @@ export default function Step17RayOptics({ onSelectStep }) {
     // Vector d label badge
     ctx.save();
     ctx.font = 'bold 12px var(--font-mono, monospace)';
-    ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.95)' : 'rgba(15, 23, 18, 0.95)';
+    ctx.fillStyle = isLight ? 'rgba(250, 249, 242, 0.96)' : 'rgba(19, 15, 13, 0.95)';
     ctx.strokeStyle = rayColor;
     ctx.lineWidth = 1;
     const lblX = tipX + (vecDx >= 0 ? 12 : -20);
@@ -518,17 +518,19 @@ export default function Step17RayOptics({ onSelectStep }) {
     ctx.clearRect(0, 0, width, height);
     const originX = width / 2;
     const originY = height / 2;
-    const scale = Math.min(width, height) / 9.5;
+    const scale = 40; // Exact unit square: 40px = 1 unit (20px minor sub-squares)
 
-    // Technical Grid (clean Cartesian math grid)
+    // Symmetrical Cartesian math grid centered at origin
     drawCanvasGrid(ctx, width, height, isLight, {
       originX,
       originY,
+      gridSize: 20,
+      majorEvery: 2,
       showOrigin: false
     });
 
-    // Polar circles for angular perspective (like previous version)
-    ctx.strokeStyle = isLight ? 'rgba(71, 85, 105, 0.12)' : 'rgba(255, 255, 255, 0.08)';
+    // Polar circles aligned to integer units r = 1, 2, 3, 4
+    ctx.strokeStyle = isLight ? 'rgba(41, 47, 37, 0.10)' : 'rgba(255, 255, 255, 0.08)';
     ctx.lineWidth = 1;
     [1, 2, 3, 4].forEach((r) => {
       ctx.beginPath();
@@ -536,25 +538,25 @@ export default function Step17RayOptics({ onSelectStep }) {
       ctx.stroke();
     });
 
-    // Coordinate Axes (+x, +y)
-    ctx.strokeStyle = isLight ? 'rgba(71, 85, 105, 0.35)' : 'rgba(255, 255, 255, 0.35)';
+    // Coordinate Axes (+x, +y) balanced symmetrically across canvas
+    ctx.strokeStyle = isLight ? '#707568' : 'rgba(255, 255, 255, 0.35)';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.moveTo(originX - 4.2 * scale, originY);
-    ctx.lineTo(originX + 4.2 * scale, originY);
-    ctx.moveTo(originX, originY - 4.2 * scale);
-    ctx.lineTo(originX, originY + 4.2 * scale);
+    ctx.moveTo(0, originY);
+    ctx.lineTo(width, originY);
+    ctx.moveTo(originX, 0);
+    ctx.lineTo(originX, height);
     ctx.stroke();
 
-    ctx.fillStyle = isLight ? 'rgba(51, 65, 85, 0.7)' : 'rgba(255, 255, 255, 0.7)';
+    ctx.fillStyle = isLight ? '#707568' : 'rgba(255, 255, 255, 0.65)';
     ctx.font = 'bold 11px var(--font-mono, monospace)';
     ctx.fillText('+x', width - 26, originY - 8);
     ctx.fillText('+y', originX + 8, 20);
 
-    // 1. Base Ray (Original d) in cool slate
+    // 1. Base Ray (Original d) in original muted olive / silver
     const baseTipX = originX + baseDx * scale;
     const baseTipY = originY - baseDy * scale;
-    ctx.strokeStyle = isLight ? 'rgba(71, 85, 105, 0.65)' : 'rgba(148, 163, 184, 0.65)';
+    ctx.strokeStyle = isLight ? 'rgba(41, 47, 37, 0.45)' : 'rgba(255, 255, 255, 0.45)';
     ctx.setLineDash([4, 4]);
     ctx.lineWidth = 1.8;
     ctx.beginPath();
@@ -624,10 +626,10 @@ export default function Step17RayOptics({ onSelectStep }) {
     const originX = width / 2;
     const originY = height * 0.60;
 
-    // 1. Simple, elegant Cartesian math grid in background
+    // 1. Simple, symmetrical square Cartesian math grid centered on mirror pivot
     drawCanvasGrid(ctx, width, height, isLight, {
-      gridSize: 25,
-      majorEvery: 4,
+      gridSize: 20,
+      majorEvery: 2,
       showOrigin: false,
       originX,
       originY
@@ -660,9 +662,9 @@ export default function Step17RayOptics({ onSelectStep }) {
     const mEndX = originX + mirrorLength * tCanvasX;
     const mEndY = originY + mirrorLength * tCanvasY;
 
-    // Mirror surface line (solid, crisp, elegant slate)
+    // Mirror surface line (original MathLens deep olive / crisp white)
     ctx.save();
-    ctx.strokeStyle = isLight ? '#1E293B' : '#F8FAFC';
+    ctx.strokeStyle = isLight ? '#292F25' : '#FFFFFF';
     ctx.lineWidth = 3.6;
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -674,7 +676,7 @@ export default function Step17RayOptics({ onSelectStep }) {
     // Mirror Hatching (silvered backing marks pointing in -N direction)
     const hatchBackX = -nCanvasX;
     const hatchBackY = -nCanvasY;
-    ctx.strokeStyle = isLight ? '#94A3B8' : '#64748B';
+    ctx.strokeStyle = isLight ? 'rgba(105, 121, 81, 0.5)' : 'rgba(255, 255, 255, 0.32)';
     ctx.lineWidth = 1.3;
     for (let s = -mirrorLength + 10; s <= mirrorLength - 10; s += 14) {
       const px = originX + s * tCanvasX;
@@ -692,14 +694,14 @@ export default function Step17RayOptics({ onSelectStep }) {
     const mirrorLabelText = `Mirror Line (θ = ${mirrorTheta}°)`;
     ctx.font = 'bold 10px var(--font-mono, monospace)';
     const mTextW = ctx.measureText(mirrorLabelText).width;
-    ctx.fillStyle = isLight ? '#FFFFFF' : '#1E293B';
-    ctx.strokeStyle = isLight ? '#94A3B8' : '#475569';
+    ctx.fillStyle = isLight ? '#FAF9F2' : '#130F0D';
+    ctx.strokeStyle = isLight ? '#DCE2D2' : 'rgba(255, 255, 255, 0.22)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.roundRect(labelX - mTextW / 2 - 6, labelY - 9, mTextW + 12, 18, 4);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = isLight ? '#334155' : '#E2E8F0';
+    ctx.fillStyle = isLight ? '#424F34' : 'rgba(255, 255, 255, 0.85)';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(mirrorLabelText, labelX, labelY);
@@ -707,7 +709,7 @@ export default function Step17RayOptics({ onSelectStep }) {
 
     // 3. Normal Line (perpendicular to mirror, pointing into reflective half-plane)
     const normalLen = 140;
-    const normColor = isLight ? '#475569' : '#94A3B8';
+    const normColor = isLight ? '#707568' : 'rgba(255, 255, 255, 0.55)';
     ctx.save();
     ctx.strokeStyle = normColor;
     ctx.lineWidth = 1.8;
@@ -737,7 +739,7 @@ export default function Step17RayOptics({ onSelectStep }) {
     const normText = 'Normal (n̂)';
     ctx.font = 'bold 11px var(--font-mono, monospace)';
     const nTextW = ctx.measureText(normText).width;
-    ctx.fillStyle = isLight ? '#FFFFFF' : '#1E293B';
+    ctx.fillStyle = isLight ? '#FAF9F2' : '#130F0D';
     ctx.strokeStyle = normColor;
     ctx.lineWidth = 1.2;
     ctx.beginPath();
@@ -774,11 +776,11 @@ export default function Step17RayOptics({ onSelectStep }) {
     const refTargetX = originX + rayDistance * drx;
     const refTargetY = originY + rayDistance * (-dry);
 
-    // Basic & elegant colors
-    const incColor = isLight ? '#EA580C' : '#F97316'; // Vivid Amber / Orange
+    // Original MathLens Theme Colors (Olive & Cream for Light Mode, Crisp White & Sage/Silver for Dark Mode)
+    const incColor = isLight ? '#292F25' : '#FFFFFF';
     const refColor = isDoubleReflected
-      ? (isLight ? '#9333EA' : '#C084FC')
-      : (isLight ? '#2563EB' : '#38BDF8'); // Royal Blue
+      ? (isLight ? '#424F34' : '#A8BDD9')
+      : (isLight ? '#697951' : '#9EC5AB');
 
     // 5. Draw Angle Arcs between Normal and Rays (Clean, Bounded, Never looping)
     if (incAngle > 2) {
@@ -795,7 +797,7 @@ export default function Step17RayOptics({ onSelectStep }) {
         normAngleCanvas,
         incDirAngleCanvas,
         incColor,
-        isLight ? 'rgba(234, 88, 12, 0.15)' : 'rgba(249, 115, 22, 0.18)',
+        isLight ? 'rgba(41, 47, 37, 0.10)' : 'rgba(255, 255, 255, 0.12)',
         `i = ${incAngle}°`,
         isLight
       );
@@ -810,7 +812,7 @@ export default function Step17RayOptics({ onSelectStep }) {
           normAngleCanvas,
           refDirAngleCanvas,
           refColor,
-          isLight ? 'rgba(37, 99, 235, 0.15)' : 'rgba(56, 189, 248, 0.18)',
+          isLight ? 'rgba(105, 121, 81, 0.16)' : 'rgba(158, 197, 171, 0.18)',
           `r = ${incAngle}°`,
           isLight
         );
@@ -818,7 +820,7 @@ export default function Step17RayOptics({ onSelectStep }) {
     } else {
       // Normal incidence badge (i = 0°)
       ctx.save();
-      ctx.fillStyle = isLight ? '#FFFFFF' : '#1E293B';
+      ctx.fillStyle = isLight ? '#FAF9F2' : '#130F0D';
       ctx.strokeStyle = normColor;
       ctx.lineWidth = 1.2;
       const badgeW = 280;
@@ -828,7 +830,7 @@ export default function Step17RayOptics({ onSelectStep }) {
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = isLight ? '#0F172A' : '#F8FAFC';
+      ctx.fillStyle = isLight ? '#292F25' : '#FFFFFF';
       ctx.font = 'bold 11px var(--font-sans, sans-serif)';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -843,7 +845,7 @@ export default function Step17RayOptics({ onSelectStep }) {
     ctx.beginPath();
     ctx.arc(incSourceX, incSourceY, 5, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#FFFFFF';
+    ctx.strokeStyle = isLight ? '#FAF9F2' : '#0A0806';
     ctx.lineWidth = 1.5;
     ctx.stroke();
     ctx.restore();
@@ -879,11 +881,11 @@ export default function Step17RayOptics({ onSelectStep }) {
 
     // 8. Pivot reflection point dot
     ctx.save();
-    ctx.fillStyle = isLight ? '#1E293B' : '#FFFFFF';
+    ctx.fillStyle = isLight ? '#424F34' : '#FFFFFF';
     ctx.beginPath();
     ctx.arc(originX, originY, 5.5, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#FFFFFF';
+    ctx.fillStyle = isLight ? '#FAF9F2' : '#0A0806';
     ctx.beginPath();
     ctx.arc(originX, originY, 2.5, 0, Math.PI * 2);
     ctx.fill();
@@ -997,10 +999,10 @@ export default function Step17RayOptics({ onSelectStep }) {
     const uDix = retroDix / retroMag;
     const uDiy = retroDiy / retroMag;
 
-    // Distinct, highly visible colors
-    const incColor = isLight ? '#D97706' : '#F59E0B'; // Vivid Amber for Incident Ray d_i
-    const r1Color = isLight ? '#16A34A' : '#10B981';  // Emerald for intermediate ray d_r1
-    const r2Color = isLight ? '#2563EB' : '#38BDF8';  // Bright Blue/Cyan for exit ray d_r2
+    // Original MathLens Theme Colors (Olive & Cream for Light Mode, Crisp White & Sage/Silver for Dark Mode)
+    const incColor = isLight ? '#292F25' : '#FFFFFF';
+    const r1Color = isLight ? '#697951' : '#9EC5AB';
+    const r2Color = isLight ? '#424F34' : '#A8BDD9';
 
     const showPathA = reflectionOrder === 'xThenY' || reflectionOrder === 'compare';
     const showPathB = reflectionOrder === 'yThenX' || reflectionOrder === 'compare';
@@ -1045,68 +1047,21 @@ export default function Step17RayOptics({ onSelectStep }) {
         y: p2A.y - vr2y * 125
       };
 
-      // 1. INCIDENT RAY d_i: SOLID GLOWING SHAFT + ANIMATED PULSE + BOLD ARROWHEAD + BADGE
-      // Base emitter dot
-      ctx.save();
-      ctx.fillStyle = incColor;
-      ctx.beginPath();
-      ctx.arc(pStartA.x, pStartA.y, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = isLight ? '#FFFFFF' : '#0D120E';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      ctx.restore();
+      // 1. Clean Incident Ray d_i without glow
+      drawDottedRay(ctx, pStartA.x, pStartA.y, p1A.x, p1A.y, incColor, isPlaying, animTime, isLight, {
+        showArrow: true,
+        arrowPos: 'mid',
+        arrowLen: 12,
+        lineWidth: 2.6,
+        timeOffset: 0
+      });
 
-      // Solid glowing beam
-      ctx.save();
-      ctx.strokeStyle = incColor;
-      ctx.lineWidth = 3.6;
-      ctx.shadowColor = incColor;
-      ctx.shadowBlur = isLight ? 4 : 8;
-      ctx.beginPath();
-      ctx.moveTo(pStartA.x, pStartA.y);
-      ctx.lineTo(p1A.x, p1A.y);
-      ctx.stroke();
-      ctx.restore();
-
-      // Animated overlay pulses
-      ctx.save();
-      ctx.strokeStyle = isLight ? '#FFFFFF' : '#FFFBEB';
-      ctx.lineWidth = 2.4;
-      ctx.setLineDash([4, 8]);
-      ctx.lineDashOffset = isPlaying ? -animTime * 24 : 0;
-      ctx.beginPath();
-      ctx.moveTo(pStartA.x, pStartA.y);
-      ctx.lineTo(p1A.x, p1A.y);
-      ctx.stroke();
-      ctx.restore();
-
-      // Arrowhead on incident ray
       const arrowMidX = pStartA.x + (p1A.x - pStartA.x) * 0.52;
       const arrowMidY = pStartA.y + (p1A.y - pStartA.y) * 0.52;
-      const arrowAngleA = Math.atan2(p1A.y - pStartA.y, p1A.x - pStartA.x);
-      const arrowLen = 14;
-      ctx.save();
-      ctx.fillStyle = incColor;
-      ctx.shadowColor = incColor;
-      ctx.shadowBlur = 6;
-      ctx.beginPath();
-      ctx.moveTo(arrowMidX, arrowMidY);
-      ctx.lineTo(
-        arrowMidX - arrowLen * Math.cos(arrowAngleA - Math.PI / 6),
-        arrowMidY - arrowLen * Math.sin(arrowAngleA - Math.PI / 6)
-      );
-      ctx.lineTo(
-        arrowMidX - arrowLen * Math.cos(arrowAngleA + Math.PI / 6),
-        arrowMidY - arrowLen * Math.sin(arrowAngleA + Math.PI / 6)
-      );
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
 
       // Label badge for d_i
       ctx.save();
-      ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.92)' : 'rgba(15, 20, 16, 0.92)';
+      ctx.fillStyle = isLight ? '#FAF9F2' : '#130F0D';
       ctx.strokeStyle = incColor;
       ctx.lineWidth = 1.2;
       const badgeX = arrowMidX + 10;
@@ -1164,7 +1119,7 @@ export default function Step17RayOptics({ onSelectStep }) {
       const sinA = Math.sin(alphaRad);
       const p1B = { x: cornerX + s2B * cosA, y: cornerY - s2B * sinA };
 
-      const bColor = isLight ? '#9333EA' : '#C084FC'; // Purple for Order B
+      const bColor = isLight ? '#8C7A5B' : '#D6C7B2'; // Warm Theme Sand/Bronze for Order B
       const inRayLen = 135;
       const pStartB = {
         x: p1B.x - uDix * inRayLen,
@@ -1468,7 +1423,7 @@ export default function Step17RayOptics({ onSelectStep }) {
         <div className="step17-layout-grid">
           {/* Controls Column */}
           <div className="step17-controls-col">
-            <div className="step17-card">
+            <div className="step17-card step17-slider-card">
               <div className="step17-card-header">
                 <h3 className="step17-card-title">
                   <Compass size={15} style={{ color: 'var(--accent-primary, #697951)' }} />
@@ -1565,7 +1520,7 @@ export default function Step17RayOptics({ onSelectStep }) {
             </div>
 
             {/* Vector Mathematical Specifications */}
-            <div className="step17-card">
+            <div className="step17-card step17-math-card">
               <div className="step17-card-header">
                 <h4 className="step17-card-title">Mathematical Specification</h4>
                 <span className="step17-badge">2D Vector</span>
@@ -1582,9 +1537,29 @@ export default function Step17RayOptics({ onSelectStep }) {
                 </div>
               </div>
 
-              <div className="step17-formula-box">
-                <div>Vector: <span className="step17-formula-accent">d = [{vecDx.toFixed(2)}, {vecDy.toFixed(2)}]^T</span></div>
-                <div>Slope: <span className="step17-formula-accent">m = dy/dx = {(vecDy / (vecDx || 0.001)).toFixed(2)}</span></div>
+              <div className="math-cards-container">
+                <MathEquationCard
+                  label="Direction Vector"
+                  formula={`\\mathbf{d} = \\begin{bmatrix} ${vecDx.toFixed(2)} \\\\ ${vecDy.toFixed(2)} \\end{bmatrix}`}
+                  interpretation={`Spatial ray coordinates: dx = ${vecDx.toFixed(2)}, dy = ${vecDy.toFixed(2)}.`}
+                />
+                <MathEquationCard
+                  label="Unit Direction Vector"
+                  formula={`\\mathbf{\\hat{d}} = \\frac{\\mathbf{d}}{\\|\\mathbf{d}\\|} = \\begin{bmatrix} ${(vecDx / (vecMagnitude || 1)).toFixed(3)} \\\\ ${(vecDy / (vecMagnitude || 1)).toFixed(3)} \\end{bmatrix}`}
+                  interpretation={`Normalized direction vector pointing along angle φ = ${vecAngleDeg}°.`}
+                />
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '0.45rem' }}>
+                  <MathEquationCard
+                    label="Slope"
+                    formula={`m = \\frac{dy}{dx} = ${(vecDy / (vecDx || 0.001)).toFixed(2)}`}
+                    interpretation="Cartesian beam trajectory slope."
+                  />
+                  <MathEquationCard
+                    label="Vector Magnitude"
+                    formula={`\\|\\mathbf{d}\\| = \\sqrt{dx^2 + dy^2} = ${vecMagnitude}`}
+                    interpretation="Propagation displacement step length."
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -1661,7 +1636,7 @@ export default function Step17RayOptics({ onSelectStep }) {
         <div className="step17-layout-grid">
           {/* Controls Column */}
           <div className="step17-controls-col">
-            <div className="step17-card">
+            <div className="step17-card step17-slider-card">
               <div className="step17-card-header">
                 <h3 className="step17-card-title">
                   <RotateCcw size={15} style={{ color: 'var(--accent-primary, #697951)' }} />
@@ -1745,27 +1720,38 @@ export default function Step17RayOptics({ onSelectStep }) {
                   ))}
                 </div>
               </div>
+            </div>
 
-              {/* 2x2 Matrix Display */}
-              <div className="step17-formula-box">
-                <span style={{ fontSize: '0.70rem', color: 'var(--text-muted)' }}>Evaluated 2×2 Rotation Matrix:</span>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', margin: '0.25rem 0' }}>
-                  <span style={{ color: 'var(--text-secondary)' }}>R({rotAngle}°) =</span>
-                  <div style={{ display: 'inline-flex', flexDirection: 'column', padding: '0.35rem 0.65rem', borderRadius: '6px', background: 'var(--bg-primary)', border: '1px solid var(--border-color)', gap: '0.15rem' }}>
-                    <div style={{ display: 'flex', gap: '0.85rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.15rem' }}>
-                      <span className="step17-formula-accent">{cosT.toFixed(3)}</span>
-                      <span className="step17-formula-accent">{negSinT.toFixed(3)}</span>
-                    </div>
-                    <div style={{ display: 'flex', gap: '0.85rem', paddingTop: '0.15rem' }}>
-                      <span className="step17-formula-accent">{sinT.toFixed(3)}</span>
-                      <span className="step17-formula-accent">{cosT.toFixed(3)}</span>
-                    </div>
-                  </div>
+            {/* Mathematical Rotation Specification */}
+            <div className="step17-card step17-math-card">
+              <div className="step17-card-header">
+                <h4 className="step17-card-title">Mathematical Specification</h4>
+                <span className="step17-badge">Orthogonal R_rot(θ)</span>
+              </div>
+
+              <div className="math-cards-container">
+                <div className="math-card-lead-desc">
+                  Rotation changes the direction of a ray while preserving its length and orientation:
                 </div>
 
-                <div style={{ textAlign: 'center', paddingTop: '0.2rem', borderTop: '1px solid var(--border-color)' }}>
-                  Original: [{baseDx}, {baseDy}]^T &nbsp;→&nbsp; <strong className="step17-formula-accent">Rotated: [{rotDxVal.toFixed(2)}, {rotDyVal.toFixed(2)}]^T</strong>
-                </div>
+                <MathEquationCard
+                  label="Rotation Matrix"
+                  formula={`R_{\\mathrm{rot}}(${rotAngle}^\\circ) = \\begin{bmatrix} ${cosT.toFixed(3)} & ${negSinT.toFixed(3)} \\\\ ${sinT.toFixed(3)} & ${cosT.toFixed(3)} \\end{bmatrix}`}
+                  interpretation={`Orthogonal 2D matrix steering the ray counter-clockwise by ${rotAngle}°.`}
+                />
+
+                <MathEquationCard
+                  label="Transformed Direction"
+                  formula={`\\mathbf{d}' = R_{\\mathrm{rot}}(${rotAngle}^\\circ)\\mathbf{d} = \\begin{bmatrix} ${rotDxVal.toFixed(2)} \\\\ ${rotDyVal.toFixed(2)} \\end{bmatrix}`}
+                  interpretation={`Original vector [${baseDx}, ${baseDy}]ᵀ is rotated into [${rotDxVal.toFixed(2)}, ${rotDyVal.toFixed(2)}]ᵀ.`}
+                />
+
+                <MathEquationCard
+                  label="Determinant"
+                  formula={`\\det(R_{\\mathrm{rot}}(${rotAngle}^\\circ)) = +1`}
+                  interpretation="Positive unit determinant guarantees length and chirality conservation without reflection."
+                  tag="Preserves Orientation"
+                />
               </div>
             </div>
           </div>
@@ -1824,7 +1810,7 @@ export default function Step17RayOptics({ onSelectStep }) {
         <div className="step17-layout-grid">
           {/* Controls Column */}
           <div className="step17-controls-col">
-            <div className="step17-card">
+            <div className="step17-card step17-slider-card">
               <div className="step17-card-header">
                 <h3 className="step17-card-title">
                   <Layers size={15} style={{ color: 'var(--accent-primary, #697951)' }} />
@@ -1935,82 +1921,63 @@ export default function Step17RayOptics({ onSelectStep }) {
                 </div>
               </div>
 
-              {/* CHANGE 2c: Display the reflection matrix */}
-              <div className="step17-formula-box" style={{ marginTop: '0.65rem' }}>
-                <h4 style={{ margin: '0 0 0.35rem 0', fontSize: '0.78rem', fontWeight: 700, color: 'var(--accent-primary, #697951)' }}>
-                  Display the reflection matrix
-                </h4>
-                <p style={{ margin: '0 0 0.45rem 0', fontSize: '0.73rem', color: 'var(--text-secondary)' }}>
-                  For a mirror inclined at an angle θ with respect to the x-axis, the corresponding reflection matrix is:
-                </p>
-
-                {/* Symbolic Matrix */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.6rem', margin: '0.35rem 0', flexWrap: 'wrap' }}>
-                  <span style={{ fontFamily: 'var(--font-mono, monospace)', fontWeight: 600 }}>R(θ) =</span>
-                  <div style={{ display: 'inline-flex', flexDirection: 'column', padding: '0.4rem 0.75rem', borderRadius: '6px', background: 'var(--bg-primary)', border: '1px solid var(--border-color)', gap: '0.2rem' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1.2rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.2rem', fontFamily: 'var(--font-mono, monospace)', fontSize: '0.75rem' }}>
-                      <span className="step17-formula-accent">cos 2θ</span>
-                      <span className="step17-formula-accent">sin 2θ</span>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1.2rem', paddingTop: '0.2rem', fontFamily: 'var(--font-mono, monospace)', fontSize: '0.75rem' }}>
-                      <span className="step17-formula-accent">sin 2θ</span>
-                      <span className="step17-formula-accent">−cos 2θ</span>
-                    </div>
-                  </div>
-
-                  <span style={{ fontSize: '1rem', color: 'var(--text-muted)' }}>=</span>
-
-                  {/* Live Numeric Evaluated Matrix */}
-                  <div style={{ display: 'inline-flex', flexDirection: 'column', padding: '0.4rem 0.75rem', borderRadius: '6px', background: 'var(--bg-primary)', border: '1px solid var(--accent-primary, #697951)', gap: '0.2rem' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1.1rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.2rem', fontFamily: 'var(--font-mono, monospace)', fontSize: '0.75rem', fontWeight: 700 }}>
-                      <span className="step17-formula-accent">{matR11.toFixed(3)}</span>
-                      <span className="step17-formula-accent">{matR12.toFixed(3)}</span>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1.1rem', paddingTop: '0.2rem', fontFamily: 'var(--font-mono, monospace)', fontSize: '0.75rem', fontWeight: 700 }}>
-                      <span className="step17-formula-accent">{matR21.toFixed(3)}</span>
-                      <span className="step17-formula-accent">{matR22.toFixed(3)}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* CHANGE 2d: Display d = R(θ) d and live numeric calculation */}
-                <div style={{ marginTop: '0.6rem', paddingTop: '0.45rem', borderTop: '1px solid var(--border-color)' }}>
-                  <div style={{ fontSize: '0.73rem', color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>
-                    Mathematical operation responsible for determining the reflected ray:
-                  </div>
-                  <div style={{ margin: '0.2rem 0 0.35rem 0', fontFamily: 'var(--font-mono, monospace)', fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.79rem' }}>
-                    𝑑 = 𝑅(𝜃)𝑑 &nbsp;<span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', fontWeight: 400 }}>(where 𝑑 is the incident ray vector)</span>
-                  </div>
-                  <div style={{ fontSize: '0.72rem', background: 'rgba(0,0,0,0.15)', padding: '0.45rem 0.6rem', borderRadius: '6px', fontFamily: 'var(--font-mono, monospace)', lineHeight: 1.5 }}>
-                    <div>
-                      [d_rx, d_ry]ᵀ = R({mirrorTheta}°) · [d_ix, d_iy]ᵀ
-                    </div>
-                    <div style={{ color: 'var(--accent-primary, #697951)', fontWeight: 700, marginTop: '0.15rem' }}>
-                      [{calcDrx.toFixed(3)}, {calcDry.toFixed(3)}]ᵀ = [{matR11.toFixed(3)}, {matR12.toFixed(3)}; {matR21.toFixed(3)}, {matR22.toFixed(3)}] · [{calcDix.toFixed(3)}, {calcDiy.toFixed(3)}]ᵀ
-                    </div>
-                  </div>
-                </div>
-
-                {/* CHANGE 2e: Concluding note in bold */}
-                <p style={{ margin: '0.65rem 0 0.15rem 0', fontSize: '0.76rem', color: 'var(--text-primary)', lineHeight: 1.45 }}>
-                  <strong>This shows that the direction of the reflected ray is governed by both the incident ray direction and the orientation of the mirror plane.</strong>
-                </p>
-              </div>
-
               {/* Involution Toggle Button */}
               <button
                 type="button"
                 onClick={() => setIsDoubleReflected((prev) => !prev)}
                 className={`step17-pill-btn ${isDoubleReflected ? 'active' : ''}`}
-                style={{ padding: '0.45rem 0.8rem', width: '100%', justifyContent: 'center', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.74rem', marginTop: '0.65rem' }}
+                style={{ padding: '0.45rem 0.8rem', width: '100%', justifyContent: 'center', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.74rem', marginTop: '0.25rem' }}
               >
                 <Repeat size={14} />
                 <span>{isDoubleReflected ? 'Double Reflected: R² = I Restores Ray Direction' : 'Test Involution: Apply Reflection Twice (R² = I)'}</span>
               </button>
             </div>
 
+            {/* Mathematical Reflection Specification */}
+            <div className="step17-card step17-math-card">
+              <div className="step17-card-header">
+                <h4 className="step17-card-title">Reflection Matrix &amp; Ray Equation</h4>
+                <span className="step17-badge">R(θ) = {mirrorTheta}°</span>
+              </div>
+
+              <div className="math-cards-container">
+                <div className="math-card-lead-desc">
+                  For a mirror inclined at angle θ = {mirrorTheta}° with respect to the x-axis:
+                </div>
+
+                <MathEquationCard
+                  label="Specular Reflection Matrix"
+                  formula={`R(${mirrorTheta}^\\circ) = \\begin{bmatrix} \\cos 2\\theta & \\sin 2\\theta \\\\ \\sin 2\\theta & -\\cos 2\\theta \\end{bmatrix} = \\begin{bmatrix} ${matR11.toFixed(3)} & ${matR12.toFixed(3)} \\\\ ${matR21.toFixed(3)} & ${matR22.toFixed(3)} \\end{bmatrix}`}
+                  interpretation={`Evaluated for 2θ = ${2 * mirrorTheta}°. Relates incoming ray coordinates to reflected coordinates.`}
+                />
+
+                <MathEquationCard
+                  label="Reflected Ray Determination"
+                  formula={`\\mathbf{d}_r = R(${mirrorTheta}^\\circ)\\mathbf{d}_i = \\begin{bmatrix} ${calcDrx.toFixed(3)} \\\\ ${calcDry.toFixed(3)} \\end{bmatrix}`}
+                  interpretation={`Incident beam [${calcDix.toFixed(3)}, ${calcDiy.toFixed(3)}]ᵀ is mapped to [${calcDrx.toFixed(3)}, ${calcDry.toFixed(3)}]ᵀ.`}
+                />
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '0.45rem' }}>
+                  <MathEquationCard
+                    label="Involution Property"
+                    formula={"R(\\theta)^2 = I"}
+                    interpretation="Reflecting twice returns ray to origin."
+                  />
+                  <MathEquationCard
+                    label="Determinant"
+                    formula={"\\det(R(\\theta)) = -1"}
+                    interpretation="Orientation flip (chiral reflection)."
+                  />
+                </div>
+
+                <div className="math-highlight-note">
+                  <strong>This shows that the direction of the reflected ray is governed by both the incident ray direction and the orientation of the mirror plane.</strong>
+                </div>
+              </div>
+            </div>
+
             {/* Questions for Learners Accordion */}
-            <div className="step17-card">
+            <div className="step17-card step17-faq-card">
               <div className="step17-card-header">
                 <h4 className="step17-card-title">
                   <HelpCircle size={14} style={{ color: 'var(--accent-primary, #697951)' }} />
@@ -2095,21 +2062,21 @@ export default function Step17RayOptics({ onSelectStep }) {
               <div className="step17-legend-bar">
                 <div className="step17-legend-item">
                   <svg width="22" height="10" viewBox="0 0 22 10" style={{ verticalAlign: 'middle', flexShrink: 0 }}>
-                    <line x1="1" y1="5" x2="16" y2="5" stroke={isLight ? '#EA580C' : '#F97316'} strokeWidth="2.8" strokeLinecap="round" />
-                    <polygon points="15,2 21,5 15,8" fill={isLight ? '#EA580C' : '#F97316'} />
+                    <line x1="1" y1="5" x2="16" y2="5" stroke={isLight ? '#292F25' : '#FFFFFF'} strokeWidth="2.8" strokeLinecap="round" />
+                    <polygon points="15,2 21,5 15,8" fill={isLight ? '#292F25' : '#FFFFFF'} />
                   </svg>
                   <span>Incident Ray d_i: [{calcDix.toFixed(2)}, {calcDiy.toFixed(2)}]ᵀ</span>
                 </div>
                 <div className="step17-legend-item">
                   <svg width="22" height="10" viewBox="0 0 22 10" style={{ verticalAlign: 'middle', flexShrink: 0 }}>
-                    <line x1="1" y1="5" x2="21" y2="5" stroke={isLight ? '#475569' : '#94A3B8'} strokeWidth="2.2" strokeDasharray="3 3" />
+                    <line x1="1" y1="5" x2="21" y2="5" stroke={isLight ? '#707568' : 'rgba(255, 255, 255, 0.55)'} strokeWidth="2.2" strokeDasharray="3 3" />
                   </svg>
                   <span>Normal (n̂)</span>
                 </div>
                 <div className="step17-legend-item">
                   <svg width="22" height="10" viewBox="0 0 22 10" style={{ verticalAlign: 'middle', flexShrink: 0 }}>
-                    <line x1="1" y1="5" x2="16" y2="5" stroke={isLight ? '#2563EB' : '#38BDF8'} strokeWidth="2.8" strokeLinecap="round" />
-                    <polygon points="15,2 21,5 15,8" fill={isLight ? '#2563EB' : '#38BDF8'} />
+                    <line x1="1" y1="5" x2="16" y2="5" stroke={isDoubleReflected ? (isLight ? '#424F34' : '#A8BDD9') : (isLight ? '#697951' : '#9EC5AB')} strokeWidth="2.8" strokeLinecap="round" />
+                    <polygon points="15,2 21,5 15,8" fill={isDoubleReflected ? (isLight ? '#424F34' : '#A8BDD9') : (isLight ? '#697951' : '#9EC5AB')} />
                   </svg>
                   <span>Reflected Ray d_r: [{calcDrx.toFixed(2)}, {calcDry.toFixed(2)}]ᵀ</span>
                 </div>
@@ -2126,7 +2093,7 @@ export default function Step17RayOptics({ onSelectStep }) {
         <div className="step17-layout-grid">
           {/* Controls Column */}
           <div className="step17-controls-col">
-            <div className="step17-card">
+            <div className="step17-card step17-slider-card">
               <div className="step17-card-header">
                 <h3 className="step17-card-title">
                   <Repeat size={15} style={{ color: 'var(--accent-primary, #697951)' }} />
@@ -2222,9 +2189,9 @@ export default function Step17RayOptics({ onSelectStep }) {
                 </div>
 
                 {/* Unit Vector Normalized Indicator */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.72rem', padding: '0.3rem 0.5rem', background: 'rgba(245, 158, 11, 0.10)', border: '1px solid rgba(245, 158, 11, 0.25)', borderRadius: '5px', fontFamily: 'var(--font-mono, monospace)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.72rem', padding: '0.35rem 0.55rem', background: isLight ? 'rgba(105, 121, 81, 0.10)' : 'rgba(255, 255, 255, 0.06)', border: `1px solid ${isLight ? '#C5D4B8' : 'rgba(255, 255, 255, 0.16)'}`, borderRadius: '6px', fontFamily: 'var(--font-mono, monospace)' }}>
                   <span>Normalized Unit Vector d̂_i:</span>
-                  <strong style={{ color: isLight ? '#D97706' : '#F59E0B' }}>
+                  <strong style={{ color: isLight ? '#424F34' : '#FFFFFF' }}>
                     [{normDixVal.toFixed(3)}, {normDiyVal.toFixed(3)}]ᵀ
                   </strong>
                 </div>
@@ -2344,54 +2311,51 @@ export default function Step17RayOptics({ onSelectStep }) {
                   </button>
                 </div>
               </div>
+            </div>
 
-              {/* CHANGE 3: LIVE REFLECTED VECTORS DISPLAY AFTER MIRROR 1 AND MIRROR 2 */}
-              <div className="step17-formula-box">
-                <h4 style={{ margin: '0 0 0.35rem 0', fontSize: '0.76rem', fontWeight: 700, color: 'var(--accent-primary, #697951)' }}>
-                  Live Ray Vector Progression
-                </h4>
+            {/* Live Ray Vector Progression & Mathematical Formulations */}
+            <div className="step17-card step17-math-card">
+              <div className="step17-card-header">
+                <h4 className="step17-card-title">Live Ray Vector Progression</h4>
+                <span className={mirrorAngle === 90 ? 'step17-badge' : 'step17-badge-rose'}>
+                  α = {mirrorAngle}°
+                </span>
+              </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', fontSize: '0.72rem', fontFamily: 'var(--font-mono, monospace)' }}>
-                  {/* Normalized Incident Vector */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.25rem 0.4rem', borderRadius: '4px', background: 'rgba(245, 158, 11, 0.12)', border: '1px solid rgba(245, 158, 11, 0.25)' }}>
-                    <span>Incident Ray d_i (Unit Length):</span>
-                    <strong style={{ color: isLight ? '#D97706' : '#F59E0B' }}>
-                      [{normDixVal.toFixed(3)}, {normDiyVal.toFixed(3)}]ᵀ
-                    </strong>
-                  </div>
+              <div className="math-cards-container">
+                <MathEquationCard
+                  label="Incident Ray Vector"
+                  formula={`\\mathbf{d}_i = \\begin{bmatrix} ${normDixVal.toFixed(3)} \\\\ ${normDiyVal.toFixed(3)} \\end{bmatrix}`}
+                  interpretation="Normalized incoming beam arriving at the mirror system."
+                  tag="Unit Vector"
+                />
 
-                  {/* Reflected after Mirror 1 */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.25rem 0.4rem', borderRadius: '4px', background: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.25)' }}>
-                    <span>After Mirror 1 (d_r1 = Rx·d_i):</span>
-                    <strong style={{ color: isLight ? '#16A34A' : '#10B981' }}>
-                      [{normDixVal.toFixed(3)}, {(-normDiyVal).toFixed(3)}]ᵀ
-                    </strong>
-                  </div>
+                <MathEquationCard
+                  label="After Mirror 1 (Rx · d_i)"
+                  formula={`\\mathbf{d}_{r1} = R_x \\mathbf{d}_i = \\begin{bmatrix} ${normDixVal.toFixed(3)} \\\\ ${(-normDiyVal).toFixed(3)} \\end{bmatrix}`}
+                  interpretation="Reflected across horizontal mirror M1 (inverts dy component)."
+                />
 
-                  {/* Reflected after Mirror 2 */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.25rem 0.4rem', borderRadius: '4px', background: 'rgba(56, 189, 248, 0.12)', border: '1px solid rgba(56, 189, 248, 0.25)' }}>
-                    <span>After Mirror 2 (d_r2 = Rα·d_r1):</span>
-                    <strong style={{ color: isLight ? '#2563EB' : '#38BDF8' }}>
-                      [{vOutAx.toFixed(3)}, {vOutAy.toFixed(3)}]ᵀ
-                    </strong>
-                  </div>
-                </div>
+                <MathEquationCard
+                  label={`After Mirror 2 (R(${mirrorAngle}°) · d_r1)`}
+                  formula={`\\mathbf{d}_{r2} = R_\\alpha \\mathbf{d}_{r1} = \\begin{bmatrix} ${vOutAx.toFixed(3)} \\\\ ${vOutAy.toFixed(3)} \\end{bmatrix}`}
+                  interpretation={`Second reflection across mirror M2 inclined at α = ${mirrorAngle}°.`}
+                />
 
-                {/* Commutative & Retroreflection Status */}
                 {mirrorAngle === 90 ? (
-                  <div style={{ fontSize: '0.70rem', padding: '0.35rem 0.5rem', borderRadius: '6px', background: 'rgba(105, 121, 81, 0.12)', border: '1px solid rgba(105, 121, 81, 0.25)', marginTop: '0.4rem' }}>
-                    <strong style={{ color: 'var(--accent-primary, #697951)', display: 'flex', alignItems: 'center', gap: '0.3rem', marginBottom: '0.1rem' }}>
-                      <CheckCircle2 size={12} /> Retroreflection: d_r2 = −d_i
-                    </strong>
-                    At α = 90°, the composite matrix is Rx·Ry = Ry·Rx = −I. The emerging beam is exactly antiparallel: [{vOutAx.toFixed(3)}, {vOutAy.toFixed(3)}]ᵀ = −[{normDixVal.toFixed(3)}, {normDiyVal.toFixed(3)}]ᵀ.
-                  </div>
+                  <MathEquationCard
+                    label="Corner Cube Retroreflection"
+                    formula={"R_y R_x = R_x R_y = -I \\implies \\mathbf{d}_{r2} = -\\mathbf{d}_i"}
+                    interpretation={`At α = 90°, the composite matrix commutes to −I. The emerging beam [${vOutAx.toFixed(3)}, ${vOutAy.toFixed(3)}]ᵀ is exactly anti-parallel to the incident beam.`}
+                    tag="Commutative: −I"
+                  />
                 ) : (
-                  <div style={{ fontSize: '0.70rem', padding: '0.35rem 0.5rem', borderRadius: '6px', background: 'rgba(225, 29, 72, 0.10)', border: '1px solid rgba(225, 29, 72, 0.25)', marginTop: '0.4rem' }}>
-                    <strong style={{ color: isLight ? '#BE123C' : '#FDA4AF', display: 'flex', alignItems: 'center', gap: '0.3rem', marginBottom: '0.1rem' }}>
-                      <Info size={12} /> Non-Commutative: Rα·Rx ≠ Rx·Rα
-                    </strong>
-                    Order A yields exit vector [{vOutAx.toFixed(2)}, {vOutAy.toFixed(2)}]ᵀ, while Order B yields [{vOutBx.toFixed(2)}, {vOutBy.toFixed(2)}]ᵀ. The two reflected beams diverge by {Math.abs(4 * mirrorAngle) % 360}°.
-                  </div>
+                  <MathEquationCard
+                    label="Dual Reflection Divergence"
+                    formula={`R_\\alpha R_x \\neq R_x R_\\alpha \\quad (\\Delta\\theta = ${Math.abs(4 * mirrorAngle) % 360}^\\circ)`}
+                    interpretation={`Non-commutative system: Order A yields [${vOutAx.toFixed(2)}, ${vOutAy.toFixed(2)}]ᵀ, while Order B yields [${vOutBx.toFixed(2)}, ${vOutBy.toFixed(2)}]ᵀ, diverging by ${Math.abs(4 * mirrorAngle) % 360}°.`}
+                    tag="Non-Commutative"
+                  />
                 )}
               </div>
             </div>
@@ -2433,22 +2397,22 @@ export default function Step17RayOptics({ onSelectStep }) {
               <div className="step17-legend-bar">
                 <div className="step17-legend-item">
                   <svg width="22" height="10" viewBox="0 0 22 10" style={{ verticalAlign: 'middle', flexShrink: 0 }}>
-                    <line x1="1" y1="5" x2="16" y2="5" stroke={isLight ? '#D97706' : '#F59E0B'} strokeWidth="2.4" strokeDasharray="2 3" strokeLinecap="round" />
-                    <polygon points="15,2 21,5 15,8" fill={isLight ? '#D97706' : '#F59E0B'} />
+                    <line x1="1" y1="5" x2="16" y2="5" stroke={isLight ? '#292F25' : '#FFFFFF'} strokeWidth="2.4" strokeDasharray="2 3" strokeLinecap="round" />
+                    <polygon points="15,2 21,5 15,8" fill={isLight ? '#292F25' : '#FFFFFF'} />
                   </svg>
                   <span>Incident Ray d_i: [{normDixVal.toFixed(2)}, {normDiyVal.toFixed(2)}]ᵀ</span>
                 </div>
                 <div className="step17-legend-item">
                   <svg width="22" height="10" viewBox="0 0 22 10" style={{ verticalAlign: 'middle', flexShrink: 0 }}>
-                    <line x1="1" y1="5" x2="16" y2="5" stroke={isLight ? '#16A34A' : '#10B981'} strokeWidth="2.4" strokeDasharray="2 3" strokeLinecap="round" />
-                    <polygon points="15,2 21,5 15,8" fill={isLight ? '#16A34A' : '#10B981'} />
+                    <line x1="1" y1="5" x2="16" y2="5" stroke={isLight ? '#697951' : '#9EC5AB'} strokeWidth="2.4" strokeDasharray="2 3" strokeLinecap="round" />
+                    <polygon points="15,2 21,5 15,8" fill={isLight ? '#697951' : '#9EC5AB'} />
                   </svg>
                   <span>After M1: d_r1</span>
                 </div>
                 <div className="step17-legend-item">
                   <svg width="22" height="10" viewBox="0 0 22 10" style={{ verticalAlign: 'middle', flexShrink: 0 }}>
-                    <line x1="1" y1="5" x2="16" y2="5" stroke={isLight ? '#2563EB' : '#38BDF8'} strokeWidth="2.4" strokeDasharray="2 3" strokeLinecap="round" />
-                    <polygon points="15,2 21,5 15,8" fill={isLight ? '#2563EB' : '#38BDF8'} />
+                    <line x1="1" y1="5" x2="16" y2="5" stroke={isLight ? '#424F34' : '#A8BDD9'} strokeWidth="2.4" strokeDasharray="2 3" strokeLinecap="round" />
+                    <polygon points="15,2 21,5 15,8" fill={isLight ? '#424F34' : '#A8BDD9'} />
                   </svg>
                   <span>After M2: d_r2</span>
                 </div>
