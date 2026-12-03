@@ -170,11 +170,11 @@ console.log('\nTest Group 3: Vector Norms & Lp Metrics');
 // 4. Feature Registry & Modules Integrity
 console.log('\nTest Group 4: Feature Registry & Documentation Completeness');
 {
-  assert(FEATURES.length === 24, `All 24 visual laboratories registered (got ${FEATURES.length})`);
-  assert(VISIBLE_FEATURES.length === 18, `18 visible laboratories active including RubikLens (got ${VISIBLE_FEATURES.length})`);
+  assert(FEATURES.length === 25, `All 25 visual laboratories registered (got ${FEATURES.length})`);
+  assert(VISIBLE_FEATURES.length === 19, `19 visible laboratories active including CarromLens (got ${VISIBLE_FEATURES.length})`);
   assert(CATEGORIES.length >= 4, `Thematic chapters defined (got ${CATEGORIES.length})`);
 
-  for (let i = 1; i <= 24; i++) {
+  for (let i = 1; i <= 25; i++) {
     const feat = FEATURES.find(f => f.stepNumber === i);
     assert(feat !== undefined, `Feature Step ${i} exists`);
 

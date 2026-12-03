@@ -38,6 +38,7 @@ import Step21VectorNorms from './steps/Step21VectorNorms';
 import Step22QRDecomposition from './steps/Step22QRDecomposition';
 import Step23QRMatrixNorms from './steps/Step23QRMatrixNorms';
 import Step24RubikLens from './steps/Step24RubikLens';
+import Step25CarromLens from './steps/Step25CarromLens';
 
 // import { Analytics } from "@vercel/analytics/react"
 import { getFeatureByStep, getAdjacentVisibleStep, FEATURES, VISIBLE_FEATURES, MAX_VISIBLE_STEP, TOTAL_VISIBLE_LABS } from './config/features';
@@ -367,6 +368,8 @@ export default function App() {
         return <Step23QRMatrixNorms onSelectStep={handleSelectStep} />;
       case 24:
         return <Step24RubikLens onSelectStep={handleSelectStep} />;
+      case 25:
+        return <Step25CarromLens onSelectStep={handleSelectStep} />;
       default:
         return <Step1Grayscale onSelectStep={handleSelectStep} />;
     }

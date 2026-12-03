@@ -650,11 +650,47 @@ export const FEATURES = [
       'transpose',
       'inverse'
     ]
+  },
+
+  // CarromLens (Step 25, under Geometric Transformations)
+  {
+    id: 'carrom-lens',
+    stepNumber: 25,
+    code: '25',
+    slug: 'carrom-lens',
+    title: 'CarromLens — Exploring Linear Algebra Through Carrom',
+    shortTitle: 'CarromLens',
+    category: 'transformations',
+    categoryLabel: 'Transformations',
+    icon: Compass,
+    formula: 'd = C - S,  d̂ = d / ‖d‖₂,  Cₙ = C₀ + nΔr',
+    rawFormula: '\\mathbf{d} = C - S, \\quad \\hat{\\mathbf{d}} = \\frac{\\mathbf{d}}{\\|\\mathbf{d}\\|_2}, \\quad C_n = C_0 + n\\Delta r',
+    summary: 'Explore how coordinate vectors, vector subtraction, Euclidean distance, unit direction vectors, and vector addition describe striker and coin movement on a carrom board.',
+    concepts: [
+      'Carrom Board as a 10×10 Coordinate Plane',
+      'Coin and Striker Position Vectors',
+      'Relative Displacement d = C − S',
+      'Euclidean Distance and Unit Direction Vectors',
+      'Vector Addition for Coin Movement'
+    ],
+    keywords: [
+      'carrom',
+      'carromlens',
+      'coordinate plane',
+      'position vector',
+      'direction vector',
+      'vector subtraction',
+      'euclidean distance',
+      'unit vector',
+      'vector addition',
+      'striker',
+      'coin movement'
+    ]
   }
 ];
 
 // Maximum currently active public step (hidden labs 18-23 remain filtered via f.hidden)
-export const MAX_VISIBLE_STEP = 24;
+export const MAX_VISIBLE_STEP = 25;
 
 export const VISIBLE_FEATURES = FEATURES.filter(f => !f.hidden && f.stepNumber <= MAX_VISIBLE_STEP);
 
@@ -662,7 +698,7 @@ export const VISIBLE_CATEGORIES = CATEGORIES.filter(cat =>
   !cat.hidden && VISIBLE_FEATURES.some(f => f.category === cat.id)
 );
 
-export const TOTAL_VISIBLE_LABS = VISIBLE_FEATURES.length; // 18
+export const TOTAL_VISIBLE_LABS = VISIBLE_FEATURES.length;
 
 export const TOTAL_ACTIVE_LABS = TOTAL_VISIBLE_LABS;
 
