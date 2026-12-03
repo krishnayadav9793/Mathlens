@@ -1,4 +1,4 @@
-# 🔍 MathLens
+3# 🔍 MathLens
 
 > **Interactive Linear Algebra & Computer Vision Visualizer**  
 > Bridge the gap between abstract mathematical matrices and tangible digital pixels through real-time interactive exploration.
