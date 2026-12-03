@@ -612,11 +612,49 @@ export const FEATURES = [
       'module flipping',
       'hello world'
     ]
+  },
+
+  // RubikLens (Step 24, under Geometric Transformations)
+  {
+    id: 'rubik-lens',
+    stepNumber: 24,
+    code: '24',
+    slug: 'rubik-lens',
+    title: 'RubikLens — Cube Transformations & Rotation Matrices',
+    shortTitle: 'RubikLens',
+    category: 'transformations',
+    categoryLabel: 'Transformations',
+    icon: Box,
+    formula: 'C\' = R(-90^\\circ) C, \\quad R^4 = I, \\quad R^{-1} = R^3 = R^T',
+    rawFormula: "C' = R(-90^\\circ) C, \\quad R^4 = I, \\quad R^{-1} = R^3 = R^T",
+    summary: 'Explore how 3×3 Rubik’s Cube turns map to 3×3 color matrices, 2×2 coordinate rotation matrices, cyclic sticker orbits, and order-4 periodicity (R⁴ = I).',
+    concepts: [
+      '6-Face Cube Matrices (1–6)',
+      'Synchronized 3D Cube & Net',
+      '2×9 Coordinate Matrix C',
+      'Clockwise Rotation R(−90°)',
+      'Disjoint Sticker Cycles',
+      'Periodicity R⁴ = I & R⁻¹ = R³ = Rᵀ'
+    ],
+    keywords: [
+      'rubik',
+      'rubiklens',
+      'rubiks cube',
+      'cube',
+      'rotation matrix',
+      'cyclic movement',
+      'permutation',
+      'periodicity',
+      'unfolded net',
+      'clockwise',
+      'transpose',
+      'inverse'
+    ]
   }
 ];
 
-// Maximum currently active public step (website is scoped through Ray Optics: Step 17)
-export const MAX_VISIBLE_STEP = 17;
+// Maximum currently active public step (hidden labs 18-23 remain filtered via f.hidden)
+export const MAX_VISIBLE_STEP = 24;
 
 export const VISIBLE_FEATURES = FEATURES.filter(f => !f.hidden && f.stepNumber <= MAX_VISIBLE_STEP);
 
@@ -624,7 +662,7 @@ export const VISIBLE_CATEGORIES = CATEGORIES.filter(cat =>
   !cat.hidden && VISIBLE_FEATURES.some(f => f.category === cat.id)
 );
 
-export const TOTAL_VISIBLE_LABS = VISIBLE_FEATURES.length; // 17
+export const TOTAL_VISIBLE_LABS = VISIBLE_FEATURES.length; // 18
 
 export const TOTAL_ACTIVE_LABS = TOTAL_VISIBLE_LABS;
 
@@ -699,4 +737,12 @@ export function getFeatureById(id) {
 
 export function getFeatureByStep(stepNum) {
   return FEATURES.find(f => f.stepNumber === stepNum) || FEATURES[0];
+}
+
+export function getAdjacentVisibleStep(stepNum, delta) {
+  const idx = VISIBLE_FEATURES.findIndex(f => f.stepNumber === stepNum);
+  if (idx === -1) return null;
+  const nextIdx = idx + delta;
+  if (nextIdx < 0 || nextIdx >= VISIBLE_FEATURES.length) return null;
+  return VISIBLE_FEATURES[nextIdx].stepNumber;
 }

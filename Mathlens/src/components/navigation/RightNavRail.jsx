@@ -246,7 +246,7 @@ export default function RightNavRail({
                   className="rail-search-input"
                   value={filterQuery}
                   onChange={(e) => setFilterQuery(e.target.value)}
-                  placeholder="Filter 18 experiments..."
+                  placeholder={`Filter ${TOTAL_VISIBLE_LABS} experiments...`}
                   aria-label="Filter experiments inside rail"
                 />
                 {filterQuery && (

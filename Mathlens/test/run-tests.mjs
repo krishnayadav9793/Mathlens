@@ -26,7 +26,25 @@ import {
   CANDIDATE_FUNCTIONS
 } from '../src/core/math/vectorNorms.js';
 
-import { FEATURES, CATEGORIES } from '../src/config/features.js';
+import {
+  createSolvedCube,
+  isCubeSolved,
+  areCubesEqual,
+  applyCubeMove,
+  applyCubeMoves,
+  COORDINATE_MATRIX_C,
+  ROTATION_MATRICES,
+  INITIAL_FACE_GRID,
+  multiply2x2By2xN,
+  multiply2x2Matrices,
+  transpose2x2,
+  getClockwisePowerMatrix,
+  reconstructFaceFromCoords,
+  applyCyclicQuarterTurn,
+  getFaceGridAfterTurns
+} from '../src/core/math/rubikCube.js';
+
+import { FEATURES, VISIBLE_FEATURES, CATEGORIES } from '../src/config/features.js';
 import { MODULE_DOCUMENTATION } from '../src/data/moduleDocumentation.js';
 import fs from 'fs';
 
@@ -152,10 +170,11 @@ console.log('\nTest Group 3: Vector Norms & Lp Metrics');
 // 4. Feature Registry & Modules Integrity
 console.log('\nTest Group 4: Feature Registry & Documentation Completeness');
 {
-  assert(FEATURES.length === 23, `All 23 visual laboratories registered (got ${FEATURES.length})`);
+  assert(FEATURES.length === 24, `All 24 visual laboratories registered (got ${FEATURES.length})`);
+  assert(VISIBLE_FEATURES.length === 18, `18 visible laboratories active including RubikLens (got ${VISIBLE_FEATURES.length})`);
   assert(CATEGORIES.length >= 4, `Thematic chapters defined (got ${CATEGORIES.length})`);
 
-  for (let i = 1; i <= 23; i++) {
+  for (let i = 1; i <= 24; i++) {
     const feat = FEATURES.find(f => f.stepNumber === i);
     assert(feat !== undefined, `Feature Step ${i} exists`);
 
@@ -214,6 +233,70 @@ console.log('\nTest Group 5: Contact Channels & Email Directory');
     contactCode.includes('https://mathlens-7fj5.vercel.app/sendMail'),
     'Integrated with https://mathlens-7fj5.vercel.app/sendMail'
   );
+}
+
+// 6. RubikLens Cube & Rotation Matrix Verification
+console.log('\nTest Group 6: RubikLens Cube & Rotation Matrix Engine');
+{
+  const solved = createSolvedCube();
+  assert(isCubeSolved(solved), 'createSolvedCube starts in solved state');
+  assert(
+    solved.U[0][0] === 1 && solved.D[0][0] === 2 && solved.R[0][0] === 3 &&
+    solved.L[0][0] === 4 && solved.F[0][0] === 5 && solved.B[0][0] === 6,
+    'Numeric color mapping matches PDF (W=1, Y=2, R=3, O=4, G=5, B=6)'
+  );
+
+  // Every face turn changes neighboring edge strips, has order 4, and reverses with X'
+  const faces = ['U', 'D', 'L', 'R', 'F', 'B'];
+  for (const f of faces) {
+    const afterOne = applyCubeMove(solved, f);
+    assert(!isCubeSolved(afterOne), `Move ${f} modifies neighboring faces (not solved)`);
+
+    const undone = applyCubeMove(afterOne, `${f}'`);
+    assert(areCubesEqual(undone, solved), `Move ${f} followed by ${f}' restores solved state`);
+
+    const afterFour = applyCubeMoves(solved, [f, f, f, f]);
+    assert(areCubesEqual(afterFour, solved), `Move ${f}^4 restores solved state`);
+  }
+
+  // Classic Rubik's commutator (R U R' U')^6 === I and (F R U R' U' F')^6 === I
+  const sexy = ['R', 'U', "R'", "U'"];
+  const sexy6 = Array.from({ length: 6 }, () => sexy).flat();
+  assert(areCubesEqual(applyCubeMoves(solved, sexy6), solved), '(R U R\' U\')^6 === I verifies 3D strip coupling');
+
+  const fruruf = ['F', 'R', 'U', "R'", "U'", "F'"];
+  const fruruf6 = Array.from({ length: 6 }, () => fruruf).flat();
+  assert(areCubesEqual(applyCubeMoves(solved, fruruf6), solved), '(F R U R\' U\' F\')^6 === I verifies F/R/U strip coupling');
+
+  // Sign convention & Step 2-3 agreement
+  const rCW = ROTATION_MATRICES.CW_90;
+  const rCCW = ROTATION_MATRICES.CCW_90;
+  assert(rCW[0][0] === 0 && rCW[0][1] === 1 && rCW[1][0] === -1 && rCW[1][1] === 0, 'Clockwise 90° matrix is [[0, 1], [-1, 0]]');
+  assert(rCCW[0][0] === 0 && rCCW[0][1] === -1 && rCCW[1][0] === 1 && rCCW[1][1] === 0, 'Counterclockwise 90° matrix is [[0, -1], [1, 0]]');
+
+  const cPrime = multiply2x2By2xN(rCW, COORDINATE_MATRIX_C);
+  const gridFromCoords = reconstructFaceFromCoords(cPrime);
+  const gridFromCycles = applyCyclicQuarterTurn(INITIAL_FACE_GRID, 'cw');
+  assert(
+    JSON.stringify(gridFromCoords) === '[[7,4,1],[8,5,2],[9,6,3]]',
+    'Coordinate rotation C\' = R_CW * C yields [[7,4,1],[8,5,2],[9,6,3]]'
+  );
+  assert(
+    JSON.stringify(gridFromCycles) === JSON.stringify(gridFromCoords),
+    'Cyclic sticker movement matches Step 2 coordinate rotation identically'
+  );
+
+  // Periodicity: R^4 = I and R^3 = R^-1 = R^T
+  const r2 = multiply2x2Matrices(rCW, rCW);
+  const r3 = multiply2x2Matrices(r2, rCW);
+  const r4 = multiply2x2Matrices(r3, rCW);
+  const rT = transpose2x2(rCW);
+
+  assert(JSON.stringify(r4) === JSON.stringify(ROTATION_MATRICES.IDENTITY), 'R^4 === I');
+  assert(JSON.stringify(r3) === JSON.stringify(rCCW), 'R^3 === R^-1 (3 CW turns = 1 CCW turn)');
+  assert(JSON.stringify(r3) === JSON.stringify(rT), 'R^3 === R^T (orthogonal inverse equals transpose)');
+  assert(JSON.stringify(getClockwisePowerMatrix(3)) === JSON.stringify(rCCW), 'getClockwisePowerMatrix(3) === R^-1');
+  assert(JSON.stringify(getFaceGridAfterTurns(3)) === JSON.stringify(getFaceGridAfterTurns(-1)), 'Face grid after 3 CW turns === 1 CCW turn');
 }
 
 console.log('\n====================================================');
