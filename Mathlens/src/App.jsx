@@ -37,9 +37,10 @@ import Step20LinearSystems from './steps/Step20LinearSystems';
 import Step21VectorNorms from './steps/Step21VectorNorms';
 import Step22QRDecomposition from './steps/Step22QRDecomposition';
 import Step23QRMatrixNorms from './steps/Step23QRMatrixNorms';
+import Step24RubikLens from './steps/Step24RubikLens';
 
 // import { Analytics } from "@vercel/analytics/react"
-import { getFeatureByStep, FEATURES, VISIBLE_FEATURES, MAX_VISIBLE_STEP, TOTAL_VISIBLE_LABS } from './config/features';
+import { getFeatureByStep, getAdjacentVisibleStep, FEATURES, VISIBLE_FEATURES, MAX_VISIBLE_STEP, TOTAL_VISIBLE_LABS } from './config/features';
 import './index.css';
 import './App.css';
 
@@ -296,12 +297,18 @@ export default function App() {
 
       // Left / Right arrows for step navigation in module view
       if (currentView === 'module') {
-        if (e.key === 'ArrowLeft' && currentStep > 1) {
-          e.preventDefault();
-          handleSelectStep(currentStep - 1);
-        } else if (e.key === 'ArrowRight' && currentStep < MAX_VISIBLE_STEP) {
-          e.preventDefault();
-          handleSelectStep(currentStep + 1);
+        if (e.key === 'ArrowLeft') {
+          const prevStep = getAdjacentVisibleStep(currentStep, -1);
+          if (prevStep !== null) {
+            e.preventDefault();
+            handleSelectStep(prevStep);
+          }
+        } else if (e.key === 'ArrowRight') {
+          const nextStep = getAdjacentVisibleStep(currentStep, 1);
+          if (nextStep !== null) {
+            e.preventDefault();
+            handleSelectStep(nextStep);
+          }
         }
       }
     };
@@ -358,6 +365,8 @@ export default function App() {
         return <Step22QRDecomposition onSelectStep={handleSelectStep} />;
       case 23:
         return <Step23QRMatrixNorms onSelectStep={handleSelectStep} />;
+      case 24:
+        return <Step24RubikLens onSelectStep={handleSelectStep} />;
       default:
         return <Step1Grayscale onSelectStep={handleSelectStep} />;
     }
