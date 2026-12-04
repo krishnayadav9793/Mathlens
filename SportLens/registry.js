@@ -22,7 +22,6 @@ export const SPORT_FEATURES = [
     labId: 'rubik',
     code: 'Sport 01',
     slug: 'rubik',
-    legacyStepNumber: 24,
     title: 'RubikLens — Cube Transformations & Rotation Matrices',
     shortTitle: 'RubikLens',
     category: 'sport-games',

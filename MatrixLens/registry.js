@@ -90,6 +90,14 @@ export const MATRIX_CATEGORIES = [
     iconName: 'QrCode',
     color: 'var(--accent-primary, #C59B67)',
     hidden: true
+  },
+  {
+    id: 'pca-statistics',
+    label: 'PCA & Statistical Foundations',
+    shortLabel: 'PCA & Variance',
+    description: 'Explore mean, sample variance, covariance matrices, and dominant directions of variation in data',
+    iconName: 'Sparkles',
+    color: 'var(--accent-primary, #C59B67)'
   }
 ];
 
@@ -594,10 +602,45 @@ export const MATRIX_FEATURES = [
       'module flipping',
       'hello world'
     ]
+  },
+  {
+    id: 'pca-variance-covariance',
+    lens: 'matrix',
+    stepNumber: 24,
+    code: '24',
+    slug: 'pca-variance-covariance',
+    title: 'Discovering Principal Component Analysis (PCA)',
+    shortTitle: 'PCA: Variance & Cov',
+    category: 'pca-statistics',
+    categoryLabel: 'PCA & Statistical Foundations',
+    iconName: 'Sparkles',
+    formula: 'Var(X) = Cov(X, X),  Cov(X, Y) = (1/(n−1)) ∑ (xᵢ − X̄)(yᵢ − Ȳ)',
+    rawFormula: '\\text{Var}(X) = \\frac{1}{n-1}\\sum_{i=1}^n (x_i - \\bar{X})^2, \\quad \\text{Cov}(X, Y) = \\frac{1}{n-1}\\sum_{i=1}^n (x_i - \\bar{X})(y_i - \\bar{Y})',
+    summary:
+      'Can we describe data using fewer dimensions without losing important information? Explore 1D mean and variance on a number line, then extend to 2D covariance and dominant directions.',
+    concepts: [
+      'Sample Mean & Deviation from Center',
+      'Sample Variance as 1D Spread',
+      'Shift Invariance of Variance',
+      '2D Sample Covariance (Positive, Negative, Zero)',
+      '2 × 2 Covariance Matrix & Dominant Direction (PC1)'
+    ],
+    keywords: [
+      'pca',
+      'principal component analysis',
+      'mean',
+      'variance',
+      'covariance',
+      'spread',
+      'deviation',
+      'covariance matrix',
+      'statistics',
+      'dimensionality reduction'
+    ]
   }
 ];
 
-export const MATRIX_MAX_VISIBLE_STEP = 17;
+export const MATRIX_MAX_VISIBLE_STEP = 24;
 
 export const MATRIX_VISIBLE_FEATURES = MATRIX_FEATURES.filter(
   (f) => !f.hidden && f.stepNumber <= MATRIX_MAX_VISIBLE_STEP
@@ -615,14 +658,6 @@ export const MATRIX_COMING_SOON = [
     category: 'Low-Rank Approximations',
     description: 'Decompose any image matrix into orthogonal basis vectors for optimal lossy compression.',
     iconName: 'Layers'
-  },
-  {
-    id: 'pca',
-    title: 'Principal Component Analysis (PCA)',
-    formula: '\\text{Cov}(X) = \\frac{1}{N} X^T X',
-    category: 'Dimensionality Reduction',
-    description: 'Project high-dimensional image manifolds (Eigenfaces) onto dominant variance axes.',
-    iconName: 'Sparkles'
   },
   {
     id: 'solver',

@@ -22,6 +22,7 @@ import Step20LinearSystems from './labs/Step20LinearSystems';
 import Step21VectorNorms from './labs/Step21VectorNorms';
 import Step22QRDecomposition from './labs/Step22QRDecomposition';
 import Step23QRMatrixNorms from './labs/Step23QRMatrixNorms';
+import Step24PCA from './labs/Step24PCA';
 
 const STEP_COMPONENTS = {
   1: Step1Grayscale,
@@ -46,7 +47,8 @@ const STEP_COMPONENTS = {
   20: Step20LinearSystems,
   21: Step21VectorNorms,
   22: Step22QRDecomposition,
-  23: Step23QRMatrixNorms
+  23: Step23QRMatrixNorms,
+  24: Step24PCA
 };
 
 export function MatrixLabView({ stepNumber = 1, onSelectStep }) {

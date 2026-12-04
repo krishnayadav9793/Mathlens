@@ -27,6 +27,15 @@ import {
 } from '../../shared/core/math/vectorNorms.js';
 
 import {
+  DEFAULT_PCA_1D,
+  PCA_2D_PRESETS,
+  computeMean,
+  computeSampleVariance,
+  computeSampleCovariance,
+  analyze2D
+} from '../../shared/core/math/pca.js';
+
+import {
   MATRIX_FEATURES,
   MATRIX_VISIBLE_FEATURES,
   MATRIX_CATEGORIES
@@ -155,13 +164,29 @@ console.log('\nTest Group 3: Vector Norms & Lp Metrics');
 
   const sumSqCand = CANDIDATE_FUNCTIONS.find(c => c.id === 'sumSq');
   assert(sumSqCand && sumSqCand.isValidNorm === false, 'Candidate sumSq correctly classified as non-norm (fails homogeneity)');
+
+  // PCA Mean, Variance & Covariance checks
+  assert(computeMean(DEFAULT_PCA_1D) === 3, 'PCA 1D mean of [1,2,3,4,5] equals 3');
+  assert(computeSampleVariance(DEFAULT_PCA_1D) === 2.5, 'PCA 1D sample variance of [1,2,3,4,5] equals 2.5');
+  assert(computeSampleVariance([4, 4, 4, 4, 4]) === 0, 'PCA 1D variance is 0 when all points match');
+  assertClose(computeSampleVariance([11, 12, 13, 14, 15]), 2.5, 'PCA 1D variance is shift-invariant');
+
+  const posCov = analyze2D(PCA_2D_PRESETS.positive.points);
+  assert(posCov.covXY > 0, 'PCA 2D positive covariance preset has Cov(X,Y) > 0');
+  assertClose(posCov.varX, computeSampleCovariance([1, 2, 3, 4, 5], [1, 2, 3, 4, 5]), 'Var(X) === Cov(X, X)');
+
+  const negCov = analyze2D(PCA_2D_PRESETS.negative.points);
+  assert(negCov.covXY < 0, 'PCA 2D negative covariance preset has Cov(X,Y) < 0');
+
+  const zeroNonlin = analyze2D(PCA_2D_PRESETS.zeroNonlinear.points);
+  assertClose(zeroNonlin.covXY, 0, 'PCA 2D nonlinear U-curve has exact zero covariance');
 }
 
 // 4. Feature Registry & Modules Integrity (MatrixLens, SportLens, ArtLens)
 console.log('\nTest Group 4: Segregated Lenses Registry & Documentation Completeness');
 {
-  assert(MATRIX_FEATURES.length === 23, `All 23 MatrixLens laboratories registered (got ${MATRIX_FEATURES.length})`);
-  assert(MATRIX_VISIBLE_FEATURES.length === 17, `17 visible MatrixLens laboratories active (got ${MATRIX_VISIBLE_FEATURES.length})`);
+  assert(MATRIX_FEATURES.length === 24, `All 24 MatrixLens laboratories registered (got ${MATRIX_FEATURES.length})`);
+  assert(MATRIX_VISIBLE_FEATURES.length === 18, `18 visible MatrixLens laboratories active (got ${MATRIX_VISIBLE_FEATURES.length})`);
   assert(MATRIX_CATEGORIES.length >= 4, `MatrixLens chapters defined (got ${MATRIX_CATEGORIES.length})`);
   assert(SPORT_FEATURES.length === 2 && SPORT_VISIBLE_FEATURES.length === 2, 'SportLens registers RubikLens & CarromLens');
   assert(ART_FEATURES.length === 1 && ART_VISIBLE_FEATURES.length === 1 && ART_COMING_SOON.length >= 3, 'ArtLens Module 1 (Art 01) & roadmap registered');

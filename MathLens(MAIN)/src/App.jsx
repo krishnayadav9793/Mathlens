@@ -155,7 +155,6 @@ function parseInitialSelection() {
 
   if (stepParam) {
     const parsed = parseInt(stepParam, 10);
-    if (parsed === 24) return { lens: 'sports', step: 1, lab: 'rubik' };
     if (parsed === 25) return { lens: 'sports', step: 1, lab: 'carrom' };
     if (!isNaN(parsed) && parsed >= 1) {
       return {
@@ -270,10 +269,6 @@ export default function App() {
   const handleSelectStep = useCallback(
     (step) => {
       const parsedStep = typeof step === 'number' ? step : parseInt(step, 10);
-      if (parsedStep === 24) {
-        openSelection({ lens: 'sports', step: 1, lab: 'rubik' });
-        return;
-      }
       if (parsedStep === 25) {
         openSelection({ lens: 'sports', step: 1, lab: 'carrom' });
         return;

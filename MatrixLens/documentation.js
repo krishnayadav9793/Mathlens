@@ -2570,6 +2570,95 @@ export const MODULE_DOCUMENTATION = {
       'The L1 norm measures total mismatched squares, L2 measures root energy, and L_max measures peak deviation.',
       'Matrix norms measure numerical/spatial distance, whereas error correction protects semantic information.'
     ]
+  },
+
+  24: {
+    stepNumber: 24,
+    code: '24',
+    title: 'Discovering Principal Component Analysis (PCA)',
+    category: 'PCA & Statistical Foundations',
+    oneLiner: 'Understand mean, variance, and covariance to uncover dominant directions of variation in data.',
+    formula: '\\text{Var}(X) = \\frac{1}{n-1}\\sum_{i=1}^{n}(x_i - \\bar{X})^2, \\quad \\text{Cov}(X, Y) = \\frac{1}{n-1}\\sum_{i=1}^{n}(x_i - \\bar{X})(y_i - \\bar{Y})',
+    formulaDisplay: 'Var(X) = Cov(X, X),  Cov(X, Y) = (1/(n−1)) ∑ (xᵢ − X̄)(yᵢ − Ȳ)',
+    whatIsThis:
+      'Principal Component Analysis (PCA) identifies the directions along which data varies the most so high-dimensional datasets can be summarized in fewer dimensions without losing essential structure. It builds directly on two foundational statistics: variance (1D spread) and covariance (how two variables move together).',
+    whyNeedIt:
+      'Before projecting data onto principal components, we need to measure how spread out each variable is and whether pairs of variables vary together or independently. Together, these quantities form the covariance matrix whose eigenvectors are the principal components.',
+    subsections: [
+      {
+        title: 'Step 1: Mean and Variance (1D Spread)',
+        content:
+          'Given n observations x₁, …, xₙ, the sample mean X̄ gives their center, and the sample variance Var(X) averages the squared deviations from that center. Shifting all points equally moves X̄ without changing Var(X); collapsing all points to the same value makes Var(X) = 0.',
+        formula: '\\bar{X} = \\frac{1}{n}\\sum_{i=1}^{n} x_i, \\quad \\text{Var}(X) = \\frac{1}{n-1}\\sum_{i=1}^{n}(x_i - \\bar{X})^2'
+      },
+      {
+        title: 'Step 2: Covariance (How Two Variables Vary Together)',
+        content:
+          'Extending from 1D to 2D introduces pairs (xᵢ, yᵢ). Multiplying deviations (xᵢ − X̄)(yᵢ − Ȳ) yields positive contributions when both points are above or both are below their means, and negative contributions when they deviate in opposite directions. Note that Var(X) = Cov(X, X).',
+        formula: '\\text{Cov}(X, Y) = \\frac{1}{n-1}\\sum_{i=1}^{n}(x_i - \\bar{X})(y_i - \\bar{Y}), \\quad \\text{Var}(X) = \\text{Cov}(X, X)'
+      },
+      {
+        title: 'The 2 × 2 Covariance Matrix & PCA',
+        content:
+          'Packing Var(X), Var(Y), and Cov(X, Y) into a symmetric matrix Σ lets PCA find the eigenvector pointing along maximum data variance.',
+        formula: '\\Sigma = \\begin{bmatrix} \\text{Var}(X) & \\text{Cov}(X, Y) \\\\ \\text{Cov}(X, Y) & \\text{Var}(Y) \\end{bmatrix}'
+      }
+    ],
+    howItWorks: [
+      {
+        step: 1,
+        title: 'Compute the Mean',
+        description: 'Find the balance point X̄ = (1/n) ∑ xᵢ of the points on the number line.'
+      },
+      {
+        step: 2,
+        title: 'Measure Squared Deviations',
+        description: 'Square each offset (xᵢ − X̄)² and divide by n − 1 to obtain the sample variance Var(X).'
+      },
+      {
+        step: 3,
+        title: 'Extend to 2D Pairs (X, Y)',
+        description: 'Center both variables around (X̄, Ȳ) and multiply paired deviations (xᵢ − X̄)(yᵢ − Ȳ).'
+      },
+      {
+        step: 4,
+        title: 'Interpret the Covariance Sign & Matrix',
+        description: 'Positive covariance signals variables rising together, negative covariance signals opposite motion, and zero covariance indicates no linear association.'
+      }
+    ],
+    symbols: [
+      { symbol: '\\bar{X}', name: 'Sample Mean', meaning: 'Average value (center) of the X observations.' },
+      { symbol: '\\text{Var}(X)', name: 'Sample Variance', meaning: 'Average squared deviation from the mean (with n − 1 denominator).' },
+      { symbol: '\\text{Cov}(X, Y)', name: 'Sample Covariance', meaning: 'Measure of linear co-movement between X and Y.' },
+      { symbol: '\\Sigma', name: 'Covariance Matrix', meaning: 'Symmetric matrix storing variances on the diagonal and covariances off-diagonal.' }
+    ],
+    workedExample: {
+      title: 'Mean and Sample Variance of X = [1, 2, 3, 4, 5]',
+      input: 'Five equally spaced points X = [1, 2, 3, 4, 5]:',
+      matrixDisplay: [[1, 2, 3, 4, 5]],
+      calculation:
+        'Mean: X̄ = (1 + 2 + 3 + 4 + 5) / 5 = 15 / 5 = 3\n' +
+        'Deviations: [-2, -1, 0, +1, +2]\n' +
+        'Squared deviations: [4, 1, 0, 1, 4], sum = 10\n' +
+        'Var(X) = 10 / (5 - 1) = 10 / 4 = 2.5',
+      output: 'The mean is 3 and the sample variance is 2.5.'
+    },
+    observations: [
+      'Moving points farther apart increases squared deviations and raises Var(X).',
+      'Setting all points equal makes every deviation zero, giving Var(X) = 0.',
+      'Adding a constant c to every point shifts X̄ by c while leaving Var(X) unchanged.',
+      'Zero covariance means no linear association—nonlinear patterns like a symmetric U-curve can still have Cov(X, Y) = 0.'
+    ],
+    applications: [
+      { name: 'Dimensionality Reduction (PCA)', desc: 'Project high-dimensional features onto directions of maximum variance.' },
+      { name: 'Image Compression & Eigenfaces', desc: 'Find dominant pixel covariance directions across face datasets.' },
+      { name: 'Data Analytics & Finance', desc: 'Measure how pairs of measurements or asset returns co-move.' }
+    ],
+    keyTakeaways: [
+      'Variance measures the spread of a single variable; shifting all values equally leaves variance unchanged.',
+      'Covariance generalizes variance to two variables: Var(X) = Cov(X, X).',
+      'The covariance matrix encodes both individual spreads and pairwise linear relationships for PCA.'
+    ]
   }
 };
 
