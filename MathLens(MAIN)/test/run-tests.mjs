@@ -6,7 +6,7 @@ import {
   invertMatrix,
   hadamardProduct,
   multiplyMatrices
-} from '../src/core/mathEngine.js';
+} from '../../shared/core/mathEngine.js';
 
 import {
   computeDeterminant,
@@ -16,7 +16,7 @@ import {
   getShearMatrix,
   multiply2x2,
   transformPoint
-} from '../src/core/transformEngine.js';
+} from '../../shared/core/transformEngine.js';
 
 import {
   l1Norm,
@@ -24,10 +24,17 @@ import {
   lInfNorm,
   lpNorm,
   CANDIDATE_FUNCTIONS
-} from '../src/core/math/vectorNorms.js';
+} from '../../shared/core/math/vectorNorms.js';
 
-import { FEATURES, CATEGORIES } from '../src/config/features.js';
-import { MODULE_DOCUMENTATION } from '../src/data/moduleDocumentation.js';
+import {
+  MATRIX_FEATURES,
+  MATRIX_VISIBLE_FEATURES,
+  MATRIX_CATEGORIES
+} from '../../MatrixLens/registry.js';
+import { MODULE_DOCUMENTATION as MATRIX_DOCUMENTATION } from '../../MatrixLens/documentation.js';
+import { SPORT_FEATURES, SPORT_VISIBLE_FEATURES } from '../../SportLens/registry.js';
+import { SPORT_DOCUMENTATION } from '../../SportLens/documentation.js';
+import { ART_FEATURES, ART_COMING_SOON } from '../../ArtLens/registry.js';
 import fs from 'fs';
 
 let katex = null;
@@ -149,18 +156,21 @@ console.log('\nTest Group 3: Vector Norms & Lp Metrics');
   assert(sumSqCand && sumSqCand.isValidNorm === false, 'Candidate sumSq correctly classified as non-norm (fails homogeneity)');
 }
 
-// 4. Feature Registry & Modules Integrity
-console.log('\nTest Group 4: Feature Registry & Documentation Completeness');
+// 4. Feature Registry & Modules Integrity (MatrixLens, SportLens, ArtLens)
+console.log('\nTest Group 4: Segregated Lenses Registry & Documentation Completeness');
 {
-  assert(FEATURES.length === 23, `All 23 visual laboratories registered (got ${FEATURES.length})`);
-  assert(CATEGORIES.length >= 4, `Thematic chapters defined (got ${CATEGORIES.length})`);
+  assert(MATRIX_FEATURES.length === 23, `All 23 MatrixLens laboratories registered (got ${MATRIX_FEATURES.length})`);
+  assert(MATRIX_VISIBLE_FEATURES.length === 17, `17 visible MatrixLens laboratories active (got ${MATRIX_VISIBLE_FEATURES.length})`);
+  assert(MATRIX_CATEGORIES.length >= 4, `MatrixLens chapters defined (got ${MATRIX_CATEGORIES.length})`);
+  assert(SPORT_FEATURES.length === 2 && SPORT_VISIBLE_FEATURES.length === 2, 'SportLens registers RubikLens & CarromLens');
+  assert(Array.isArray(ART_FEATURES) && ART_COMING_SOON.length >= 3, 'ArtLens scaffold & roadmap registered');
 
-  for (let i = 1; i <= 23; i++) {
-    const feat = FEATURES.find(f => f.stepNumber === i);
-    assert(feat !== undefined, `Feature Step ${i} exists`);
+  for (const feat of MATRIX_FEATURES) {
+    const i = feat.stepNumber;
+    assert(feat !== undefined, `MatrixLens Feature Step ${i} exists`);
 
-    const doc = MODULE_DOCUMENTATION[i];
-    assert(doc !== undefined, `Documentation Step ${i} exists`);
+    const doc = MATRIX_DOCUMENTATION[i];
+    assert(doc !== undefined, `MatrixLens Documentation Step ${i} exists`);
     assert(typeof doc.title === 'string' && doc.title.length > 0, `Step ${i} documentation has valid title`);
     assert(typeof doc.whatIsThis === 'string' && doc.whatIsThis.length > 10, `Step ${i} has conceptual explanation`);
     assert(typeof doc.whyNeedIt === 'string' && doc.whyNeedIt.length > 10, `Step ${i} has motivation explanation`);
@@ -170,7 +180,6 @@ console.log('\nTest Group 4: Feature Registry & Documentation Completeness');
       `Step ${i} has algorithmic explanation (${Array.isArray(doc.howItWorks) ? doc.howItWorks.length + ' steps' : 'text'})`
     );
 
-    // KaTeX formula test
     if (katex) {
       let katexOk = true;
       try {
@@ -181,6 +190,21 @@ console.log('\nTest Group 4: Feature Registry & Documentation Completeness');
       assert(katexOk, `Step ${i} LaTeX formula compiles cleanly in KaTeX: "${doc.formula.slice(0, 35)}..."`);
     } else {
       assert(typeof doc.formula === 'string' && doc.formula.length > 0, `Step ${i} LaTeX formula is valid: "${doc.formula.slice(0, 35)}..."`);
+    }
+  }
+
+  for (const sportFeat of SPORT_FEATURES) {
+    const doc = SPORT_DOCUMENTATION[sportFeat.id];
+    assert(doc !== undefined, `SportLens Documentation "${sportFeat.id}" exists`);
+    assert(typeof doc.title === 'string' && doc.title.length > 0, `SportLens "${sportFeat.id}" has valid title`);
+    if (katex && doc.formula) {
+      let katexOk = true;
+      try {
+        katex.renderToString(doc.formula, { throwOnError: true, displayMode: true });
+      } catch {
+        katexOk = false;
+      }
+      assert(katexOk, `SportLens "${sportFeat.id}" LaTeX formula compiles cleanly in KaTeX`);
     }
   }
 }

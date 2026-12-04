@@ -1,0 +1,115 @@
+/**
+ * SportLens Registry
+ * Pure metadata for sports & games linear algebra labs (RubikLens, CarromLens, ...).
+ */
+
+export const SPORT_CATEGORIES = [
+  {
+    id: 'sport-games',
+    lens: 'sports',
+    label: 'Sports & Games Labs',
+    shortLabel: 'Sports & Games',
+    description: 'Linear algebra, rotation matrices, symmetry, and vector geometry inside classic games and sports',
+    iconName: 'Trophy',
+    color: 'var(--accent-primary, #C59B67)'
+  }
+];
+
+export const SPORT_FEATURES = [
+  {
+    id: 'rubik',
+    lens: 'sports',
+    labId: 'rubik',
+    code: 'Sport 01',
+    slug: 'rubik',
+    legacyStepNumber: 24,
+    title: 'RubikLens — Cube Transformations & Rotation Matrices',
+    shortTitle: 'RubikLens',
+    category: 'sport-games',
+    categoryLabel: 'SportLens • Puzzle & Symmetry',
+    iconName: 'Box',
+    formula: "C' = R(−90°)C,  R⁴ = I,  R⁻¹ = R³ = Rᵀ",
+    rawFormula: "C' = R(-90^\\circ) C, \\quad R^4 = I, \\quad R^{-1} = R^3 = R^T",
+    summary:
+      'Explore six coupled 3×3 numerical cube matrices, 2×2 coordinate rotation, disjoint sticker cycles, and order-4 periodicity on a Rubik’s Cube.',
+    concepts: [
+      '3×3 Face Matrices & Coupled Strips',
+      '2×2 Coordinate Rotation Matrix',
+      'Disjoint Cycle Decomposition',
+      'Order-4 Periodicity (R⁴ = I)'
+    ],
+    keywords: [
+      'rubik',
+      'rubiklens',
+      'rubrics',
+      'cube',
+      'rotation matrix',
+      'symmetry',
+      'group theory',
+      'periodicity',
+      'sports'
+    ]
+  },
+  {
+    id: 'carrom',
+    lens: 'sports',
+    labId: 'carrom',
+    code: 'Sport 02',
+    slug: 'carrom',
+    legacyStepNumber: 25,
+    title: 'CarromLens — Exploring Linear Algebra Through Carrom',
+    shortTitle: 'CarromLens',
+    category: 'sport-games',
+    categoryLabel: 'SportLens • Vector Geometry',
+    iconName: 'Target',
+    formula: 'd = C - S,  d̂ = d / ‖d‖₂,  Cₙ = C₀ + nΔr',
+    rawFormula: '\\mathbf{d} = C - S, \\quad \\hat{\\mathbf{d}} = \\frac{\\mathbf{d}}{\\|\\mathbf{d}\\|_2}, \\quad C_n = C_0 + n\\Delta r',
+    summary:
+      'Explore how coordinate vectors, vector subtraction, Euclidean distance, unit direction vectors, and vector addition describe striker and coin movement on a carrom board.',
+    concepts: [
+      'Carrom Board as a 10×10 Coordinate Plane',
+      'Coin and Striker Position Vectors',
+      'Relative Displacement d = C − S',
+      'Euclidean Distance and Unit Direction Vectors',
+      'Vector Addition for Coin Movement'
+    ],
+    keywords: [
+      'carrom',
+      'carromlens',
+      'coordinate plane',
+      'position vector',
+      'direction vector',
+      'vector subtraction',
+      'euclidean distance',
+      'unit vector',
+      'vector addition',
+      'striker',
+      'coin movement',
+      'sports'
+    ]
+  }
+];
+
+export const SPORT_VISIBLE_FEATURES = SPORT_FEATURES.filter((f) => !f.hidden);
+export const SPORT_VISIBLE_CATEGORIES = SPORT_CATEGORIES.filter(
+  (cat) => !cat.hidden && SPORT_VISIBLE_FEATURES.some((f) => f.category === cat.id)
+);
+
+export const SPORT_COMING_SOON = [
+  {
+    id: 'billiards',
+    title: 'Billiards & Elastic Collisions',
+    formula: "\\vec{v}' = \\vec{v} - 2(\\vec{v} \\cdot \\hat{n})\\hat{n}",
+    category: 'SportLens Roadmap',
+    description: 'Model cushion reflections and momentum transfer on a pool table using vector projections.',
+    iconName: 'Target'
+  },
+  {
+    id: 'cricket-trajectory',
+    title: 'Projectile & Spin Matrices',
+    formula: '\\vec{r}(t) = \\vec{r}_0 + \\vec{v}_0 t + \\tfrac{1}{2}\\vec{g}t^2',
+    category: 'SportLens Roadmap',
+    description: 'Analyze ball swing, bounce angles, and pitch coordinates in vector space.',
+    iconName: 'Activity'
+  }
+];

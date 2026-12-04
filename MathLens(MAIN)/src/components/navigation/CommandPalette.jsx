@@ -117,7 +117,9 @@ export default function CommandPalette({ isOpen, onClose, onSelectFeature, onTri
                       </div>
                       <div className="cmd-item-meta">
                         <div className="cmd-item-topline">
-                          <span className="cmd-item-step">Step {feat.stepNumber}</span>
+                          <span className="cmd-item-step">
+                            {feat.stepNumber ? `Step ${feat.code}` : feat.code}
+                          </span>
                           <span className="cmd-item-title">{feat.title}</span>
                           <span className="cmd-item-category">{feat.categoryLabel}</span>
                         </div>

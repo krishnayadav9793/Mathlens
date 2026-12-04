@@ -21,7 +21,9 @@ export default function Navbar({
   currentView,
   onSelectView,
   currentStep,
+  activeFeature: activeFeatureProp,
   onSelectStep,
+  onSelectFeature,
   currentLevel = 'basic',
   onSelectLevel,
   onOpenLevelModal,
@@ -33,7 +35,7 @@ export default function Navbar({
 }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const isAdvanced = currentLevel === 'advanced';
-  const activeFeature = getFeatureByStep(currentStep) || FEATURES[0];
+  const activeFeature = activeFeatureProp || getFeatureByStep(currentStep) || FEATURES[0];
 
   const handleNavClick = (viewAction) => {
     viewAction();
@@ -78,7 +80,7 @@ export default function Navbar({
           <button
             type="button"
             className={`navbar-nav-item ${currentView === 'module' ? 'active' : ''}`}
-            onClick={() => onSelectStep(currentStep || 1)}
+            onClick={() => (onSelectFeature ? onSelectFeature(activeFeature) : onSelectStep(currentStep || 1))}
             aria-current={currentView === 'module' ? 'page' : undefined}
           >
             Workspace
@@ -202,7 +204,11 @@ export default function Navbar({
               <button
                 type="button"
                 className={`navbar-mobile-nav-item ${currentView === 'module' ? 'active' : ''}`}
-                onClick={() => handleNavClick(() => onSelectStep(currentStep || 1))}
+                onClick={() =>
+                  handleNavClick(() =>
+                    onSelectFeature ? onSelectFeature(activeFeature) : onSelectStep(currentStep || 1)
+                  )
+                }
               >
                 Workspace ({activeFeature.code})
               </button>

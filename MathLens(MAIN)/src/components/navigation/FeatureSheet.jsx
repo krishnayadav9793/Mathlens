@@ -7,7 +7,9 @@ export default function FeatureSheet({
   isOpen,
   onClose,
   currentStep,
+  activeFeature,
   onSelectStep,
+  onSelectFeature,
   onSelectView
 }) {
   const [search, setSearch] = useState('');
@@ -75,19 +77,22 @@ export default function FeatureSheet({
 
                     <div className="mobile-sheet-items-grid">
                       {catFeatures.map(feat => {
-                        const isSelected = currentStep === feat.stepNumber;
+                        const isSelected = activeFeature ? activeFeature.id === feat.id : currentStep === feat.stepNumber;
                         return (
                           <button
                             key={feat.id}
                             className={`mobile-sheet-item ${isSelected ? 'active' : ''}`}
                             onClick={() => {
-                              onSelectStep(feat.stepNumber);
-                              onSelectView('module');
+                              if (onSelectFeature) {
+                                onSelectFeature(feat);
+                              } else if (onSelectStep && feat.stepNumber) {
+                                onSelectStep(feat.stepNumber);
+                              }
                               onClose();
                             }}
                           >
                             <div className="mobile-sheet-item-left">
-                              <span className="mobile-sheet-step-num">{feat.stepNumber < 10 ? `0${feat.stepNumber}` : feat.stepNumber}</span>
+                              <span className="mobile-sheet-step-num">{feat.code}</span>
                               <div className="mobile-sheet-item-text">
                                 <span className="mobile-sheet-item-title">{feat.shortTitle}</span>
                                 <span className="mobile-sheet-item-desc">{feat.summary}</span>

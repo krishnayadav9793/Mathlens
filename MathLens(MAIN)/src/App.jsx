@@ -12,34 +12,19 @@ import CurriculumScreen from './screens/CurriculumScreen';
 import AboutScreen from './screens/AboutScreen';
 import ContactScreen from './screens/ContactScreen';
 import RightNavRail from './components/navigation/RightNavRail';
-import BackButton from './components/common/BackButton';
+import BackButton from '../../shared/ui/BackButton';
 
-import Step1Grayscale from './steps/Step1Grayscale';
-import Step2CellEditing from './steps/Step2CellEditing';
-import Step3ScalarBrightness from './steps/Step3ScalarBrightness';
-import Step4SingleRGBPixel from './steps/Step4SingleRGBPixel';
-import Step5RGBMatrices from './steps/Step5RGBMatrices';
-import Step6RGBScalarMult from './steps/Step6RGBScalarMult';
-import Step7ImageTransforms from './steps/Step7ImageTransforms';
-import Step8MatrixAddition from './steps/Step8MatrixAddition';
-import Step9MatrixSubtraction from './steps/Step9MatrixSubtraction';
-import Step10FindWhatChanged from './steps/Step10FindWhatChanged';
-import Step11ImageInversionXRay from './steps/Step11ImageInversionXRay';
-import Step12DeterminantVisualizer from './steps/Step12DeterminantVisualizer';
-import Step13MatrixInverse from './steps/Step13MatrixInverse';
-import Step14MatrixInverseZoom from './steps/Step14MatrixInverseZoom';
-import Step15MatrixMultiplicationShadows from './steps/Step15MatrixMultiplicationShadows';
-import Step16MyImageMyMatrix from './steps/Step16MyImageMyMatrix';
-import Step17RayOptics from './steps/Step17RayOptics';
-import Step18Eigenvalues from './steps/Step18Eigenvalues';
-import Step19MatrixRank from './steps/Step19MatrixRank';
-import Step20LinearSystems from './steps/Step20LinearSystems';
-import Step21VectorNorms from './steps/Step21VectorNorms';
-import Step22QRDecomposition from './steps/Step22QRDecomposition';
-import Step23QRMatrixNorms from './steps/Step23QRMatrixNorms';
+import { MatrixLabView } from '../../MatrixLens/index.js';
+import { SportLabView } from '../../SportLens/index.js';
+import { ArtLabView } from '../../ArtLens/index.js';
 
-// import { Analytics } from "@vercel/analytics/react"
-import { getFeatureByStep, getAdjacentVisibleStep, FEATURES, VISIBLE_FEATURES, MAX_VISIBLE_STEP, TOTAL_VISIBLE_LABS } from './config/features';
+import {
+  getFeatureByStep,
+  getFeatureBySelection,
+  getAdjacentVisibleFeature,
+  FEATURES,
+  MAX_VISIBLE_STEP
+} from './config/features';
 import './index.css';
 import './App.css';
 
@@ -57,8 +42,21 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div style={{ padding: '2.5rem 1.5rem', maxWidth: '640px', margin: '3rem auto', textAlign: 'center', background: 'var(--bg-card, #ffffff)', border: '1px solid var(--border-color, #e5e7eb)', borderRadius: '14px', boxShadow: '0 8px 30px rgba(0,0,0,0.12)' }}>
-          <h3 style={{ color: '#EF4444', marginBottom: '0.6rem', fontSize: '1.1rem', fontWeight: 700 }}>Something went wrong rendering this module</h3>
+        <div
+          style={{
+            padding: '2.5rem 1.5rem',
+            maxWidth: '640px',
+            margin: '3rem auto',
+            textAlign: 'center',
+            background: 'var(--bg-card, #ffffff)',
+            border: '1px solid var(--border-color, #e5e7eb)',
+            borderRadius: '14px',
+            boxShadow: '0 8px 30px rgba(0,0,0,0.12)'
+          }}
+        >
+          <h3 style={{ color: '#EF4444', marginBottom: '0.6rem', fontSize: '1.1rem', fontWeight: 700 }}>
+            Something went wrong rendering this module
+          </h3>
           <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary, #6b7280)', marginBottom: '1.25rem', lineHeight: 1.5 }}>
             {this.state.error?.message || 'An unexpected runtime error occurred.'}
           </p>
@@ -73,7 +71,16 @@ class ErrorBoundary extends React.Component {
                   window.location.href = window.location.pathname;
                 }
               }}
-              style={{ padding: '0.55rem 1.25rem', borderRadius: '8px', background: 'var(--accent-primary, #C59B67)', color: '#ffffff', border: 'none', fontWeight: 600, fontSize: '0.82rem', cursor: 'pointer' }}
+              style={{
+                padding: '0.55rem 1.25rem',
+                borderRadius: '8px',
+                background: 'var(--accent-primary, #C59B67)',
+                color: '#ffffff',
+                border: 'none',
+                fontWeight: 600,
+                fontSize: '0.82rem',
+                cursor: 'pointer'
+              }}
             >
               Return to Home
             </button>
@@ -85,7 +92,16 @@ class ErrorBoundary extends React.Component {
                   this.props.onSelectStep(1);
                 }
               }}
-              style={{ padding: '0.55rem 1.25rem', borderRadius: '8px', background: 'var(--bg-secondary, #f3f4f6)', color: 'var(--text-primary, #111827)', border: '1px solid var(--border-color, #e5e7eb)', fontWeight: 600, fontSize: '0.82rem', cursor: 'pointer' }}
+              style={{
+                padding: '0.55rem 1.25rem',
+                borderRadius: '8px',
+                background: 'var(--bg-secondary, #f3f4f6)',
+                color: 'var(--text-primary, #111827)',
+                border: '1px solid var(--border-color, #e5e7eb)',
+                fontWeight: 600,
+                fontSize: '0.82rem',
+                cursor: 'pointer'
+              }}
             >
               Go to Step 01
             </button>
@@ -95,7 +111,16 @@ class ErrorBoundary extends React.Component {
                 this.setState({ hasError: false, error: null });
                 window.location.reload();
               }}
-              style={{ padding: '0.55rem 1.25rem', borderRadius: '8px', background: 'transparent', color: 'var(--text-secondary, #6b7280)', border: '1px solid var(--border-color, #e5e7eb)', fontWeight: 600, fontSize: '0.82rem', cursor: 'pointer' }}
+              style={{
+                padding: '0.55rem 1.25rem',
+                borderRadius: '8px',
+                background: 'transparent',
+                color: 'var(--text-secondary, #6b7280)',
+                border: '1px solid var(--border-color, #e5e7eb)',
+                fontWeight: 600,
+                fontSize: '0.82rem',
+                cursor: 'pointer'
+              }}
             >
               Reload Page
             </button>
@@ -105,6 +130,78 @@ class ErrorBoundary extends React.Component {
     }
     return this.props.children;
   }
+}
+
+function parseInitialSelection() {
+  const params = new URLSearchParams(window.location.search);
+  const lensParam = params.get('lens');
+  const labParam = params.get('lab');
+  const stepParam = params.get('step');
+
+  if (lensParam === 'sports') {
+    return {
+      lens: 'sports',
+      step: 1,
+      lab: labParam === 'carrom' ? 'carrom' : 'rubik'
+    };
+  }
+  if (lensParam === 'art') {
+    return {
+      lens: 'art',
+      step: 1,
+      lab: labParam || 'art-hub'
+    };
+  }
+
+  if (stepParam) {
+    const parsed = parseInt(stepParam, 10);
+    if (parsed === 24) return { lens: 'sports', step: 1, lab: 'rubik' };
+    if (parsed === 25) return { lens: 'sports', step: 1, lab: 'carrom' };
+    if (!isNaN(parsed) && parsed >= 1) {
+      return {
+        lens: 'matrix',
+        step: Math.min(MAX_VISIBLE_STEP, parsed),
+        lab: null
+      };
+    }
+  }
+
+  const savedLens = localStorage.getItem('mathlens_lens');
+  const savedLab = localStorage.getItem('mathlens_lab');
+  if (savedLens === 'sports' && savedLab) {
+    return { lens: 'sports', step: 1, lab: savedLab };
+  }
+
+  const savedStep = localStorage.getItem('mathlens_step');
+  const parsedSaved = savedStep ? parseInt(savedStep, 10) : 1;
+  return {
+    lens: 'matrix',
+    step: !isNaN(parsedSaved) && parsedSaved >= 1 ? Math.min(MAX_VISIBLE_STEP, parsedSaved) : 1,
+    lab: null
+  };
+}
+
+function syncUrlForModule(selection) {
+  const url = new URL(window.location.href);
+  url.searchParams.delete('view');
+  if (selection.lens === 'sports') {
+    url.searchParams.set('lens', 'sports');
+    url.searchParams.set('lab', selection.lab || 'rubik');
+    url.searchParams.delete('step');
+  } else if (selection.lens === 'art') {
+    url.searchParams.set('lens', 'art');
+    if (selection.lab && selection.lab !== 'art-hub') {
+      url.searchParams.set('lab', selection.lab);
+    } else {
+      url.searchParams.delete('lab');
+    }
+    url.searchParams.delete('step');
+  } else {
+    url.searchParams.set('lens', 'matrix');
+    url.searchParams.set('step', String(selection.step || 1));
+    url.searchParams.delete('lab');
+  }
+  window.history.replaceState({}, '', url.toString());
 }
 
 export default function App() {
@@ -117,43 +214,32 @@ export default function App() {
     localStorage.setItem('mathlens_level', lvl);
     window.dispatchEvent(new CustomEvent('mathlens_level_change', { detail: lvl }));
   }, []);
+
   const [isLevelModalOpen, setIsLevelModalOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isMobileSheetOpen, setIsMobileSheetOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isRightRailOpen, setIsRightRailOpen] = useState(false);
 
-  // View state: 'home' | 'module' | 'learn' | 'about'
   const [currentView, setCurrentView] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     const viewParam = params.get('view');
     if (viewParam && ['home', 'module', 'learn', 'about', 'contact'].includes(viewParam)) {
       return viewParam;
     }
-    if (params.get('step')) return 'module';
+    if (params.get('step') || params.get('lab') || params.get('lens')) {
+      return 'module';
+    }
     return 'home';
   });
 
-  // Current interactive step (1 to MAX_VISIBLE_STEP)
-  const [currentStep, setCurrentStep] = useState(() => {
-    const params = new URLSearchParams(window.location.search);
-    const stepParam = params.get('step');
-    if (stepParam) {
-      const parsed = parseInt(stepParam, 10);
-      if (!isNaN(parsed) && parsed >= 1 && parsed <= MAX_VISIBLE_STEP) return parsed;
-      if (!isNaN(parsed) && parsed > MAX_VISIBLE_STEP) return MAX_VISIBLE_STEP;
-    }
-    const saved = localStorage.getItem('mathlens_step');
-    const parsedSaved = saved ? parseInt(saved, 10) : 1;
-    return parsedSaved > MAX_VISIBLE_STEP ? MAX_VISIBLE_STEP : parsedSaved;
-  });
+  const [selection, setSelection] = useState(parseInitialSelection);
+  const [homeLensFilter, setHomeLensFilter] = useState('all');
 
-  // In-app navigation history stack for consistent Back button behaviour
   const [navHistory, setNavHistory] = useState(() => [
-    { view: currentView, step: currentStep }
+    { view: currentView, selection }
   ]);
 
-  // Theme state: 'dark' | 'light'
   const [theme, setTheme] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     const themeParam = params.get('theme');
@@ -167,61 +253,112 @@ export default function App() {
     localStorage.setItem('mathlens_theme', nextTheme);
   }, [theme]);
 
-  const handleSelectStep = useCallback((step) => {
-    const parsedStep = typeof step === 'number' ? step : parseInt(step, 10);
-    const validStep = !isNaN(parsedStep) ? Math.max(1, Math.min(MAX_VISIBLE_STEP, parsedStep)) : 1;
-    setCurrentStep(validStep);
+  const openSelection = useCallback((nextSelection) => {
+    setSelection(nextSelection);
     setCurrentView('module');
-    setNavHistory(prev => [...prev, { view: 'module', step: validStep }]);
-    localStorage.setItem('mathlens_step', String(validStep));
-    const url = new URL(window.location.href);
-    url.searchParams.set('step', validStep);
-    url.searchParams.delete('view');
-    window.history.replaceState({}, '', url.toString());
+    setNavHistory((prev) => [...prev, { view: 'module', selection: nextSelection }]);
+    localStorage.setItem('mathlens_lens', nextSelection.lens);
+    if (nextSelection.lens === 'matrix') {
+      localStorage.setItem('mathlens_step', String(nextSelection.step || 1));
+    } else if (nextSelection.lab) {
+      localStorage.setItem('mathlens_lab', nextSelection.lab);
+    }
+    syncUrlForModule(nextSelection);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  const handleSelectView = useCallback((view) => {
-    setCurrentView(view);
-    setNavHistory(prev => [...prev, { view, step: currentStep }]);
-    const url = new URL(window.location.href);
-    if (view === 'module') {
-      url.searchParams.set('step', currentStep);
-      url.searchParams.delete('view');
-    } else {
-      url.searchParams.set('view', view);
-      url.searchParams.delete('step');
-    }
-    window.history.replaceState({}, '', url.toString());
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [currentStep]);
+  const handleSelectStep = useCallback(
+    (step) => {
+      const parsedStep = typeof step === 'number' ? step : parseInt(step, 10);
+      if (parsedStep === 24) {
+        openSelection({ lens: 'sports', step: 1, lab: 'rubik' });
+        return;
+      }
+      if (parsedStep === 25) {
+        openSelection({ lens: 'sports', step: 1, lab: 'carrom' });
+        return;
+      }
+      const validStep = !isNaN(parsedStep)
+        ? Math.max(1, Math.min(MAX_VISIBLE_STEP, parsedStep))
+        : 1;
+      openSelection({ lens: 'matrix', step: validStep, lab: null });
+    },
+    [openSelection]
+  );
 
-  // Reversible Back Navigation Handler with Sensible Fallbacks
+  const handleSelectFeature = useCallback(
+    (feat) => {
+      if (!feat) return;
+      if (typeof feat === 'number') {
+        handleSelectStep(feat);
+        return;
+      }
+      if (feat.lens === 'sports') {
+        openSelection({ lens: 'sports', step: 1, lab: feat.labId || feat.id });
+      } else if (feat.lens === 'art') {
+        openSelection({ lens: 'art', step: 1, lab: feat.labId || feat.id || 'art-hub' });
+      } else {
+        handleSelectStep(feat.stepNumber || 1);
+      }
+    },
+    [handleSelectStep, openSelection]
+  );
+
+  const handleSelectLens = useCallback(
+    (lensId, labId = null) => {
+      if (lensId === 'sports') {
+        openSelection({ lens: 'sports', step: 1, lab: labId || 'rubik' });
+      } else if (lensId === 'art') {
+        openSelection({ lens: 'art', step: 1, lab: labId || 'art-hub' });
+      } else {
+        openSelection({ lens: 'matrix', step: selection.step || 1, lab: null });
+      }
+    },
+    [openSelection, selection.step]
+  );
+
+  const handleSelectView = useCallback(
+    (view) => {
+      setCurrentView(view);
+      setNavHistory((prev) => [...prev, { view, selection }]);
+      const url = new URL(window.location.href);
+      if (view === 'module') {
+        syncUrlForModule(selection);
+      } else {
+        url.searchParams.set('view', view);
+        url.searchParams.delete('step');
+        url.searchParams.delete('lens');
+        url.searchParams.delete('lab');
+        window.history.replaceState({}, '', url.toString());
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [selection]
+  );
+
   const handleBack = useCallback(() => {
     if (navHistory.length > 1) {
       const nextStack = [...navHistory];
-      nextStack.pop(); // Remove current view
+      nextStack.pop();
       const prevEntry = nextStack[nextStack.length - 1];
       setNavHistory(nextStack);
       if (prevEntry.view === 'module') {
-        const targetStep = prevEntry.step || 1;
-        setCurrentStep(targetStep);
+        const targetSel = prevEntry.selection || { lens: 'matrix', step: 1, lab: null };
+        setSelection(targetSel);
         setCurrentView('module');
-        const url = new URL(window.location.href);
-        url.searchParams.set('step', targetStep);
-        url.searchParams.delete('view');
-        window.history.replaceState({}, '', url.toString());
+        syncUrlForModule(targetSel);
       } else {
         const targetView = prevEntry.view || 'home';
         setCurrentView(targetView);
         const url = new URL(window.location.href);
         url.searchParams.set('view', targetView);
         url.searchParams.delete('step');
+        url.searchParams.delete('lens');
+        url.searchParams.delete('lab');
         window.history.replaceState({}, '', url.toString());
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
-      // Sensible Fallback when opened directly via URL or refreshed
       handleSelectView('home');
     }
   }, [navHistory, handleSelectView]);
@@ -230,13 +367,12 @@ export default function App() {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
 
-  // Global Slider Sync: Ensure all range sliders dynamically track their fill percentage smoothly
   useEffect(() => {
     const updateRange = (input) => {
       if (!input || input.type !== 'range') return;
-      const min = parseFloat(input.min) !== undefined && !isNaN(parseFloat(input.min)) ? parseFloat(input.min) : 0;
-      const max = parseFloat(input.max) !== undefined && !isNaN(parseFloat(input.max)) ? parseFloat(input.max) : 100;
-      const val = parseFloat(input.value) !== undefined && !isNaN(parseFloat(input.value)) ? parseFloat(input.value) : 0;
+      const min = !isNaN(parseFloat(input.min)) ? parseFloat(input.min) : 0;
+      const max = !isNaN(parseFloat(input.max)) ? parseFloat(input.max) : 100;
+      const val = !isNaN(parseFloat(input.value)) ? parseFloat(input.value) : 0;
       const pct = max > min ? Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100)) : 0;
       input.style.setProperty('--slider-pct', `${pct}%`);
     };
@@ -267,46 +403,42 @@ export default function App() {
     };
   }, []);
 
-  // Global Keyboard Shortcuts
+  const activeFeature = getFeatureBySelection(selection) || FEATURES[0];
+
   useEffect(() => {
     const handleKeyDown = (e) => {
-      // Don't trigger shortcuts if user is typing in an input
       if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
 
-      // ⌘K or Ctrl+K -> Command Palette
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setIsCommandPaletteOpen(prev => !prev);
+        setIsCommandPaletteOpen((prev) => !prev);
         return;
       }
 
-      // T / t -> Toggle Theme
       if (e.key === 't' || e.key === 'T') {
         e.preventDefault();
         toggleTheme();
         return;
       }
 
-      // N / n -> Toggle Right-Side Modules Rail
       if (e.key === 'n' || e.key === 'N') {
         e.preventDefault();
-        setIsRightRailOpen(prev => !prev);
+        setIsRightRailOpen((prev) => !prev);
         return;
       }
 
-      // Left / Right arrows for step navigation in module view
       if (currentView === 'module') {
         if (e.key === 'ArrowLeft') {
-          const prevStep = getAdjacentVisibleStep(currentStep, -1);
-          if (prevStep !== null) {
+          const prevFeat = getAdjacentVisibleFeature(activeFeature, -1);
+          if (prevFeat) {
             e.preventDefault();
-            handleSelectStep(prevStep);
+            handleSelectFeature(prevFeat);
           }
         } else if (e.key === 'ArrowRight') {
-          const nextStep = getAdjacentVisibleStep(currentStep, 1);
-          if (nextStep !== null) {
+          const nextFeat = getAdjacentVisibleFeature(activeFeature, 1);
+          if (nextFeat) {
             e.preventDefault();
-            handleSelectStep(nextStep);
+            handleSelectFeature(nextFeat);
           }
         }
       }
@@ -314,74 +446,54 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentView, currentStep, handleSelectStep, toggleTheme]);
+  }, [currentView, activeFeature, handleSelectFeature, toggleTheme]);
 
   const renderModuleStepContent = () => {
-    switch (Number(currentStep)) {
-      case 1:
-        return <Step1Grayscale onSelectStep={handleSelectStep} />;
-      case 2:
-        return <Step2CellEditing onSelectStep={handleSelectStep} />;
-      case 3:
-        return <Step3ScalarBrightness onSelectStep={handleSelectStep} />;
-      case 4:
-        return <Step4SingleRGBPixel onSelectStep={handleSelectStep} />;
-      case 5:
-        return <Step5RGBMatrices onSelectStep={handleSelectStep} />;
-      case 6:
-        return <Step6RGBScalarMult onSelectStep={handleSelectStep} />;
-      case 7:
-        return <Step7ImageTransforms onSelectStep={handleSelectStep} />;
-      case 8:
-        return <Step8MatrixAddition onSelectStep={handleSelectStep} />;
-      case 9:
-        return <Step9MatrixSubtraction onSelectStep={handleSelectStep} />;
-      case 10:
-        return <Step10FindWhatChanged onSelectStep={handleSelectStep} />;
-      case 11:
-        return <Step11ImageInversionXRay onSelectStep={handleSelectStep} />;
-      case 12:
-        return <Step12DeterminantVisualizer onSelectStep={handleSelectStep} />;
-      case 13:
-        return <Step13MatrixInverse onSelectStep={handleSelectStep} />;
-      case 14:
-        return <Step14MatrixInverseZoom onSelectStep={handleSelectStep} />;
-      case 15:
-        return <Step15MatrixMultiplicationShadows onSelectStep={handleSelectStep} />;
-      case 16:
-        return <Step16MyImageMyMatrix onSelectStep={handleSelectStep} />;
-      case 17:
-        return <Step17RayOptics onSelectStep={handleSelectStep} />;
-      case 18:
-        return <Step18Eigenvalues onSelectStep={handleSelectStep} />;
-      case 19:
-        return <Step19MatrixRank onSelectStep={handleSelectStep} />;
-      case 20:
-        return <Step20LinearSystems onSelectStep={handleSelectStep} />;
-      case 21:
-        return <Step21VectorNorms onSelectStep={handleSelectStep} />;
-      case 22:
-        return <Step22QRDecomposition onSelectStep={handleSelectStep} />;
-      case 23:
-        return <Step23QRMatrixNorms onSelectStep={handleSelectStep} />;
-      default:
-        return <Step1Grayscale onSelectStep={handleSelectStep} />;
+    if (selection.lens === 'sports') {
+      return (
+        <SportLabView
+          labId={selection.lab || 'rubik'}
+          level={currentLevel}
+          onSelectLab={(labId) => handleSelectLens('sports', labId)}
+        />
+      );
     }
+    if (selection.lens === 'art') {
+      return (
+        <ArtLabView
+          onBackToOverview={() => {
+            setHomeLensFilter('art');
+            handleSelectView('home');
+          }}
+        />
+      );
+    }
+    return <MatrixLabView stepNumber={selection.step} onSelectStep={handleSelectStep} />;
   };
 
   const renderMainContent = () => {
     if (currentView === 'home') {
       return (
         <HeroSection
+          activeLens={homeLensFilter}
+          onChangeLens={setHomeLensFilter}
           onStartExploring={() => handleSelectStep(1)}
           onSelectStep={handleSelectStep}
+          onSelectFeature={handleSelectFeature}
+          onOpenArtLens={() => handleSelectLens('art')}
           onSelectView={handleSelectView}
           onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
         />
       );
     }
     if (currentView === 'learn') {
-      return <CurriculumScreen onSelectStep={handleSelectStep} />;
+      return (
+        <CurriculumScreen
+          onSelectStep={handleSelectStep}
+          onSelectFeature={handleSelectFeature}
+          onOpenArtLens={() => handleSelectLens('art')}
+        />
+      );
     }
     if (currentView === 'about') {
       return <AboutScreen />;
@@ -392,47 +504,41 @@ export default function App() {
     return renderModuleStepContent();
   };
 
-  const activeFeature = getFeatureByStep(currentStep) || FEATURES[0];
+  const resetKey = `${currentView}-${selection.lens}-${selection.step}-${selection.lab || ''}`;
 
   return (
     <div className="app-shell-root">
-      {/* 0. Fast & Simple Optical Loader */}
+      <FetchSimulationLoader isOpen={isLoading} onComplete={() => setIsLoading(false)} />
 
-      <FetchSimulationLoader
-        isOpen={isLoading}
-        onComplete={() => setIsLoading(false)}
-      />
-
-      {/* 1. Global Layered Atmospheric Background */}
       <MathBackground />
 
-      {/* 2. Main Application Body */}
       <div className="app-main-viewport">
         <Navbar
           currentView={currentView}
           onSelectView={handleSelectView}
-          currentStep={currentStep}
+          currentStep={selection.step}
+          activeFeature={activeFeature}
           onSelectStep={handleSelectStep}
+          onSelectFeature={handleSelectFeature}
           currentLevel={currentLevel}
           onSelectLevel={handleSelectLevel}
           onOpenLevelModal={() => setIsLevelModalOpen(true)}
           theme={theme}
           onToggleTheme={toggleTheme}
           onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
-          onToggleRightRail={() => setIsRightRailOpen(prev => !prev)}
+          onToggleRightRail={() => setIsRightRailOpen((prev) => !prev)}
           isRightRailOpen={isRightRailOpen}
         />
 
         <main className="main-content-area" id="main-content">
-          {/* Consistent Back Button across all non-overview pages */}
           {currentView !== 'home' && (
             <BackButton
               onBack={handleBack}
               contextText={
                 currentView === 'module'
-                  ? `Workspace • Module ${activeFeature.code}: ${activeFeature.title}`
+                  ? `${activeFeature.lens === 'sports' ? 'SportLens' : activeFeature.lens === 'art' ? 'ArtLens' : 'MatrixLens'} • ${activeFeature.code}: ${activeFeature.title}`
                   : currentView === 'learn'
-                    ? 'Curriculum & Pathways'
+                    ? 'Curriculum & Lenses'
                     : currentView === 'contact'
                       ? 'Contact Us & Direct Email Dispatch'
                       : 'About Platform Architecture'
@@ -441,63 +547,53 @@ export default function App() {
           )}
 
           <ErrorBoundary
-              key={`${currentView}-${currentStep}`}
-              resetKey={`${currentView}-${currentStep}`}
-              onNavigateHome={() => handleSelectView('home')}
-              onSelectStep={handleSelectStep}
-            >
-              {renderMainContent()}
-            </ErrorBoundary>
+            key={resetKey}
+            resetKey={resetKey}
+            onNavigateHome={() => handleSelectView('home')}
+            onSelectStep={handleSelectStep}
+          >
+            {renderMainContent()}
+          </ErrorBoundary>
         </main>
 
-        <Footer
-          onSelectStep={handleSelectStep}
-          onSelectView={handleSelectView}
-        />
+        <Footer onSelectStep={handleSelectStep} onSelectView={handleSelectView} />
       </div>
 
-      {/* 3. Integrated Right-Side Navigation Rail & Expandable Panel */}
       <RightNavRail
         isOpen={isRightRailOpen}
-        onToggle={() => setIsRightRailOpen(prev => !prev)}
+        onToggle={() => setIsRightRailOpen((prev) => !prev)}
         onClose={() => setIsRightRailOpen(false)}
-        currentStep={currentStep}
+        currentStep={selection.step}
+        activeFeature={activeFeature}
         onSelectStep={handleSelectStep}
+        onSelectFeature={handleSelectFeature}
+        onOpenArtLens={() => handleSelectLens('art')}
         currentView={currentView}
         onSelectView={handleSelectView}
       />
 
-
-
-      {/* 4. Mobile Slide-Up Feature Sheet */}
       <FeatureSheet
         isOpen={isMobileSheetOpen}
         onClose={() => setIsMobileSheetOpen(false)}
-        currentStep={currentStep}
+        currentStep={selection.step}
+        activeFeature={activeFeature}
         onSelectStep={handleSelectStep}
+        onSelectFeature={handleSelectFeature}
         onSelectView={handleSelectView}
       />
 
-      {/* 5. Global ⌘K Command Palette Modal */}
       <CommandPalette
         isOpen={isCommandPaletteOpen}
         onClose={() => setIsCommandPaletteOpen(false)}
-        onSelectFeature={(feat) => handleSelectStep(feat.stepNumber)}
+        onSelectFeature={handleSelectFeature}
       />
 
-      {/* 6. Level Selector Modal (Basic vs Advanced Math) */}
       <LevelSelectorModal
         isOpen={isLevelModalOpen}
         currentLevel={currentLevel}
         onSelectLevel={handleSelectLevel}
         onClose={() => setIsLevelModalOpen(false)}
       />
-
-      {/* <DeveloperCreditsModal
-        isOpen={isCreditsOpen}
-        onClose={() => setIsCreditsOpen(false)}
-      /> */}
-      {/* <Analytics /> */}
     </div>
   );
 }

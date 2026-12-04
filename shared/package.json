@@ -1,0 +1,5 @@
+{
+  "name": "@mathlens/shared",
+  "private": true,
+  "type": "module"
+}

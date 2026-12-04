@@ -9,7 +9,7 @@ import {
   Eye
 } from 'lucide-react';
 import CarromBoard from '../components/CarromBoard';
-import { MathView } from '../../../Mathlens/src/components/math/MathView';
+import { MathView } from '../../../shared/ui/MathView';
 import {
   INITIAL_COIN_POS,
   INITIAL_STRIKER_POS,

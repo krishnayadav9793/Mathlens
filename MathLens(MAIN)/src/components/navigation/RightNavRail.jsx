@@ -21,7 +21,9 @@ export default function RightNavRail({
   onToggle,
   onClose,
   currentStep,
+  activeFeature: activeFeatureProp,
   onSelectStep,
+  onSelectFeature,
   currentView,
   onSelectView
 }) {
@@ -35,7 +37,7 @@ export default function RightNavRail({
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
 
-  const activeFeature = getFeatureByStep(currentStep) || FEATURES[0];
+  const activeFeature = activeFeatureProp || getFeatureByStep(currentStep) || FEATURES[0];
 
   const checkCategoryScroll = useCallback(() => {
     const el = categorySliderRef.current;
@@ -272,7 +274,7 @@ export default function RightNavRail({
                 ) : (
                   filteredFeatures.map((feat) => {
                     const isSelected =
-                      currentView === 'module' && currentStep === feat.stepNumber;
+                      currentView === 'module' && activeFeature?.id === feat.id;
                     const Icon = feat.icon;
 
                     return (
@@ -283,10 +285,14 @@ export default function RightNavRail({
                         role="menuitem"
                         className={`rail-module-item ${isSelected ? 'active' : ''}`}
                         onClick={() => {
-                          onSelectStep(feat.stepNumber);
+                          if (onSelectFeature) {
+                            onSelectFeature(feat);
+                          } else if (onSelectStep && feat.stepNumber) {
+                            onSelectStep(feat.stepNumber);
+                          }
                           onClose();
                         }}
-                        title={`Open Module ${feat.code}: ${feat.title}`}
+                        title={`Open ${feat.code}: ${feat.title}`}
                       >
                         <div className="rail-item-code-col">
                           <span className="rail-item-code">{feat.code}</span>

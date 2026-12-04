@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Grid, RotateCcw, Crosshair, Info, Compass } from 'lucide-react';
 import CarromBoard from '../components/CarromBoard';
-import { MathView } from '../../../Mathlens/src/components/math/MathView';
+import { MathView } from '../../../shared/ui/MathView';
 import {
   CARROM_POCKETS,
   INITIAL_COIN_POS,

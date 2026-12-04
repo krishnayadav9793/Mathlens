@@ -1,12 +1,12 @@
 /**
  * CarromLens Core Mathematical Engine
  * Pure vector operations for the 10x10 Cartesian Carrom Board.
- * Reuses existing vector arithmetic from Mathlens/src/core/math/qrDecomposition.js
- * and L2 norm from Mathlens/src/core/math/vectorNorms.js.
+ * Reuses existing vector arithmetic from shared/core/math/qrDecomposition.js
+ * and L2 norm from shared/core/math/vectorNorms.js.
  */
 
-import { add, subtract, scale, normalize } from '../../../Mathlens/src/core/math/qrDecomposition.js';
-import { l2Norm } from '../../../Mathlens/src/core/math/vectorNorms.js';
+import { add, subtract, scale, normalize } from '../../../shared/core/math/qrDecomposition.js';
+import { l2Norm } from '../../../shared/core/math/vectorNorms.js';
 
 export const BOARD_MIN = 0;
 export const BOARD_MAX = 10;

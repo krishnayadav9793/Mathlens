@@ -15,8 +15,10 @@ import {
   reconstructFaceFromCoords,
   applyCyclicQuarterTurn,
   getFaceGridAfterTurns
-} from '../src/games/rubrics/utils/rubikCube.js';
-import { RUBRICS_DOCUMENTATION } from '../src/games/rubrics/constants/documentation.js';
+} from '../RubikLens/utils/rubikCube.js';
+import { RUBRICS_DOCUMENTATION } from '../RubikLens/constants/documentation.js';
+import { SPORT_FEATURES, SPORT_VISIBLE_FEATURES } from '../registry.js';
+import { SPORT_DOCUMENTATION } from '../documentation.js';
 
 let totalTests = 0;
 let passedTests = 0;
@@ -26,15 +28,15 @@ function assert(condition, description) {
   totalTests++;
   if (condition) {
     passedTests++;
-    console.log(`  \u2713 ${description}`);
+    console.log(`  ✓ ${description}`);
   } else {
     failedTests++;
-    console.error(`  \u2717 FAIL: ${description}`);
+    console.error(`  ✗ FAIL: ${description}`);
   }
 }
 
 console.log('====================================================');
-console.log('     SportLens Rubrics Verification Suite           ');
+console.log('     SportLens Verification Suite                   ');
 console.log('====================================================\n');
 
 console.log('Test Group 1: RubikLens Cube & Rotation Matrix Engine');
@@ -96,31 +98,34 @@ console.log('Test Group 1: RubikLens Cube & Rotation Matrix Engine');
   assert(JSON.stringify(getFaceGridAfterTurns(3)) === JSON.stringify(getFaceGridAfterTurns(-1)), 'Face grid after 3 CW turns === 1 CCW turn');
 }
 
-console.log('\nTest Group 2: SportLens Rubrics File Structure');
+console.log('\nTest Group 2: SportLens Registry, Docs & Structure');
 {
+  assert(SPORT_FEATURES.length === 2, `2 SportLens games registered (got ${SPORT_FEATURES.length})`);
+  assert(SPORT_VISIBLE_FEATURES.length === 2, 'Both RubikLens and CarromLens are visible');
   assert(RUBRICS_DOCUMENTATION && typeof RUBRICS_DOCUMENTATION.title === 'string', 'RUBRICS_DOCUMENTATION is defined');
+  assert(SPORT_DOCUMENTATION.rubik && SPORT_DOCUMENTATION.carrom, 'SPORT_DOCUMENTATION includes rubik and carrom');
 
   const requiredFiles = [
-    'src/games/rubrics/index.js',
-    'src/games/rubrics/components/RubricsLab.jsx',
-    'src/games/rubrics/components/RubikStep1CubeMatrices.jsx',
-    'src/games/rubrics/components/RubikStep2CoordinateRotation.jsx',
-    'src/games/rubrics/components/RubikStep3CyclicMovement.jsx',
-    'src/games/rubrics/components/RubikStep4Periodicity.jsx',
-    'src/games/rubrics/constants/lessonSteps.js',
-    'src/games/rubrics/constants/documentation.js',
-    'src/games/rubrics/styles/rubrics.css',
-    'src/games/rubrics/utils/rubikCube.js',
-    'src/components/common/MathView.jsx',
-    'src/components/common/ModuleDocumentation.jsx',
-    'src/components/layout/TopNavbar.jsx',
-    'src/components/navigation/GamesHub.jsx',
-    'src/constants/gamesRegistry.js',
-    'src/hooks/useTheme.js',
-    'src/hooks/useLearnerLevel.js',
-    'src/routes/index.jsx',
-    'src/styles/theme.css',
-    'src/styles/shared.css'
+    'registry.js',
+    'documentation.js',
+    'SportLabView.jsx',
+    'index.js',
+    'RubikLens/index.js',
+    'RubikLens/components/RubricsLab.jsx',
+    'RubikLens/components/RubikStep1CubeMatrices.jsx',
+    'RubikLens/components/RubikStep2CoordinateRotation.jsx',
+    'RubikLens/components/RubikStep3CyclicMovement.jsx',
+    'RubikLens/components/RubikStep4Periodicity.jsx',
+    'RubikLens/constants/lessonSteps.js',
+    'RubikLens/constants/documentation.js',
+    'RubikLens/styles/rubrics.css',
+    'RubikLens/utils/rubikCube.js',
+    'CarromLens/CarromLensModule.jsx',
+    'CarromLens/components/CarromBoard.jsx',
+    'CarromLens/math/carrom.js',
+    'CarromLens/steps/Step1CoordinateBoard.jsx',
+    'CarromLens/steps/Step2DirectionVector.jsx',
+    'CarromLens/steps/Step3VectorMovement.jsx'
   ];
 
   for (const relPath of requiredFiles) {
