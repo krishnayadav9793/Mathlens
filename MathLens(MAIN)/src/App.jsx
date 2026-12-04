@@ -149,7 +149,7 @@ function parseInitialSelection() {
     return {
       lens: 'art',
       step: 1,
-      lab: labParam || 'art-hub'
+      lab: labParam || 'basic-shapes'
     };
   }
 
@@ -309,7 +309,7 @@ export default function App() {
       if (lensId === 'sports') {
         openSelection({ lens: 'sports', step: 1, lab: labId || 'rubik' });
       } else if (lensId === 'art') {
-        openSelection({ lens: 'art', step: 1, lab: labId || 'art-hub' });
+        openSelection({ lens: 'art', step: 1, lab: labId || 'basic-shapes' });
       } else {
         openSelection({ lens: 'matrix', step: selection.step || 1, lab: null });
       }
@@ -461,6 +461,9 @@ export default function App() {
     if (selection.lens === 'art') {
       return (
         <ArtLabView
+          labId={selection.lab || 'basic-shapes'}
+          level={currentLevel}
+          onSelectLab={(labId) => handleSelectLens('art', labId)}
           onBackToOverview={() => {
             setHomeLensFilter('art');
             handleSelectView('home');

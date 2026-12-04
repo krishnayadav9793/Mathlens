@@ -1,25 +1,39 @@
 import React from 'react';
-import { Palette, Sparkles, ArrowLeft } from 'lucide-react';
-import { ART_COMING_SOON } from './registry.js';
+import { Palette, ArrowLeft } from 'lucide-react';
+import Module1BasicShapes from './labs/Module1BasicShapes.jsx';
+import ModuleDocumentation from '../shared/ui/ModuleDocumentation.jsx';
+import StepFooter from '../shared/ui/StepFooter.jsx';
+import { ART_VISIBLE_FEATURES, ART_COMING_SOON } from './registry.js';
+import { BASIC_SHAPES_DOCUMENTATION } from './documentation.js';
 import { MathView } from '../shared/ui/MathView.jsx';
 import { resolveIcon } from '../shared/ui/iconMap.js';
 
-export function ArtLabView({ onBackToOverview }) {
+export function ArtLabView({ labId = 'basic-shapes', level, onSelectLab, onBackToOverview }) {
+  const normalizedId = labId && labId !== 'art-hub' ? labId : 'basic-shapes';
+
+  if (normalizedId === 'basic-shapes') {
+    return (
+      <>
+        <Module1BasicShapes level={level} />
+        <div style={{ marginTop: '1.25rem' }}>
+          <ModuleDocumentation documentation={BASIC_SHAPES_DOCUMENTATION} defaultOpen={false} />
+        </div>
+        <StepFooter
+          features={ART_VISIBLE_FEATURES}
+          currentId="basic-shapes"
+          onSelectFeature={(feat) => onSelectLab && onSelectLab(feat.id)}
+        />
+      </>
+    );
+  }
+
   return (
     <div className="math-step-view" style={{ maxWidth: '1120px', margin: '0 auto', padding: '1.25rem 1rem' }}>
       <div className="step-header-box" style={{ marginBottom: '1.5rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
-          <span className="badge-tag-mini">ArtLens • Visual Art &amp; Geometry</span>
-          <span className="badge-tag-mini">Upcoming Modules (Art 01+)</span>
-        </div>
+        <span className="badge-tag-mini">ArtLens • Upcoming Modules</span>
         <h1 className="step-heading" style={{ marginTop: '0.35rem' }}>
           ArtLens — Mathematics of Pattern, Color &amp; Symmetry
         </h1>
-        <p className="step-description">
-          ArtLens is ready for your upcoming creative linear algebra laboratories (<code>Art 01</code>,{' '}
-          <code>Art 02</code>, ...). Add modules under <code>ArtLens/labs/</code> and register them in{' '}
-          <code>ArtLens/registry.js</code>.
-        </p>
       </div>
 
       <div

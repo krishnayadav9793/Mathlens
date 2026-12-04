@@ -1,0 +1,381 @@
+/* =========================================================
+   ARTLENS — MODULE 1: COORDINATE POINTS TO GEOMETRIC SHAPES
+   Uses MathLens theme variables for light & dark compatibility.
+   ========================================================= */
+
+.art-lab-root {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 1.25rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.art-header-box {
+  padding: 1.05rem 1.25rem;
+  margin-bottom: 0;
+}
+
+.art-header-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.art-eyebrow-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.35rem;
+}
+
+.art-level-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.16rem 0.55rem;
+  border-radius: 9999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.art-level-badge.advanced {
+  border-color: rgba(139, 92, 246, 0.35);
+  background: rgba(139, 92, 246, 0.12);
+}
+
+.art-level-badge.basic {
+  border-color: rgba(105, 121, 81, 0.35);
+  background: rgba(105, 121, 81, 0.12);
+}
+
+.art-main-title {
+  margin: 0;
+  font-size: 1.38rem;
+  line-height: 1.25;
+}
+
+.art-header-desc {
+  margin: 0.45rem 0 0 0;
+  font-size: 0.84rem;
+}
+
+.art-shape-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.85rem;
+}
+
+.art-shape-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.38rem 0.85rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.art-shape-pill:hover {
+  color: var(--text-primary);
+  border-color: var(--accent-primary, #C59B67);
+}
+
+.art-shape-pill.active {
+  background: var(--accent-primary, #C59B67);
+  color: #ffffff;
+  border-color: var(--accent-primary, #C59B67);
+}
+
+.art-workbench-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.95fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 940px) {
+  .art-workbench-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.art-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  padding: 1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  backdrop-filter: blur(14px);
+}
+
+.art-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.art-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.art-toggle-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.art-mini-toggle {
+  padding: 0.25rem 0.6rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.art-mini-toggle.active {
+  border-color: var(--accent-primary, #C59B67);
+  color: var(--accent-primary, #C59B67);
+  background: rgba(197, 155, 103, 0.12);
+}
+
+.art-board-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.art-board-svg {
+  width: 100%;
+  max-width: 500px;
+  margin: 0 auto;
+  display: block;
+  user-select: none;
+  touch-action: none;
+}
+
+.art-plot-bg {
+  fill: var(--bg-secondary);
+  stroke: var(--border-color);
+  stroke-width: 1.25;
+}
+
+.art-grid-line {
+  stroke: var(--border-color);
+  stroke-opacity: 0.45;
+  stroke-width: 0.8;
+}
+
+.art-axis-line {
+  stroke: var(--text-muted);
+  stroke-opacity: 0.65;
+  stroke-width: 1.4;
+}
+
+.art-tick-label {
+  font-size: 10px;
+  fill: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.art-axis-title {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--text-secondary);
+  font-family: var(--font-mono);
+}
+
+.art-origin-dot {
+  fill: var(--text-primary);
+  opacity: 0.7;
+}
+
+.art-point-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  fill: var(--text-primary);
+  font-family: var(--font-mono);
+  paint-order: stroke;
+  stroke: var(--bg-card);
+  stroke-width: 3px;
+}
+
+.art-board-status-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.art-hover-coords {
+  font-family: var(--font-mono);
+  color: var(--text-secondary);
+}
+
+.art-right-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.art-slider-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.art-slider-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.art-slider-val {
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.art-slider {
+  width: 100%;
+  accent-color: var(--accent-primary, #C59B67);
+}
+
+.art-point-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.art-point-chip {
+  padding: 0.22rem 0.55rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.art-point-chip.active {
+  border-color: var(--accent-primary, #C59B67);
+  background: rgba(197, 155, 103, 0.16);
+  color: var(--text-primary);
+}
+
+.art-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.art-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.38rem 0.75rem;
+  border-radius: 9px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.art-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.art-btn.primary {
+  background: var(--accent-primary, #C59B67);
+  border-color: var(--accent-primary, #C59B67);
+  color: #ffffff;
+}
+
+.art-matrix-formula-box {
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  overflow-x: auto;
+}
+
+.art-matrix-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+}
+
+.art-matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.art-matrix-table th,
+.art-matrix-table td {
+  padding: 0.35rem 0.55rem;
+  text-align: center;
+  border-bottom: 1px solid var(--border-color);
+  border-right: 1px solid var(--border-color);
+  white-space: nowrap;
+}
+
+.art-matrix-table th {
+  background: var(--bg-secondary);
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.art-matrix-table td.selected-col,
+.art-matrix-table th.selected-col {
+  background: rgba(197, 155, 103, 0.16);
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.art-insight-box {
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid rgba(105, 121, 81, 0.35);
+  background: rgba(105, 121, 81, 0.08);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}

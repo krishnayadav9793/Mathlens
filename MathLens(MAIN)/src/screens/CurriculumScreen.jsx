@@ -162,11 +162,11 @@ export default function CurriculumScreen({ onSelectStep, onSelectFeature, onOpen
                 <span className="chapter-index-pill">Art</span>
                 <div className="chapter-header-info">
                   <div className="chapter-title-group">
-                    <h2 className="chapter-headline">ArtLens — Creative Geometry &amp; Color</h2>
-                    <span className="chapter-count-pill">Coming Soon</span>
+                    <h2 className="chapter-headline">ArtLens Roadmap (Art 02+)</h2>
+                    <span className="chapter-count-pill">Upcoming</span>
                   </div>
                   <p className="chapter-desc">
-                    Upcoming ArtLens modules (Art 01, Art 02, ...) exploring tessellations, color mixing spaces, and Fourier line art.
+                    Upcoming ArtLens modules (Art 02, Art 03, ...) exploring symmetry tessellations, color mixing spaces, and Fourier line art.
                   </p>
                 </div>
               </div>
@@ -176,7 +176,7 @@ export default function CurriculumScreen({ onSelectStep, onSelectFeature, onOpen
                   className="hero-tag-pill active"
                   onClick={onOpenArtLens}
                 >
-                  <span>Preview ArtLens</span>
+                  <span>Open Art 01</span>
                   <ArrowUpRight size={14} />
                 </button>
               )}

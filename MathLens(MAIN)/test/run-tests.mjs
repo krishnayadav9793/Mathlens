@@ -34,7 +34,8 @@ import {
 import { MODULE_DOCUMENTATION as MATRIX_DOCUMENTATION } from '../../MatrixLens/documentation.js';
 import { SPORT_FEATURES, SPORT_VISIBLE_FEATURES } from '../../SportLens/registry.js';
 import { SPORT_DOCUMENTATION } from '../../SportLens/documentation.js';
-import { ART_FEATURES, ART_COMING_SOON } from '../../ArtLens/registry.js';
+import { ART_FEATURES, ART_VISIBLE_FEATURES, ART_COMING_SOON } from '../../ArtLens/registry.js';
+import { ART_DOCUMENTATION } from '../../ArtLens/documentation.js';
 import fs from 'fs';
 
 let katex = null;
@@ -163,7 +164,7 @@ console.log('\nTest Group 4: Segregated Lenses Registry & Documentation Complete
   assert(MATRIX_VISIBLE_FEATURES.length === 17, `17 visible MatrixLens laboratories active (got ${MATRIX_VISIBLE_FEATURES.length})`);
   assert(MATRIX_CATEGORIES.length >= 4, `MatrixLens chapters defined (got ${MATRIX_CATEGORIES.length})`);
   assert(SPORT_FEATURES.length === 2 && SPORT_VISIBLE_FEATURES.length === 2, 'SportLens registers RubikLens & CarromLens');
-  assert(Array.isArray(ART_FEATURES) && ART_COMING_SOON.length >= 3, 'ArtLens scaffold & roadmap registered');
+  assert(ART_FEATURES.length === 1 && ART_VISIBLE_FEATURES.length === 1 && ART_COMING_SOON.length >= 3, 'ArtLens Module 1 (Art 01) & roadmap registered');
 
   for (const feat of MATRIX_FEATURES) {
     const i = feat.stepNumber;
@@ -205,6 +206,21 @@ console.log('\nTest Group 4: Segregated Lenses Registry & Documentation Complete
         katexOk = false;
       }
       assert(katexOk, `SportLens "${sportFeat.id}" LaTeX formula compiles cleanly in KaTeX`);
+    }
+  }
+
+  for (const artFeat of ART_FEATURES) {
+    const doc = ART_DOCUMENTATION[artFeat.id];
+    assert(doc !== undefined, `ArtLens Documentation "${artFeat.id}" exists`);
+    assert(typeof doc.title === 'string' && doc.title.length > 0, `ArtLens "${artFeat.id}" has valid title`);
+    if (katex && doc.formula) {
+      let katexOk = true;
+      try {
+        katex.renderToString(doc.formula, { throwOnError: true, displayMode: true });
+      } catch {
+        katexOk = false;
+      }
+      assert(katexOk, `ArtLens "${artFeat.id}" LaTeX formula compiles cleanly in KaTeX`);
     }
   }
 }
