@@ -61,16 +61,17 @@ export const SPORT_FEATURES = [
     category: 'sport-games',
     categoryLabel: 'SportLens • Vector Geometry',
     iconName: 'Target',
-    formula: 'd = C - S,  d̂ = d / ‖d‖₂,  Cₙ = C₀ + nΔr',
-    rawFormula: '\\mathbf{d} = C - S, \\quad \\hat{\\mathbf{d}} = \\frac{\\mathbf{d}}{\\|\\mathbf{d}\\|_2}, \\quad C_n = C_0 + n\\Delta r',
+    formula: 'd = C - S,  d̂ = d / ‖d‖₂,  dθ = R(θ)d₀,  Cₙ = C₀ + n dθ',
+    rawFormula: '\\mathbf{d} = C - S, \\quad \\hat{\\mathbf{d}} = \\frac{\\mathbf{d}}{\\|\\mathbf{d}\\|_2}, \\quad d_\\theta = R(\\theta)d_0, \\quad C_n = C_0 + n d_\\theta',
     summary:
-      'Explore how coordinate vectors, vector subtraction, Euclidean distance, unit direction vectors, and vector addition describe striker and coin movement on a carrom board.',
+      'Explore coordinate vectors, vector subtraction, Euclidean distance, vector addition, and rotation matrices to describe striker and coin movement on a carrom board.',
     concepts: [
       'Carrom Board as a 10×10 Coordinate Plane',
       'Coin and Striker Position Vectors',
       'Relative Displacement d = C − S',
       'Euclidean Distance and Unit Direction Vectors',
-      'Vector Addition for Coin Movement'
+      'Vector Addition for Coin Movement',
+      'Rotation Matrices for Direction of Motion'
     ],
     keywords: [
       'carrom',
@@ -82,6 +83,8 @@ export const SPORT_FEATURES = [
       'euclidean distance',
       'unit vector',
       'vector addition',
+      'rotation matrix',
+      'direction of motion',
       'striker',
       'coin movement',
       'sports'

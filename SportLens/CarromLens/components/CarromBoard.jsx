@@ -51,7 +51,12 @@ export default function CarromBoard({
   trajectory = null,
   previewDelta = null,
   coinLabelPrefix = 'C',
-  snapDecimals = 1
+  snapDecimals = 1,
+  referenceOrigin = null,
+  referenceVector = null,
+  rotatedDirectionVector = null,
+  rotationAngleDeg = 0,
+  boundaryStopPoint = null
 }) {
   const svgRef = useRef(null);
   const [draggingTarget, setDraggingTarget] = useState(null); // 'coin' | 'striker' | null
@@ -164,7 +169,7 @@ export default function CarromBoard({
   const unitTipY =
     unitVector && !isZeroDistance ? toSvgY(strikerPos[1] + unitVector[1]) : strikerSvgY;
 
-  // Step 3 preview next displacement from current coin
+  // Step 3/4 preview next displacement from current coin
   const hasPreview =
     previewDelta && (Math.abs(previewDelta[0]) > 1e-6 || Math.abs(previewDelta[1]) > 1e-6);
   const previewTarget = hasPreview
@@ -173,6 +178,47 @@ export default function CarromBoard({
         clampBoardCoord(coinPos[1] + previewDelta[1])
       ]
     : null;
+
+  // Step 4: Optional initial direction reference & angle arc around referenceOrigin (C0)
+  const hasRefVector =
+    referenceOrigin &&
+    referenceVector &&
+    (Math.abs(referenceVector[0]) > 1e-6 || Math.abs(referenceVector[1]) > 1e-6);
+  const refOriginSvgX = hasRefVector ? toSvgX(referenceOrigin[0]) : 0;
+  const refOriginSvgY = hasRefVector ? toSvgY(referenceOrigin[1]) : 0;
+  const refTipX = hasRefVector
+    ? toSvgX(clampBoardCoord(referenceOrigin[0] + referenceVector[0]))
+    : 0;
+  const refTipY = hasRefVector
+    ? toSvgY(clampBoardCoord(referenceOrigin[1] + referenceVector[1]))
+    : 0;
+
+  const hasRotDir =
+    referenceOrigin &&
+    rotatedDirectionVector &&
+    (Math.abs(rotatedDirectionVector[0]) > 1e-6 || Math.abs(rotatedDirectionVector[1]) > 1e-6);
+  const rotTipX = hasRotDir
+    ? toSvgX(clampBoardCoord(referenceOrigin[0] + rotatedDirectionVector[0]))
+    : 0;
+  const rotTipY = hasRotDir
+    ? toSvgY(clampBoardCoord(referenceOrigin[1] + rotatedDirectionVector[1]))
+    : 0;
+
+  // Compute SVG arc path for counterclockwise rotation angle theta from d0 to d_theta
+  let angleArcPath = null;
+  if (hasRefVector && hasRotDir && rotationAngleDeg > 0 && rotationAngleDeg < 360) {
+    const startRad = Math.atan2(referenceVector[1], referenceVector[0]);
+    const sweepRad = (rotationAngleDeg * Math.PI) / 180;
+    const arcR = 26;
+    const x1 = refOriginSvgX + arcR * Math.cos(startRad);
+    const y1 = refOriginSvgY - arcR * Math.sin(startRad);
+    const endRad = startRad + sweepRad;
+    const x2 = refOriginSvgX + arcR * Math.cos(endRad);
+    const y2 = refOriginSvgY - arcR * Math.sin(endRad);
+    const largeArcFlag = rotationAngleDeg > 180 ? 1 : 0;
+    // SVG y is flipped so CCW math angle corresponds to sweep-flag = 0
+    angleArcPath = `M ${x1} ${y1} A ${arcR} ${arcR} 0 ${largeArcFlag} 0 ${x2} ${y2}`;
+  }
 
   return (
     <div className="carrom-board-frame">
@@ -468,11 +514,14 @@ export default function CarromBoard({
             {trajectory.slice(0, -1).map((pt, idx) => {
               const gx = toSvgX(pt[0]);
               const gy = toSvgY(pt[1]);
-              const lblY = pt[1] < 1.2 ? gy - 16 : gy + 21;
+              const preferAbove = idx % 2 === 1;
+              const lblY =
+                pt[1] < 1.2 ? gy - 16 : pt[1] > 8.8 ? gy + 21 : preferAbove ? gy - 16 : gy + 21;
+              const anchor = pt[0] > 8.2 ? 'end' : pt[0] < 1.8 ? 'start' : 'middle';
               return (
                 <g key={`hist-${idx}`}>
                   <circle cx={gx} cy={gy} r={9.5} className="carrom-coin-ghost" />
-                  <text x={gx} y={lblY} textAnchor="middle" className="carrom-piece-label">
+                  <text x={gx} y={lblY} textAnchor={anchor} className="carrom-piece-label">
                     C{idx} ({formatBoardNumber(pt[0])},{formatBoardNumber(pt[1])})
                   </text>
                 </g>
@@ -481,8 +530,8 @@ export default function CarromBoard({
           </g>
         )}
 
-        {/* Step 3: Dashed preview arrow for next Δr */}
-        {hasPreview && previewTarget && (
+        {/* Step 3/4: Dashed preview arrow for next displacement */}
+        {hasPreview && previewTarget && !boundaryStopPoint && (
           <g>
             <line
               x1={coinSvgX}
@@ -491,6 +540,50 @@ export default function CarromBoard({
               y2={toSvgY(previewTarget[1])}
               className="carrom-preview-arrow"
               markerEnd={`url(#arrow-preview-${uid})`}
+            />
+          </g>
+        )}
+
+        {/* Step 4: Initial direction reference d0, rotated vector d_theta, & angle arc */}
+        {hasRefVector && (
+          <g clipPath={`url(#board-clip-${uid})`}>
+            <line
+              x1={refOriginSvgX}
+              y1={refOriginSvgY}
+              x2={refTipX}
+              y2={refTipY}
+              className="carrom-ref-direction"
+              markerEnd={`url(#arrow-preview-${uid})`}
+            />
+            {angleArcPath && <path d={angleArcPath} className="carrom-angle-arc" />}
+            {hasRotDir && (!Array.isArray(trajectory) || trajectory.length <= 1) && (
+              <line
+                x1={refOriginSvgX}
+                y1={refOriginSvgY}
+                x2={rotTipX}
+                y2={rotTipY}
+                className="carrom-direction-arrow"
+                markerEnd={`url(#arrow-dir-${uid})`}
+              />
+            )}
+          </g>
+        )}
+
+        {/* Step 4: Boundary stop marker when next step would leave [0, 10] */}
+        {boundaryStopPoint && (
+          <g>
+            <line
+              x1={coinSvgX}
+              y1={coinSvgY}
+              x2={toSvgX(boundaryStopPoint[0])}
+              y2={toSvgY(boundaryStopPoint[1])}
+              className="carrom-boundary-ray"
+            />
+            <circle
+              cx={toSvgX(boundaryStopPoint[0])}
+              cy={toSvgY(boundaryStopPoint[1])}
+              r={5.5}
+              className="carrom-boundary-stop-dot"
             />
           </g>
         )}
