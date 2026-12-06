@@ -448,3 +448,272 @@ export function getFaceGridAfterTurns(turns) {
   const transformed = multiply2x2By2xN(mat, COORDINATE_MATRIX_C);
   return reconstructFaceFromCoords(transformed);
 }
+
+// =========================================================================
+// STEP 5, 6, 7, 8: INTERCONNECTED TURNS, 3D CUBIE VECTORS, COMMUTATIVITY & INVERSES
+// =========================================================================
+
+export const OPPOSITE_FACE = {
+  U: 'D',
+  D: 'U',
+  F: 'B',
+  B: 'F',
+  R: 'L',
+  L: 'R'
+};
+
+export const ADJACENT_FACES = {
+  F: ['U', 'R', 'D', 'L'],
+  B: ['U', 'L', 'D', 'R'],
+  U: ['F', 'L', 'B', 'R'],
+  D: ['F', 'R', 'B', 'L'],
+  R: ['F', 'U', 'B', 'D'],
+  L: ['U', 'F', 'D', 'B']
+};
+
+/**
+ * Inverts a single move notation ('F' <-> "F'").
+ */
+export function invertMoveNotation(move) {
+  return move.endsWith("'") ? move[0] : `${move[0]}'`;
+}
+
+/**
+ * Returns the mathematically valid inverse sequence: (ABC)^-1 = C^-1 B^-1 A^-1.
+ */
+export function invertMoveSequence(moves) {
+  return [...moves].reverse().map(invertMoveNotation);
+}
+
+/**
+ * Reverses only each move's direction while keeping the original order: A^-1 B^-1 C^-1.
+ */
+export function reverseDirectionOnlySequence(moves) {
+  return moves.map(invertMoveNotation);
+}
+
+/**
+ * Applies `quarterTurns` (1, 2, 3, or 4) of a face turn in `direction` ('cw' | 'ccw').
+ */
+export function applyTurnByQuarterCount(cube, face, quarterTurns = 1, direction = 'cw') {
+  const notation = direction === 'ccw' ? `${face}'` : face;
+  let next = cloneCube(cube);
+  for (let i = 0; i < quarterTurns; i++) {
+    next = applyCubeMove(next, notation);
+  }
+  return next;
+}
+
+/**
+ * Returns which faces changed between `before` and `after` and confirms opposite face status.
+ */
+export function analyzeTurnFaceImpact(before, after, turnedFace) {
+  const cubeChanged = !areCubesEqual(before, after);
+  const changedFaces = FACE_KEYS.filter(
+    (key) =>
+      (cubeChanged && key === turnedFace) ||
+      before[key].some((row, r) => row.some((val, c) => val !== after[key][r][c]))
+  );
+  const unchangedFaces = FACE_KEYS.filter((key) => !changedFaces.includes(key));
+  return {
+    turnedFace,
+    oppositeFace: OPPOSITE_FACE[turnedFace],
+    adjacentFaces: ADJACENT_FACES[turnedFace],
+    changedFaces,
+    unchangedFaces
+  };
+}
+
+/**
+ * 3D Right-handed rotation matrices R_x(θ), R_y(θ), R_z(θ) for integer multiples of 90°.
+ * Coordinate convention:
+ *   +x = Right (R at x=+1, L at x=-1)
+ *   +y = Up    (U at y=+1, D at y=-1)
+ *   +z = Front (F at z=+1, B at z=-1)
+ */
+export function get3DRotationMatrix(axis, thetaDeg) {
+  const rad = (thetaDeg * Math.PI) / 180;
+  const clean = (v) => {
+    const r = Math.round(v * 1000) / 1000;
+    return Object.is(r, -0) ? 0 : r;
+  };
+  const c = clean(Math.cos(rad));
+  const s = clean(Math.sin(rad));
+  const ns = clean(-s);
+
+  if (axis === 'x') {
+    return [
+      [1, 0, 0],
+      [0, c, ns],
+      [0, s, c]
+    ];
+  }
+  if (axis === 'y') {
+    return [
+      [c, 0, s],
+      [0, 1, 0],
+      [ns, 0, c]
+    ];
+  }
+  return [
+    [c, ns, 0],
+    [s, c, 0],
+    [0, 0, 1]
+  ];
+}
+
+export function multiply3x3ByVec3(mat, vec) {
+  return [
+    mat[0][0] * vec[0] + mat[0][1] * vec[1] + mat[0][2] * vec[2],
+    mat[1][0] * vec[0] + mat[1][1] * vec[1] + mat[1][2] * vec[2],
+    mat[2][0] * vec[0] + mat[2][1] * vec[1] + mat[2][2] * vec[2]
+  ];
+}
+
+/**
+ * Maps each Rubik face turn ('F', "F'", etc.) to its 3D layer filter and right-handed
+ * axis + signed angle (in degrees) when viewed from outside that face.
+ */
+export const FACE_3D_AXIS_MAP = {
+  F: { axis: 'z', layerCoord: 1, cwDeg: -90, label: 'Front (z = +1)' },
+  B: { axis: 'z', layerCoord: -1, cwDeg: 90, label: 'Back (z = −1)' },
+  R: { axis: 'x', layerCoord: 1, cwDeg: -90, label: 'Right (x = +1)' },
+  L: { axis: 'x', layerCoord: -1, cwDeg: 90, label: 'Left (x = −1)' },
+  U: { axis: 'y', layerCoord: 1, cwDeg: -90, label: 'Upper (y = +1)' },
+  D: { axis: 'y', layerCoord: -1, cwDeg: 90, label: 'Down (y = −1)' }
+};
+
+function normalVecToFaceKey(vec) {
+  const [x, y, z] = vec;
+  if (y === 1) return 'U';
+  if (y === -1) return 'D';
+  if (x === 1) return 'R';
+  if (x === -1) return 'L';
+  if (z === 1) return 'F';
+  if (z === -1) return 'B';
+  return null;
+}
+
+/**
+ * Creates all 27 cubies with 3D positions (x, y, z) ∈ {-1, 0, 1}^3
+ * and oriented facelet stickers matching createSolvedCube().
+ */
+export function createInitialCubies() {
+  const cubies = [];
+  for (let x = -1; x <= 1; x++) {
+    for (let y = -1; y <= 1; y++) {
+      for (let z = -1; z <= 1; z++) {
+        const stickers = [];
+        if (y === 1) stickers.push({ normal: [0, 1, 0], colorId: 1 });
+        if (y === -1) stickers.push({ normal: [0, -1, 0], colorId: 2 });
+        if (x === 1) stickers.push({ normal: [1, 0, 0], colorId: 3 });
+        if (x === -1) stickers.push({ normal: [-1, 0, 0], colorId: 4 });
+        if (z === 1) stickers.push({ normal: [0, 0, 1], colorId: 5 });
+        if (z === -1) stickers.push({ normal: [0, 0, -1], colorId: 6 });
+
+        cubies.push({
+          id: `${x},${y},${z}`,
+          home: [x, y, z],
+          pos: [x, y, z],
+          stickers
+        });
+      }
+    }
+  }
+  return cubies;
+}
+
+/**
+ * Applies a face move ('F', "F'", etc.) to the 3D cubie model by rotating
+ * both cubie position vectors and sticker normals in that layer.
+ */
+export function applyCubieMove(cubies, moveNotation) {
+  const face = moveNotation[0];
+  const isCCW = moveNotation.endsWith("'");
+  const spec = FACE_3D_AXIS_MAP[face];
+  if (!spec) {
+    throw new Error(`Invalid Rubik move notation: ${moveNotation}`);
+  }
+  const axisIdx = spec.axis === 'x' ? 0 : spec.axis === 'y' ? 1 : 2;
+  const angleDeg = isCCW ? -spec.cwDeg : spec.cwDeg;
+  const rotMat = get3DRotationMatrix(spec.axis, angleDeg);
+
+  return cubies.map((cubie) => {
+    if (cubie.pos[axisIdx] !== spec.layerCoord) {
+      return {
+        ...cubie,
+        pos: [...cubie.pos],
+        stickers: cubie.stickers.map((s) => ({ normal: [...s.normal], colorId: s.colorId }))
+      };
+    }
+    return {
+      ...cubie,
+      pos: multiply3x3ByVec3(rotMat, cubie.pos).map((v) => Math.round(v)),
+      stickers: cubie.stickers.map((s) => ({
+        normal: multiply3x3ByVec3(rotMat, s.normal).map((v) => Math.round(v)),
+        colorId: s.colorId
+      }))
+    };
+  });
+}
+
+export function applyCubieMoves(cubies, moves) {
+  return moves.reduce((acc, m) => applyCubieMove(acc, m), cubies);
+}
+
+/**
+ * Projects the 3D cubie model back onto the 6 3x3 face matrices (U, D, L, R, F, B),
+ * matching the exact unfolded net & matrix orientation of `createSolvedCube()`.
+ */
+export function cubiesToCubeFaces(cubies) {
+  const cube = createSolvedCube();
+  for (const cubie of cubies) {
+    const [x, y, z] = cubie.pos;
+    for (const st of cubie.stickers) {
+      const faceKey = normalVecToFaceKey(st.normal);
+      if (!faceKey) continue;
+      let row = 0;
+      let col = 0;
+      if (faceKey === 'F') {
+        row = 1 - y;
+        col = x + 1;
+      } else if (faceKey === 'B') {
+        row = 1 - y;
+        col = 1 - x;
+      } else if (faceKey === 'R') {
+        row = 1 - y;
+        col = 1 - z;
+      } else if (faceKey === 'L') {
+        row = 1 - y;
+        col = z + 1;
+      } else if (faceKey === 'U') {
+        row = z + 1;
+        col = x + 1;
+      } else if (faceKey === 'D') {
+        row = 1 - z;
+        col = x + 1;
+      }
+      cube[faceKey][row][col] = st.colorId;
+    }
+  }
+  return cube;
+}
+
+/**
+ * Counts how many stickers differ across all 6 faces between two cube states.
+ */
+export function countDifferingStickers(cubeA, cubeB) {
+  let diffCount = 0;
+  const diffKeys = new Set();
+  for (const faceKey of FACE_KEYS) {
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        if (cubeA[faceKey][r][c] !== cubeB[faceKey][r][c]) {
+          diffCount++;
+          diffKeys.add(`${faceKey}-${r}-${c}`);
+        }
+      }
+    }
+  }
+  return { diffCount, diffKeys };
+}

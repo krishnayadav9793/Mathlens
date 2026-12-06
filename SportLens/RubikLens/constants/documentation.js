@@ -42,6 +42,30 @@ export const RUBRICS_DOCUMENTATION = {
       content:
         'Applying four 90° turns returns every sticker and coordinate to its starting position (R⁴ = I). Because R is orthogonal (RᵀR = I), three clockwise turns equal one counterclockwise turn: R⁻¹ = R³ = Rᵀ.',
       formula: 'R^4 = I, \\quad R^{-1} = R^3 = R^T'
+    },
+    {
+      title: '5. Interconnected Cube Transformations',
+      content:
+        'Rotating one face by 90°, 180°, 270°, or 360° updates 5 faces in total (the rotated face plus one 3-sticker edge strip on each of its 4 neighbors) while leaving the opposite face unchanged.',
+      formula: '\\text{Changed Faces} = 1 + 4 = 5, \\quad \\text{Opposite Face} = \\text{Invariant}'
+    },
+    {
+      title: '6. 3D Cubie Coordinates & Rotation Matrices',
+      content:
+        'Centering (0, 0, 0) at the cube center gives each cubie a 3D vector v = [x, y, z]ᵀ ∈ {−1, 0, 1}³. Turning the Front layer (z = +1) clockwise uses R_z(−90°), transforming x and y while keeping z fixed.',
+      formula: 'R_z(-90^\\circ) = \\begin{bmatrix} 0 & 1 & 0 \\\\ -1 & 0 & 0 \\\\ 0 & 0 & 1 \\end{bmatrix}'
+    },
+    {
+      title: '7. Non-Commutativity vs Opposite Faces',
+      content:
+        'Adjacent turns share intersecting edge cubies so order matters (T_R T_F ≠ T_F T_R under right-to-left composition), whereas opposite faces act on disjoint layers and commute (T_B T_F = T_F T_B).',
+      formula: 'T_R T_F \\neq T_F T_R, \\quad T_B T_F = T_F T_B'
+    },
+    {
+      title: '8. Reversing Sequences with Inverse Products',
+      content:
+        'Under right-to-left composition S′ = T_U T_R T_F S, restoring S requires reversing both order and direction: (ABC)⁻¹ = C⁻¹B⁻¹A⁻¹.',
+      formula: '(A B C)^{-1} = C^{-1} B^{-1} A^{-1}'
     }
   ],
   howItWorks: [

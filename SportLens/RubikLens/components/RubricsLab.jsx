@@ -13,6 +13,10 @@ import RubikStep1CubeMatrices from './RubikStep1CubeMatrices';
 import RubikStep2CoordinateRotation from './RubikStep2CoordinateRotation';
 import RubikStep3CyclicMovement from './RubikStep3CyclicMovement';
 import RubikStep4Periodicity from './RubikStep4Periodicity';
+import RubikStep5Interconnected from './RubikStep5Interconnected';
+import RubikStep6Coordinates3D from './RubikStep6Coordinates3D';
+import RubikStep7OrderMatters from './RubikStep7OrderMatters';
+import RubikStep8ReverseSequence from './RubikStep8ReverseSequence';
 import '../styles/rubrics.css';
 
 export default function RubricsLab({ level: controlledLevel }) {
@@ -50,7 +54,7 @@ export default function RubricsLab({ level: controlledLevel }) {
             </h1>
           </div>
 
-          <div className="rubik-progress-summary" aria-label={`Lesson progress: step ${lessonStep} of 4`}>
+          <div className="rubik-progress-summary" aria-label={`Lesson progress: step ${lessonStep} of ${LESSON_STEPS.length}`}>
             <span className="rubik-progress-text">
               Step <strong>{lessonStep}</strong> of <strong>{LESSON_STEPS.length}</strong>
             </span>
@@ -71,8 +75,8 @@ export default function RubricsLab({ level: controlledLevel }) {
           algebra lets us represent, predict, and reverse them.
         </p>
 
-        {/* 4-Step Interactive Tab Bar */}
-        <div className="rubik-stepper-bar" role="tablist" aria-label="RubikLens 4-step lesson sequence">
+        {/* 8-Step Interactive Tab Bar */}
+        <div className="rubik-stepper-bar" role="tablist" aria-label="RubikLens 8-step lesson sequence">
           {LESSON_STEPS.map((st) => {
             const Icon = st.icon;
             const isActive = lessonStep === st.id;
@@ -134,6 +138,10 @@ export default function RubricsLab({ level: controlledLevel }) {
         {lessonStep === 2 && <RubikStep2CoordinateRotation isAdvanced={isAdvanced} />}
         {lessonStep === 3 && <RubikStep3CyclicMovement isAdvanced={isAdvanced} />}
         {lessonStep === 4 && <RubikStep4Periodicity isAdvanced={isAdvanced} />}
+        {lessonStep === 5 && <RubikStep5Interconnected isAdvanced={isAdvanced} />}
+        {lessonStep === 6 && <RubikStep6Coordinates3D isAdvanced={isAdvanced} />}
+        {lessonStep === 7 && <RubikStep7OrderMatters isAdvanced={isAdvanced} />}
+        {lessonStep === 8 && <RubikStep8ReverseSequence isAdvanced={isAdvanced} />}
       </div>
 
       {/* Bottom Internal Lesson Step Navigation */}
