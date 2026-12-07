@@ -22,6 +22,7 @@ import {
   ART_COMING_SOON
 } from '../../../ArtLens/registry.js';
 import { resolveIcon } from '../../../shared/ui/iconMap.js';
+import { isLensVisible } from './lenses.js';
 
 const hydrateCategory = (cat) => ({
   ...cat,
@@ -50,15 +51,15 @@ export const FEATURES = [
 export const MAX_VISIBLE_STEP = MATRIX_MAX_VISIBLE_STEP;
 
 export const VISIBLE_FEATURES = [
-  ...MATRIX_VISIBLE_FEATURES.map(hydrateFeature),
-  ...SPORT_VISIBLE_FEATURES.map(hydrateFeature),
-  ...ART_VISIBLE_FEATURES.map(hydrateFeature)
+  ...(isLensVisible('matrix') ? MATRIX_VISIBLE_FEATURES.map(hydrateFeature) : []),
+  ...(isLensVisible('sports') ? SPORT_VISIBLE_FEATURES.map(hydrateFeature) : []),
+  ...(isLensVisible('art') ? ART_VISIBLE_FEATURES.map(hydrateFeature) : [])
 ];
 
 export const VISIBLE_CATEGORIES = [
-  ...MATRIX_VISIBLE_CATEGORIES.map(hydrateCategory),
-  ...SPORT_VISIBLE_CATEGORIES.map(hydrateCategory),
-  ...ART_VISIBLE_CATEGORIES.map(hydrateCategory)
+  ...(isLensVisible('matrix') ? MATRIX_VISIBLE_CATEGORIES.map(hydrateCategory) : []),
+  ...(isLensVisible('sports') ? SPORT_VISIBLE_CATEGORIES.map(hydrateCategory) : []),
+  ...(isLensVisible('art') ? ART_VISIBLE_CATEGORIES.map(hydrateCategory) : [])
 ];
 
 export const TOTAL_VISIBLE_LABS = VISIBLE_FEATURES.length;
@@ -101,14 +102,14 @@ export function getFeatureByStep(stepNum) {
 }
 
 export function getFeatureBySelection({ lens = 'matrix', step = 1, lab = null } = {}) {
-  if (lens === 'sports') {
+  if (lens === 'sports' && isLensVisible('sports')) {
     const sportFeatures = FEATURES.filter((f) => f.lens === 'sports');
     return (
       sportFeatures.find((f) => f.id === lab || f.labId === lab || f.slug === lab) ||
       sportFeatures[0]
     );
   }
-  if (lens === 'art') {
+  if (lens === 'art' && isLensVisible('art')) {
     const artFeatures = FEATURES.filter((f) => f.lens === 'art');
     if (artFeatures.length === 0) {
       return {
@@ -123,7 +124,8 @@ export function getFeatureBySelection({ lens = 'matrix', step = 1, lab = null } 
     }
     return artFeatures.find((f) => f.id === lab || f.labId === lab || f.slug === lab) || artFeatures[0];
   }
-  return getFeatureByStep(step);
+  const clampedStep = Math.min(MAX_VISIBLE_STEP, Math.max(1, Number(step) || 1));
+  return getFeatureByStep(clampedStep);
 }
 
 export function getAdjacentVisibleFeature(currentFeature, delta) {

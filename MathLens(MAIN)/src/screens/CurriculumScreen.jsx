@@ -8,11 +8,12 @@ import {
   getVisibleFeaturesByLens,
   getVisibleCategoriesByLens
 } from '../config/features';
-import { LENSES, ALL_LENS_TAB } from '../config/lenses';
+import { VISIBLE_LENSES, ALL_LENS_TAB, isLensVisible } from '../config/lenses';
 
 export default function CurriculumScreen({ onSelectStep, onSelectFeature, onOpenArtLens }) {
   const [selectedLens, setSelectedLens] = useState('all');
 
+  const showMultipleLenses = VISIBLE_LENSES.length > 1;
   const activeCategories = getVisibleCategoriesByLens(selectedLens);
   const activeFeatures = getVisibleFeaturesByLens(selectedLens);
 
@@ -30,47 +31,51 @@ export default function CurriculumScreen({ onSelectStep, onSelectFeature, onOpen
       <header className="curriculum-masthead">
         <h1 className="curriculum-title">Learning Path</h1>
         <p className="curriculum-subtitle">
-          A structured visual journey across MatrixLens, SportLens, and ArtLens — transforming numbers into pixels, sports geometry, and creative patterns.
+          {showMultipleLenses
+            ? `A structured visual journey across ${VISIBLE_LENSES.map((l) => l.name).join(', ')} — transforming numbers into interactive linear algebra.`
+            : 'A structured visual journey transforming numbers into grayscale pixels, RGB colors, geometric transformations, and ray optics.'}
         </p>
 
         {/* Lens Filter Strip */}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'center',
-            gap: '0.5rem',
-            flexWrap: 'wrap',
-            marginTop: '1.1rem'
-          }}
-          role="tablist"
-          aria-label="Filter Curriculum by Lens"
-        >
-          {[ALL_LENS_TAB, ...LENSES].map((lens) => {
-            const Icon = lens.icon;
-            const isActive = selectedLens === lens.id;
-            const count =
-              lens.id === 'all'
-                ? TOTAL_VISIBLE_LABS
-                : VISIBLE_FEATURES.filter((f) => f.lens === lens.id).length;
+        {showMultipleLenses && (
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'center',
+              gap: '0.5rem',
+              flexWrap: 'wrap',
+              marginTop: '1.1rem'
+            }}
+            role="tablist"
+            aria-label="Filter Curriculum by Lens"
+          >
+            {[ALL_LENS_TAB, ...VISIBLE_LENSES].map((lens) => {
+              const Icon = lens.icon;
+              const isActive = selectedLens === lens.id;
+              const count =
+                lens.id === 'all'
+                  ? TOTAL_VISIBLE_LABS
+                  : VISIBLE_FEATURES.filter((f) => f.lens === lens.id).length;
 
-            return (
-              <button
-                key={lens.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                className={`hero-tag-pill ${isActive ? 'active' : ''}`}
-                onClick={() => setSelectedLens(lens.id)}
-              >
-                <Icon size={14} aria-hidden="true" />
-                <span>{lens.name}</span>
-                <span className="hero-pill-badge">
-                  {lens.id === 'art' && count === 0 ? 'Soon' : count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+              return (
+                <button
+                  key={lens.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  className={`hero-tag-pill ${isActive ? 'active' : ''}`}
+                  onClick={() => setSelectedLens(lens.id)}
+                >
+                  <Icon size={14} aria-hidden="true" />
+                  <span>{lens.name}</span>
+                  <span className="hero-pill-badge">
+                    {lens.id === 'art' && count === 0 ? 'Soon' : count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Delicate Metric / Scope Strip */}
         <div className="curriculum-stats-strip">
@@ -85,8 +90,8 @@ export default function CurriculumScreen({ onSelectStep, onSelectFeature, onOpen
           </div>
           <span className="curriculum-stat-divider" aria-hidden="true" />
           <div className="curriculum-stat-item">
-            <span className="stat-number">{LENSES.length}</span>
-            <span className="stat-label">MathLens Domains</span>
+            <span className="stat-number">{showMultipleLenses ? VISIBLE_LENSES.length : 'Real-Time'}</span>
+            <span className="stat-label">{showMultipleLenses ? 'MathLens Domains' : 'Matrix Computations'}</span>
           </div>
         </div>
       </header>
@@ -155,7 +160,7 @@ export default function CurriculumScreen({ onSelectStep, onSelectFeature, onOpen
           );
         })}
 
-        {(selectedLens === 'all' || selectedLens === 'art') && (
+        {isLensVisible('art') && (selectedLens === 'all' || selectedLens === 'art') && (
           <section className="curriculum-chapter-section">
             <div className="chapter-header-row">
               <div className="chapter-header-left">

@@ -260,7 +260,7 @@ export default function Navbar({
                       onToggleRightRail();
                     }}
                   >
-                    <span>Browse {FEATURES.length} Modules Rail</span>
+                    <span>Browse {TOTAL_VISIBLE_LABS} Modules Rail</span>
                   </button>
                 )}
               </div>
