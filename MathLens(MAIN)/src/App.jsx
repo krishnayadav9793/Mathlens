@@ -25,6 +25,7 @@ import {
   FEATURES,
   MAX_VISIBLE_STEP
 } from './config/features';
+import { isLensVisible } from './config/lenses';
 import './index.css';
 import './App.css';
 
@@ -138,14 +139,14 @@ function parseInitialSelection() {
   const labParam = params.get('lab');
   const stepParam = params.get('step');
 
-  if (lensParam === 'sports') {
+  if (lensParam === 'sports' && isLensVisible('sports')) {
     return {
       lens: 'sports',
       step: 1,
       lab: labParam === 'carrom' ? 'carrom' : 'rubik'
     };
   }
-  if (lensParam === 'art') {
+  if (lensParam === 'art' && isLensVisible('art')) {
     return {
       lens: 'art',
       step: 1,
@@ -155,7 +156,7 @@ function parseInitialSelection() {
 
   if (stepParam) {
     const parsed = parseInt(stepParam, 10);
-    if (parsed === 25) return { lens: 'sports', step: 1, lab: 'carrom' };
+    if (parsed === 25 && isLensVisible('sports')) return { lens: 'sports', step: 1, lab: 'carrom' };
     if (!isNaN(parsed) && parsed >= 1) {
       return {
         lens: 'matrix',
@@ -167,7 +168,7 @@ function parseInitialSelection() {
 
   const savedLens = localStorage.getItem('mathlens_lens');
   const savedLab = localStorage.getItem('mathlens_lab');
-  if (savedLens === 'sports' && savedLab) {
+  if (savedLens === 'sports' && savedLab && isLensVisible('sports')) {
     return { lens: 'sports', step: 1, lab: savedLab };
   }
 
@@ -269,7 +270,7 @@ export default function App() {
   const handleSelectStep = useCallback(
     (step) => {
       const parsedStep = typeof step === 'number' ? step : parseInt(step, 10);
-      if (parsedStep === 25) {
+      if (parsedStep === 25 && isLensVisible('sports')) {
         openSelection({ lens: 'sports', step: 1, lab: 'carrom' });
         return;
       }
@@ -288,9 +289,9 @@ export default function App() {
         handleSelectStep(feat);
         return;
       }
-      if (feat.lens === 'sports') {
+      if (feat.lens === 'sports' && isLensVisible('sports')) {
         openSelection({ lens: 'sports', step: 1, lab: feat.labId || feat.id });
-      } else if (feat.lens === 'art') {
+      } else if (feat.lens === 'art' && isLensVisible('art')) {
         openSelection({ lens: 'art', step: 1, lab: feat.labId || feat.id || 'art-hub' });
       } else {
         handleSelectStep(feat.stepNumber || 1);
@@ -301,12 +302,12 @@ export default function App() {
 
   const handleSelectLens = useCallback(
     (lensId, labId = null) => {
-      if (lensId === 'sports') {
+      if (lensId === 'sports' && isLensVisible('sports')) {
         openSelection({ lens: 'sports', step: 1, lab: labId || 'rubik' });
-      } else if (lensId === 'art') {
+      } else if (lensId === 'art' && isLensVisible('art')) {
         openSelection({ lens: 'art', step: 1, lab: labId || 'basic-shapes' });
       } else {
-        openSelection({ lens: 'matrix', step: selection.step || 1, lab: null });
+        openSelection({ lens: 'matrix', step: Math.min(MAX_VISIBLE_STEP, selection.step || 1), lab: null });
       }
     },
     [openSelection, selection.step]

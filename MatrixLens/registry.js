@@ -97,7 +97,8 @@ export const MATRIX_CATEGORIES = [
     shortLabel: 'PCA & Variance',
     description: 'Explore mean, sample variance, covariance matrices, and dominant directions of variation in data',
     iconName: 'Sparkles',
-    color: 'var(--accent-primary, #C59B67)'
+    color: 'var(--accent-primary, #C59B67)',
+    hidden: true
   }
 ];
 
@@ -609,6 +610,7 @@ export const MATRIX_FEATURES = [
     stepNumber: 24,
     code: '24',
     slug: 'pca-variance-covariance',
+    hidden: true,
     title: 'Discovering Principal Component Analysis (PCA)',
     shortTitle: 'PCA: Variance & Cov',
     category: 'pca-statistics',
@@ -640,7 +642,7 @@ export const MATRIX_FEATURES = [
   }
 ];
 
-export const MATRIX_MAX_VISIBLE_STEP = 24;
+export const MATRIX_MAX_VISIBLE_STEP = 17;
 
 export const MATRIX_VISIBLE_FEATURES = MATRIX_FEATURES.filter(
   (f) => !f.hidden && f.stepNumber <= MATRIX_MAX_VISIBLE_STEP

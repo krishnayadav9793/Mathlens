@@ -16,7 +16,7 @@ import {
   getVisibleFeaturesByLens,
   getVisibleCategoriesByLens
 } from '../../config/features';
-import { LENSES, ALL_LENS_TAB } from '../../config/lenses';
+import { VISIBLE_LENSES, ALL_LENS_TAB } from '../../config/lenses';
 import { ART_COMING_SOON } from '../../../../ArtLens/registry.js';
 import { resolveIcon } from '../../../../shared/ui/iconMap.js';
 
@@ -140,12 +140,14 @@ export default function HeroSection({
   const lensTabs = useMemo(() => {
     return [
       { ...ALL_LENS_TAB, count: TOTAL_VISIBLE_LABS },
-      ...LENSES.map((lens) => ({
+      ...VISIBLE_LENSES.map((lens) => ({
         ...lens,
         count: VISIBLE_FEATURES.filter((f) => f.lens === lens.id).length
       }))
     ];
   }, []);
+
+  const showMultipleLenses = VISIBLE_LENSES.length > 1;
 
   return (
     <div className="hero-page-wrapper">
@@ -166,7 +168,9 @@ export default function HeroSection({
           </h1>
 
           <p className="hero-subheading">
-            Bridge the gap between abstract matrix equations and tangible digital visuals through {TOTAL_VISIBLE_LABS} real-time laboratories across MatrixLens, SportLens, and upcoming ArtLens.
+            {showMultipleLenses
+              ? `Bridge the gap between abstract matrix equations and tangible digital visuals through ${TOTAL_VISIBLE_LABS} real-time laboratories across ${VISIBLE_LENSES.map((l) => l.name).join(', ')}.`
+              : `Bridge the gap between abstract matrix equations and tangible digital visuals through ${TOTAL_VISIBLE_LABS} real-time laboratories.`}
           </p>
         </motion.div>
       </section>
@@ -175,38 +179,40 @@ export default function HeroSection({
       <section className="hero-modules-directory" id="all-experiments">
         <div className="all-experiments-container">
           {/* Lens Switcher Bar */}
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'center',
-              gap: '0.5rem',
-              flexWrap: 'wrap',
-              marginBottom: '1rem'
-            }}
-            role="tablist"
-            aria-label="Select MathLens Section"
-          >
-            {lensTabs.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeLens === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  className={`hero-tag-pill ${isActive ? 'active' : ''}`}
-                  onClick={() => handleLensSwitch(tab.id)}
-                >
-                  <Icon size={14} aria-hidden="true" />
-                  <span>{tab.name}</span>
-                  <span className="hero-pill-badge">
-                    {tab.id === 'art' && tab.count === 0 ? 'Soon' : tab.count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          {showMultipleLenses && (
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'center',
+                gap: '0.5rem',
+                flexWrap: 'wrap',
+                marginBottom: '1rem'
+              }}
+              role="tablist"
+              aria-label="Select MathLens Section"
+            >
+              {lensTabs.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeLens === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    className={`hero-tag-pill ${isActive ? 'active' : ''}`}
+                    onClick={() => handleLensSwitch(tab.id)}
+                  >
+                    <Icon size={14} aria-hidden="true" />
+                    <span>{tab.name}</span>
+                    <span className="hero-pill-badge">
+                      {tab.id === 'art' && tab.count === 0 ? 'Soon' : tab.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* 1. Search Bar */}
           <div className="hero-search-capsule-wrapper">
@@ -219,8 +225,12 @@ export default function HeroSection({
                   className="search-capsule-input"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search experiments by name, lens, operation, or concept..."
-                  aria-label="Search experiments by name, lens, operation, or concept"
+                  placeholder={
+                    showMultipleLenses
+                      ? 'Search experiments by name, lens, operation, or concept...'
+                      : 'Search experiments by name, operation, or concept...'
+                  }
+                  aria-label="Search experiments by name, operation, or concept"
                   autoComplete="off"
                   spellCheck="false"
                 />
@@ -378,64 +388,118 @@ export default function HeroSection({
         </div>
       </section>
 
-      {/* 3. Segregated Lenses & Foundations */}
+      {/* 3. Segregated Lenses or Core Curriculum Foundations */}
       <section className="hero-curriculum-overview">
-        <div className="section-header-block">
-          <span className="section-pre-tag">MathLens Ecosystem</span>
-          <h2 className="section-headline">Three Lenses, One Visual Linear Algebra Platform</h2>
-          <p className="section-description">
-            Explore MatrixLens for image &amp; optics foundations, SportLens for games &amp; motion vectors, and ArtLens for creative geometry.
-          </p>
-        </div>
+        {showMultipleLenses ? (
+          <>
+            <div className="section-header-block">
+              <span className="section-pre-tag">MathLens Ecosystem</span>
+              <h2 className="section-headline">Visual Linear Algebra Across Lenses</h2>
+              <p className="section-description">
+                Explore interactive laboratories tailored for matrices, geometry, and visual mathematics.
+              </p>
+            </div>
 
-        <div className="hero-pathways-grid">
-          {LENSES.map((lens, idx) => {
-            const lensItems = VISIBLE_FEATURES.filter((f) => f.lens === lens.id);
-            const LensIcon = lens.icon;
+            <div className="hero-pathways-grid">
+              {VISIBLE_LENSES.map((lens, idx) => {
+                const lensItems = VISIBLE_FEATURES.filter((f) => f.lens === lens.id);
+                const LensIcon = lens.icon;
 
-            return (
-              <motion.div
-                key={lens.id}
-                className="pathway-card"
-                whileHover={{ y: -3 }}
-                onClick={() => {
-                  if (lensItems.length > 0) {
-                    handleSelectLab(lensItems[0]);
-                  } else if (lens.id === 'art' && onOpenArtLens) {
-                    onOpenArtLens();
-                  }
-                }}
-                tabIndex={0}
-                role="button"
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    if (lensItems.length > 0) {
-                      handleSelectLab(lensItems[0]);
-                    } else if (lens.id === 'art' && onOpenArtLens) {
-                      onOpenArtLens();
-                    }
-                  }
-                }}
-              >
-                <div className="pathway-card-top">
-                  <div className="pathway-icon-box">
-                    <LensIcon size={18} />
-                  </div>
-                  <span className="pathway-step-count">Lens 0{idx + 1}</span>
-                </div>
+                return (
+                  <motion.div
+                    key={lens.id}
+                    className="pathway-card"
+                    whileHover={{ y: -3 }}
+                    onClick={() => {
+                      if (lensItems.length > 0) {
+                        handleSelectLab(lensItems[0]);
+                      } else if (lens.id === 'art' && onOpenArtLens) {
+                        onOpenArtLens();
+                      }
+                    }}
+                    tabIndex={0}
+                    role="button"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        if (lensItems.length > 0) {
+                          handleSelectLab(lensItems[0]);
+                        } else if (lens.id === 'art' && onOpenArtLens) {
+                          onOpenArtLens();
+                        }
+                      }
+                    }}
+                  >
+                    <div className="pathway-card-top">
+                      <div className="pathway-icon-box">
+                        <LensIcon size={18} />
+                      </div>
+                      <span className="pathway-step-count">Lens 0{idx + 1}</span>
+                    </div>
 
-                <h3 className="pathway-title">{lens.name}</h3>
-                <p className="pathway-desc">{lens.description}</p>
+                    <h3 className="pathway-title">{lens.name}</h3>
+                    <p className="pathway-desc">{lens.description}</p>
 
-                <div className="pathway-footer">
-                  <span>{lensItems.length > 0 ? `${lensItems.length} Modules` : 'Coming Soon'}</span>
-                  <ArrowRight size={14} className="pathway-arrow" />
-                </div>
-              </motion.div>
-            );
-          })}
-        </div>
+                    <div className="pathway-footer">
+                      <span>{lensItems.length > 0 ? `${lensItems.length} Modules` : 'Coming Soon'}</span>
+                      <ArrowRight size={14} className="pathway-arrow" />
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="section-header-block">
+              <span className="section-pre-tag">Core Curriculum</span>
+              <h2 className="section-headline">Four Foundations of Visual Linear Algebra</h2>
+              <p className="section-description">
+                Structured learning tracks engineered to build intuitive and rigorous understanding of digital matrices.
+              </p>
+            </div>
+
+            <div className="hero-pathways-grid">
+              {VISIBLE_CATEGORIES.map((cat, idx) => {
+                const catFeatures = VISIBLE_FEATURES.filter((f) => f.category === cat.id);
+                const CatIcon = cat.icon;
+                const firstStep = catFeatures[0]?.stepNumber || 1;
+
+                return (
+                  <motion.div
+                    key={cat.id}
+                    className="pathway-card"
+                    whileHover={{ y: -3 }}
+                    onClick={() => onSelectStep(firstStep)}
+                    tabIndex={0}
+                    role="button"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onSelectStep(firstStep);
+                      }
+                    }}
+                  >
+                    <div className="pathway-card-top">
+                      <div className="pathway-icon-box">
+                        <CatIcon size={18} />
+                      </div>
+                      <span className="pathway-step-count">Track 0{idx + 1}</span>
+                    </div>
+
+                    <h3 className="pathway-title">{cat.label}</h3>
+                    <p className="pathway-desc">{cat.description}</p>
+
+                    <div className="pathway-footer">
+                      <span>{catFeatures.length} Modules</span>
+                      <ArrowRight size={14} className="pathway-arrow" />
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </div>
+          </>
+        )}
       </section>
     </div>
   );

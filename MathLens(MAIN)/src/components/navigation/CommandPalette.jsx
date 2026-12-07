@@ -96,7 +96,7 @@ export default function CommandPalette({ isOpen, onClose, onSelectFeature, onTri
                 <div className="cmd-empty-state">
                   <Sparkles size={24} className="cmd-empty-icon" />
                   <p className="cmd-empty-text">No experiments found for "{query}"</p>
-                  <span className="cmd-empty-sub">Try searching for "eigenvalue", "rgb", "matrix subtraction", or "inversion"</span>
+                  <span className="cmd-empty-sub">Try searching for "ray optics", "rgb", "matrix subtraction", or "inversion"</span>
                 </div>
               ) : (
                 filteredFeatures.map((feat, idx) => {
