@@ -1,0 +1,286 @@
+
+.module2-container {
+  width: 100%;
+  max-width: 1150px;
+  margin: 0 auto;
+  padding: 32px 24px 70px;
+  color: var(--text-primary, #e8e8e8);
+}
+
+.m2-header {
+  margin-bottom: 45px;
+}
+
+.m2-label,
+.m2-step,
+.m2-method-number {
+  color: #8b9cf5;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.m2-header h1 {
+  font-size: clamp(27px, 4vw, 40px);
+  margin: 12px 0;
+}
+
+.m2-header p,
+.m2-section > p {
+  color: #a4a4b0;
+  line-height: 1.7;
+}
+
+.m2-section {
+  margin-bottom: 55px;
+}
+
+.m2-section h2 {
+  font-size: 25px;
+  margin: 12px 0;
+}
+
+.m2-section h3 {
+  font-size: 18px;
+}
+
+.m2-panel,
+.m2-method {
+  background: var(--card-bg, #191a24);
+  border: 1px solid var(--border-color, #343542);
+  border-radius: 14px;
+  padding: 24px;
+  margin-top: 20px;
+}
+
+.m2-panel p,
+.m2-method p {
+  color: #a5a5b0;
+  line-height: 1.65;
+}
+
+.m2-control {
+  margin: 22px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.m2-control select {
+  width: 100%;
+  max-width: 350px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #222330;
+  color: white;
+  border: 1px solid #44465b;
+}
+
+.m2-two-column {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.m2-board {
+  display: grid;
+  grid-template-columns: repeat(3, 65px);
+  gap: 7px;
+  margin: 22px 0;
+}
+
+.m2-board button {
+  height: 65px;
+  border: 1px solid #414353;
+  border-radius: 9px;
+  background: #242633;
+  color: white;
+  font-size: 22px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.15s ease;
+}
+
+.m2-board button:hover {
+  border-color: #8b9cf5;
+}
+
+.m2-board button.selected {
+  background: #343e69;
+  border-color: #8b9cf5;
+  color: #c4ceff;
+}
+
+.m2-feedback,
+.m2-result {
+  color: #a8b6ff !important;
+  font-weight: 600;
+}
+
+.m2-pattern-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 22px;
+}
+
+.m2-pattern-list button {
+  padding: 9px 16px;
+  border-radius: 7px;
+  border: 1px solid #414353;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+}
+
+.m2-pattern-list button.chosen {
+  background: #343e69;
+  border-color: #8b9cf5;
+}
+
+.m2-matrix {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px;
+  margin: 15px 0;
+  border-left: 2px solid #8b9cf5;
+  border-right: 2px solid #8b9cf5;
+}
+
+.m2-matrix-row {
+  display: flex;
+  gap: 10px;
+}
+
+.m2-matrix-cell {
+  width: 30px;
+  text-align: center;
+  font-size: 19px;
+  font-family: monospace;
+  color: #c7c8d3;
+}
+
+.m2-matrix-cell.active {
+  color: #a9b7ff;
+  font-weight: bold;
+}
+
+.m2-formula {
+  font-family: monospace;
+  font-size: 17px;
+  color: #b6c2ff !important;
+}
+
+.m2-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 13px;
+  color: #aaa;
+}
+
+.m2-reset {
+  margin-top: 18px;
+  padding: 9px 15px;
+  background: transparent;
+  border: 1px solid #65677c;
+  border-radius: 7px;
+  color: white;
+  cursor: pointer;
+}
+
+.m2-method {
+  margin-top: 24px;
+}
+
+.m2-method-number {
+  font-size: 11px;
+}
+
+.m2-method h3 {
+  margin-top: 12px;
+}
+
+.m2-equation {
+  background: #222330;
+  border: 1px solid #393b4b;
+  padding: 16px;
+  margin: 16px 0;
+  border-radius: 8px;
+  text-align: center;
+  font-family: monospace;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.m2-three-matrices {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  text-align: center;
+}
+
+.m2-three-matrices h4 {
+  font-size: 13px;
+  color: #b4b5c1;
+}
+
+.m2-score {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px;
+  margin: 15px 0;
+  border-radius: 9px;
+  background: #242633;
+  border: 1px solid #45485d;
+}
+
+.m2-score strong {
+  font-size: 28px;
+  color: #a9b7ff;
+  font-family: monospace;
+}
+
+.m2-vector {
+  margin: 18px 0;
+}
+
+.m2-vector h4 {
+  color: #a9b7ff;
+}
+
+.m2-vector div {
+  background: #222330;
+  padding: 14px;
+  border-radius: 8px;
+  font-family: monospace;
+  overflow-wrap: anywhere;
+}
+
+.m2-conclusion {
+  border-color: #6674ad;
+}
+
+@media (max-width: 700px) {
+  .m2-two-column {
+    grid-template-columns: 1fr;
+  }
+
+  .m2-three-matrices {
+    flex-direction: column;
+  }
+
+  .module2-container {
+    padding: 22px 15px 50px;
+  }
+
+  .m2-panel,
+  .m2-method {
+    padding: 17px;
+  }
+}
+
