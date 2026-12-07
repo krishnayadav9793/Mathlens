@@ -3,6 +3,7 @@ import {
   Grid,
   Navigation,
   MoveRight,
+  RotateCw,
   ChevronLeft,
   ChevronRight,
   GraduationCap,
@@ -11,6 +12,7 @@ import {
 import Step1CoordinateBoard from './steps/Step1CoordinateBoard';
 import Step2DirectionVector from './steps/Step2DirectionVector';
 import Step3VectorMovement from './steps/Step3VectorMovement';
+import Step4RotationMatrix from './steps/Step4RotationMatrix';
 import './CarromLens.css';
 
 const CARROM_STEPS = [
@@ -43,13 +45,24 @@ const CARROM_STEPS = [
       'Move the coin step by step by adding a displacement Δr = [Δx, Δy]ᵀ at each click, tracing the straight-line trajectory across the board.',
     advancedSummary:
       'Apply repeated vector addition Cₙ = Cₙ₋₁ + Δr (and closed-form Cₙ = C₀ + nΔr for constant Δr) inside [0, 10]² without collision physics.'
+  },
+  {
+    id: 4,
+    shortTitle: '4. Rotation Matrices',
+    title: 'Step 4: Explore the Direction of Motion Using Rotation Matrices',
+    icon: RotateCw,
+    basicSummary:
+      'Turn the initial movement vector [1, 0] or [0, 1] by any angle θ using a 2×2 rotation matrix R(θ), and watch the coin step along the rotated direction.',
+    advancedSummary:
+      'Compute d_θ = R(θ)d₀ with R(θ) = [[cos θ, −sin θ], [sin θ, cos θ]] and trace successive positions Cₙ = C₀ + n d_θ within [0, 10]².'
   }
 ];
 
-export default function CarromLensModule({ isAdvanced: propIsAdvanced }) {
+export default function CarromLensModule({ level: controlledLevel, isAdvanced: propIsAdvanced }) {
   const [lessonStep, setLessonStep] = useState(1);
   const [level, setLevel] = useState(() => {
-    return (typeof window !== 'undefined' && localStorage.getItem('mathlens_level')) || 'basic';
+    if (typeof window === 'undefined') return 'basic';
+    return localStorage.getItem('sportlens_level') || localStorage.getItem('mathlens_level') || 'basic';
   });
 
   useEffect(() => {
@@ -57,14 +70,23 @@ export default function CarromLensModule({ isAdvanced: propIsAdvanced }) {
       if (e.detail) {
         setLevel(e.detail);
       } else {
-        setLevel(localStorage.getItem('mathlens_level') || 'basic');
+        setLevel(localStorage.getItem('sportlens_level') || localStorage.getItem('mathlens_level') || 'basic');
       }
     };
+    window.addEventListener('sportlens_level_change', handleLevelChange);
     window.addEventListener('mathlens_level_change', handleLevelChange);
-    return () => window.removeEventListener('mathlens_level_change', handleLevelChange);
+    return () => {
+      window.removeEventListener('sportlens_level_change', handleLevelChange);
+      window.removeEventListener('mathlens_level_change', handleLevelChange);
+    };
   }, []);
 
-  const isAdvanced = typeof propIsAdvanced === 'boolean' ? propIsAdvanced : level === 'advanced';
+  const isAdvanced =
+    typeof propIsAdvanced === 'boolean'
+      ? propIsAdvanced
+      : controlledLevel
+      ? controlledLevel === 'advanced'
+      : level === 'advanced';
   const activeStepMeta = CARROM_STEPS[lessonStep - 1];
   const progressPct = (lessonStep / CARROM_STEPS.length) * 100;
 
@@ -118,12 +140,12 @@ export default function CarromLensModule({ isAdvanced: propIsAdvanced }) {
         </div>
 
         <p className="step-description carrom-header-desc">
-          Explore how position vectors, vector subtraction, Euclidean norms, unit direction vectors,
-          and vector addition describe coin and striker motion on a 10 × 10 carrom board.
+          Explore how position vectors, vector subtraction, Euclidean norms, unit direction vectors, vector
+          addition, and rotation matrices describe coin and striker motion on a 10 × 10 carrom board.
         </p>
 
-        {/* 3-Step Interactive Tab Bar */}
-        <div className="carrom-stepper-bar" role="tablist" aria-label="CarromLens 3-step lesson sequence">
+        {/* 4-Step Interactive Tab Bar */}
+        <div className="carrom-stepper-bar" role="tablist" aria-label="CarromLens 4-step lesson sequence">
           {CARROM_STEPS.map((st) => {
             const Icon = st.icon;
             const isActive = lessonStep === st.id;
@@ -186,6 +208,7 @@ export default function CarromLensModule({ isAdvanced: propIsAdvanced }) {
         {lessonStep === 1 && <Step1CoordinateBoard isAdvanced={isAdvanced} />}
         {lessonStep === 2 && <Step2DirectionVector isAdvanced={isAdvanced} />}
         {lessonStep === 3 && <Step3VectorMovement isAdvanced={isAdvanced} />}
+        {lessonStep === 4 && <Step4RotationMatrix isAdvanced={isAdvanced} />}
       </div>
 
       {/* Bottom Internal Lesson Step Navigation */}

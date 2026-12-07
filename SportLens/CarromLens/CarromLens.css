@@ -969,3 +969,112 @@
   color: var(--text-secondary);
   line-height: 1.52;
 }
+
+/* Step 4: Rotation Matrix & Boundary Overlays */
+.carrom-axis-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.carrom-preset-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.carrom-preset-pill {
+  padding: 0.22rem 0.55rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card, #191411);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+[data-theme="light"] .carrom-preset-pill {
+  background: #FFFFFF;
+}
+
+.carrom-preset-pill:hover {
+  border-color: var(--border-hover);
+  color: var(--text-primary);
+}
+
+.carrom-preset-pill.active {
+  background: var(--accent-subtle);
+  border-color: var(--accent-primary);
+  color: var(--text-primary);
+}
+
+.carrom-custom-vec-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.carrom-ref-direction {
+  stroke: rgba(255, 255, 255, 0.38);
+  stroke-width: 1.6;
+  stroke-dasharray: 4 3;
+}
+
+[data-theme="light"] .carrom-ref-direction {
+  stroke: rgba(41, 47, 37, 0.4);
+}
+
+.carrom-angle-arc {
+  fill: none;
+  stroke: #34D399;
+  stroke-width: 2;
+}
+
+[data-theme="light"] .carrom-angle-arc {
+  stroke: #15803D;
+}
+
+.carrom-boundary-ray {
+  stroke: #EF4444;
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.carrom-boundary-stop-dot {
+  fill: #EF4444;
+  stroke: #FFFFFF;
+  stroke-width: 1.5;
+}
+
+.carrom-oob-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 9px;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  font-size: 0.77rem;
+  line-height: 1.48;
+  color: #FCA5A5;
+}
+
+[data-theme="light"] .carrom-oob-alert {
+  color: #B91C1C;
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.carrom-traj-pill.oob {
+  border-color: rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.08);
+  color: #FCA5A5;
+}
+
+[data-theme="light"] .carrom-traj-pill.oob {
+  color: #B91C1C;
+}

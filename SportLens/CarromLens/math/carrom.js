@@ -1,12 +1,13 @@
 /**
  * CarromLens Core Mathematical Engine
  * Pure vector operations for the 10x10 Cartesian Carrom Board.
- * Reuses existing vector arithmetic from shared/core/math/qrDecomposition.js
- * and L2 norm from shared/core/math/vectorNorms.js.
+ * Reuses vector arithmetic and norms from shared/core/math.
  */
 
 import { add, subtract, scale, normalize } from '../../../shared/core/math/qrDecomposition.js';
 import { l2Norm } from '../../../shared/core/math/vectorNorms.js';
+import { transformPoint } from '../../../shared/core/math/transforms.js';
+import { get2DRotationMatrix } from '../../RubikLens/utils/rubikCube.js';
 
 export const BOARD_MIN = 0;
 export const BOARD_MAX = 10;
@@ -22,6 +23,8 @@ export const CARROM_POCKETS = [
 export const INITIAL_COIN_POS = [4, 4];
 export const INITIAL_STRIKER_POS = [7, 1];
 export const INITIAL_DISPLACEMENT = [2, 1];
+export const INITIAL_ROTATION_VECTOR = [1, 0];
+export const Y_AXIS_VECTOR = [0, 1];
 
 export const ZERO_DISTANCE_EPSILON = 1e-9;
 
@@ -146,4 +149,147 @@ export function stepCoinPosition(currentCoin, deltaR) {
   };
 }
 
-export { add as addVectors, subtract as subtractVectors, scale as scaleVector, l2Norm };
+/**
+ * Checks whether a 2D point lies within the 10x10 carrom board [0, 10] x [0, 10]
+ * within a small floating-point tolerance.
+ * @param {[number, number]} vec
+ * @param {number} tol
+ * @returns {boolean}
+ */
+export function isWithinBoard(vec, tol = ZERO_DISTANCE_EPSILON) {
+  return (
+    Number.isFinite(vec[0]) &&
+    Number.isFinite(vec[1]) &&
+    vec[0] >= BOARD_MIN - tol &&
+    vec[0] <= BOARD_MAX + tol &&
+    vec[1] >= BOARD_MIN - tol &&
+    vec[1] <= BOARD_MAX + tol
+  );
+}
+
+/**
+ * Snaps tiny floating-point noise near 0 or 10 back onto the exact boundary value.
+ * @param {[number, number]} vec
+ * @param {number} tol
+ * @returns {[number, number]}
+ */
+function snapNearBoundary(vec, tol = ZERO_DISTANCE_EPSILON) {
+  const snapScalar = (v) => {
+    if (Math.abs(v) < tol) return 0;
+    if (Math.abs(v - BOARD_MIN) < tol) return BOARD_MIN;
+    if (Math.abs(v - BOARD_MAX) < tol) return BOARD_MAX;
+    return v;
+  };
+  return [snapScalar(vec[0]), snapScalar(vec[1])];
+}
+
+/**
+ * Finds the exact point on the [0, 10] x [0, 10] boundary where ray `origin + t * delta`
+ * (for t in (0, 1]) exits the board. Returns null if `origin + delta` is inside the board.
+ * @param {[number, number]} origin
+ * @param {[number, number]} delta
+ * @returns {[number, number] | null}
+ */
+export function getBoardExitPoint(origin, delta) {
+  const target = add(origin, delta);
+  if (isWithinBoard(target)) return null;
+
+  let tMin = 1;
+  const checkAxis = (p, d) => {
+    if (Math.abs(d) < ZERO_DISTANCE_EPSILON) return;
+    if (d < 0) {
+      const t = (BOARD_MIN - p) / d;
+      if (t >= 0 && t < tMin) tMin = t;
+    } else if (d > 0) {
+      const t = (BOARD_MAX - p) / d;
+      if (t >= 0 && t < tMin) tMin = t;
+    }
+  };
+
+  checkAxis(origin[0], delta[0]);
+  checkAxis(origin[1], delta[1]);
+
+  const exit = add(origin, scale(delta, Math.max(0, Math.min(1, tMin))));
+  return clampVectorToBoard(snapNearBoundary(exit));
+}
+
+/**
+ * Computes the rotated displacement vector d_theta = R(theta) * d0
+ * reusing get2DRotationMatrix (rubikCube.js) and transformPoint (transforms.js).
+ * @param {[number, number]} baseVector
+ * @param {number} angleDeg
+ * @returns {{
+ *   rotationMatrix: number[][],
+ *   rotatedVector: [number, number]
+ * }}
+ */
+export function computeRotatedDisplacement(baseVector, angleDeg) {
+  const rotationMatrix = get2DRotationMatrix(angleDeg);
+  const rawRotated = transformPoint(rotationMatrix, baseVector);
+  const clean = (v) => (Math.abs(v) < 1e-10 ? 0 : v);
+  const rotatedVector = [clean(rawRotated[0]), clean(rawRotated[1])];
+  return {
+    rotationMatrix,
+    rotatedVector
+  };
+}
+
+/**
+ * Computes successive positions C_n = C_0 + n * d_theta without clamping out-of-bounds
+ * positions onto invalid board coordinates; stops visual placement at the board boundary.
+ * @param {[number, number]} initialCoin
+ * @param {[number, number]} rotatedVector
+ * @param {number} stepCount
+ * @returns {{
+ *   steps: Array<{ step: number, position: [number, number], inBounds: boolean }>,
+ *   validPositions: Array<[number, number]>,
+ *   firstOutOfBoundsStep: { step: number, position: [number, number], inBounds: boolean } | null,
+ *   boundaryExitPoint: [number, number] | null,
+ *   hasOutOfBounds: boolean
+ * }}
+ */
+export function computeRotatedTrajectory(initialCoin, rotatedVector, stepCount) {
+  const safeCount = Math.max(0, Math.floor(stepCount));
+  const steps = [];
+  const validPositions = [];
+  let firstOutOfBoundsStep = null;
+  let stopped = false;
+
+  for (let n = 0; n <= safeCount; n++) {
+    const rawPos = n === 0 ? [...initialCoin] : computeNthPosition(initialCoin, rotatedVector, n);
+    const pos = snapNearBoundary(rawPos);
+    const inBounds = isWithinBoard(pos);
+    const entry = { step: n, position: pos, inBounds };
+    steps.push(entry);
+
+    if (!stopped && inBounds) {
+      validPositions.push(pos);
+    } else if (!stopped && !inBounds) {
+      stopped = true;
+      firstOutOfBoundsStep = entry;
+    }
+  }
+
+  let boundaryExitPoint = null;
+  if (firstOutOfBoundsStep && validPositions.length > 0) {
+    const lastValid = validPositions[validPositions.length - 1];
+    boundaryExitPoint = getBoardExitPoint(lastValid, rotatedVector);
+  }
+
+  return {
+    steps,
+    validPositions,
+    firstOutOfBoundsStep,
+    boundaryExitPoint,
+    hasOutOfBounds: firstOutOfBoundsStep !== null
+  };
+}
+
+export {
+  add as addVectors,
+  subtract as subtractVectors,
+  scale as scaleVector,
+  l2Norm,
+  transformPoint,
+  get2DRotationMatrix
+};

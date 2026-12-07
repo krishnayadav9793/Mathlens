@@ -4,6 +4,10 @@ export { default as RubikStep1CubeMatrices } from './components/RubikStep1CubeMa
 export { default as RubikStep2CoordinateRotation } from './components/RubikStep2CoordinateRotation';
 export { default as RubikStep3CyclicMovement } from './components/RubikStep3CyclicMovement';
 export { default as RubikStep4Periodicity } from './components/RubikStep4Periodicity';
+export { default as RubikStep5Interconnected } from './components/RubikStep5Interconnected';
+export { default as RubikStep6Coordinates3D } from './components/RubikStep6Coordinates3D';
+export { default as RubikStep7OrderMatters } from './components/RubikStep7OrderMatters';
+export { default as RubikStep8ReverseSequence } from './components/RubikStep8ReverseSequence';
 export { LESSON_STEPS } from './constants/lessonSteps';
 export { RUBRICS_DOCUMENTATION } from './constants/documentation';
 export * from './utils/rubikCube';
