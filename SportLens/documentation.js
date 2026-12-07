@@ -5,14 +5,14 @@ export const CARROM_DOCUMENTATION = {
   title: 'CarromLens — Exploring Linear Algebra Through Carrom',
   category: 'SportLens • Vector Geometry',
   oneLiner:
-    'Use coordinate and displacement vectors to describe a striker’s aim and a coin’s movement on a carrom board.',
+    'Use coordinate, displacement, and rotation vectors to describe a striker’s aim and a coin’s movement on a carrom board.',
   formula:
-    '\\mathbf{d} = C - S, \\quad \\|\\mathbf{d}\\|_2 = \\sqrt{d_x^2 + d_y^2}, \\quad \\hat{\\mathbf{d}} = \\frac{\\mathbf{d}}{\\|\\mathbf{d}\\|_2}',
-  formulaDisplay: 'd = C − S,  ‖d‖₂ = √(dx² + dy²),  d̂ = d / ‖d‖₂',
+    '\\mathbf{d} = C - S, \\quad \\|\\mathbf{d}\\|_2 = \\sqrt{d_x^2 + d_y^2}, \\quad \\hat{\\mathbf{d}} = \\frac{\\mathbf{d}}{\\|\\mathbf{d}\\|_2}, \\quad d_\\theta = R(\\theta)d_0, \\quad C_n = C_0 + n d_\\theta',
+  formulaDisplay: 'd = C − S,  ‖d‖₂ = √(dx² + dy²),  d̂ = d / ‖d‖₂,  dθ = R(θ)d₀,  Cₙ = C₀ + n dθ',
   whatIsThis:
     'CarromLens models a 10 × 10 carrom board as a Cartesian coordinate plane. The coin position C and striker position S are vectors. Subtracting S from C gives the direction and distance between them, while normalizing that displacement produces a unit vector that points toward the coin.',
   whyNeedIt:
-    'Position vectors and vector operations provide a precise way to describe aiming and movement. Visualizing these operations on a familiar board connects coordinate geometry, vector subtraction, Euclidean distance, and vector addition.',
+    'Position vectors and vector operations provide a precise way to describe aiming and movement. A rotation matrix changes a displacement direction by a chosen angle, allowing successive coin positions to be predicted along the rotated path.',
   subsections: [
     {
       title: 'Board Coordinates and Position Vectors',
@@ -31,9 +31,16 @@ export const CARROM_DOCUMENTATION = {
     {
       title: 'Coin Movement by Vector Addition',
       content:
-        'A displacement Δr updates the coin position by addition. Repeating the same displacement n times gives Cₙ = C₀ + nΔr, with positions clamped to the board boundaries.',
+        'A displacement Δr updates the coin position by addition. In Step 3, repeated moves use Cₙ = C₀ + nΔr and stop at the board edge.',
       formula:
         '\\mathbf{C}_{n+1} = \\mathbf{C}_n + \\Delta\\mathbf{r}, \\quad \\mathbf{C}_n = \\mathbf{C}_0 + n\\Delta\\mathbf{r}'
+    },
+    {
+      title: 'Direction of Motion with Rotation Matrices',
+      content:
+        'The rotation matrix R(θ) rotates the initial displacement d₀ counterclockwise by angle θ. The rotated displacement dθ = R(θ)d₀ is then added at each step, giving Cₙ = C₀ + n dθ. Positions outside the board are reported, not placed or bounced.',
+      formula:
+        'R(\\theta) = \\begin{bmatrix} \\cos\\theta & -\\sin\\theta \\\\ \\sin\\theta & \\cos\\theta \\end{bmatrix}, \\quad d_\\theta = R(\\theta)d_0, \\quad C_n = C_0 + n d_\\theta'
     }
   ],
   howItWorks: [
@@ -44,20 +51,21 @@ export const CARROM_DOCUMENTATION = {
     },
     {
       step: 2,
-      title: 'Subtract Positions',
-      description: 'Compute d = C − S to get the horizontal and vertical offsets from striker to coin.'
+      title: 'Find Direction and Distance',
+      description:
+        'Compute d = C − S, its Euclidean length, and the unit direction toward the coin.'
     },
     {
       step: 3,
-      title: 'Measure and Normalize',
+      title: 'Add a Displacement',
       description:
-        'Calculate the Euclidean distance ‖d‖₂ and divide by it to obtain a unit aim direction when the positions differ.'
+        'Advance the coin by repeatedly adding Δr to its position.'
     },
     {
       step: 4,
-      title: 'Add a Displacement',
+      title: 'Rotate the Direction of Motion',
       description:
-        'Advance the coin by adding Δr to its current position and keep each coordinate within [0, 10].'
+        'Rotate d₀ with R(θ), then add dθ at each step. An out-of-board position is reported without rebound physics.'
     }
   ],
   symbols: [
@@ -66,7 +74,9 @@ export const CARROM_DOCUMENTATION = {
     { symbol: 'd = C − S', name: 'Displacement Vector', meaning: 'The vector pointing from the striker to the coin.' },
     { symbol: '‖d‖₂', name: 'Euclidean Distance', meaning: 'The straight-line distance between the striker and coin.' },
     { symbol: 'd̂', name: 'Unit Direction Vector', meaning: 'A length-one vector pointing in the direction from striker to coin.' },
-    { symbol: 'Δr', name: 'Movement Displacement', meaning: 'The vector added to the coin position for each movement step.' }
+    { symbol: 'Δr', name: 'Movement Displacement', meaning: 'The vector added to the coin position for each Step 3 movement.' },
+    { symbol: 'R(θ)', name: 'Rotation Matrix', meaning: 'The 2 × 2 matrix that rotates a direction counterclockwise by angle θ.' },
+    { symbol: 'dθ', name: 'Rotated Displacement', meaning: 'The displacement R(θ)d₀ added to the coin at each Step 4 movement.' }
   ],
   workedExample: {
     title: 'Finding the Aim Direction',
@@ -85,7 +95,8 @@ export const CARROM_DOCUMENTATION = {
     'Dragging either piece changes the displacement vector and distance immediately.',
     'The unit direction has length one and preserves the direction of the original displacement.',
     'When the striker and coin overlap, no unit direction exists because normalizing the zero vector would divide by zero.',
-    'Adding a displacement changes a position vector while keeping the result within the board boundaries.'
+    'Step 3 adds a displacement to update position.',
+    'Step 4 rotates the displacement direction; out-of-board positions are reported without rebound physics.'
   ],
   applications: [
     { name: 'Robot Navigation', desc: 'Represent a target offset as a vector and normalize it to obtain a heading direction.' },
@@ -96,7 +107,8 @@ export const CARROM_DOCUMENTATION = {
     'A position on the board is represented by a 2D vector.',
     'Subtracting two position vectors gives the direction and distance between them.',
     'Normalizing a nonzero displacement creates a unit direction vector.',
-    'Vector addition updates position, while clamping keeps movement inside the board.'
+    'Vector addition updates position at each step.',
+    'A rotation matrix changes the displacement direction; out-of-board positions are reported without rebound physics.'
   ]
 };
 
