@@ -43,8 +43,7 @@ export const MATRIX_CATEGORIES = [
     shortLabel: 'Advanced',
     description: 'Finding invariant directions and natural scaling factors in transformations',
     iconName: 'Variable',
-    color: 'var(--accent-primary, #C59B67)',
-    hidden: true
+    color: 'var(--accent-primary, #C59B67)'
   },
   {
     id: 'matrix-rank',
@@ -52,8 +51,7 @@ export const MATRIX_CATEGORIES = [
     shortLabel: 'Rank',
     description: 'How much independent information do images, force vectors, and sensor signals contain?',
     iconName: 'Binary',
-    color: 'var(--accent-primary, #C59B67)',
-    hidden: true
+    color: 'var(--accent-primary, #C59B67)'
   },
   {
     id: 'linear-systems',
@@ -61,8 +59,7 @@ export const MATRIX_CATEGORIES = [
     shortLabel: 'Systems',
     description: 'Recover hidden images by inverting linear combinations, unmixing layers, and exploring matrix singularity',
     iconName: 'Split',
-    color: 'var(--accent-primary, #C59B67)',
-    hidden: true
+    color: 'var(--accent-primary, #C59B67)'
   },
   {
     id: 'vector-norms',
@@ -70,8 +67,7 @@ export const MATRIX_CATEGORIES = [
     shortLabel: 'Norms',
     description: 'What is the length of a vector? Unit balls (diamond, circle, square), norm axioms, and image change metrics.',
     iconName: 'Maximize2',
-    color: 'var(--accent-primary, #C59B67)',
-    hidden: true
+    color: 'var(--accent-primary, #C59B67)'
   },
   {
     id: 'qr-decomposition',
@@ -79,8 +75,7 @@ export const MATRIX_CATEGORIES = [
     shortLabel: 'QR Decomp',
     description: 'Perpendicular vectors, orthogonal projections, Gram-Schmidt process, and image factorisation A = QR',
     iconName: 'Compass',
-    color: 'var(--accent-primary, #C59B67)',
-    hidden: true
+    color: 'var(--accent-primary, #C59B67)'
   },
   {
     id: 'qr-matrix-norms',
@@ -88,8 +83,7 @@ export const MATRIX_CATEGORIES = [
     shortLabel: 'QR Norms',
     description: 'Measuring numerical distance between QR code binary matrices with L1, L2, Lmax norms and error correction.',
     iconName: 'QrCode',
-    color: 'var(--accent-primary, #C59B67)',
-    hidden: true
+    color: 'var(--accent-primary, #C59B67)'
   },
   {
     id: 'pca-statistics',
@@ -97,8 +91,7 @@ export const MATRIX_CATEGORIES = [
     shortLabel: 'PCA & Variance',
     description: 'Explore mean, sample variance, covariance matrices, and dominant directions of variation in data',
     iconName: 'Sparkles',
-    color: 'var(--accent-primary, #C59B67)',
-    hidden: true
+    color: 'var(--accent-primary, #C59B67)'
   }
 ];
 
@@ -398,7 +391,6 @@ export const MATRIX_FEATURES = [
     stepNumber: 18,
     code: '18',
     slug: 'eigenvalues-eigenvectors',
-    hidden: true,
     title: 'Eigenvalues & Eigenvectors — Finding Special Directions',
     shortTitle: 'Eigenvectors & Values',
     category: 'eigen-spaces',
@@ -424,7 +416,6 @@ export const MATRIX_FEATURES = [
     stepNumber: 19,
     code: '19',
     slug: 'matrix-rank-information',
-    hidden: true,
     title: 'Rank of a Matrix — Information Redundancy in Images & Physics',
     shortTitle: 'Matrix Rank & Redundancy',
     category: 'matrix-rank',
@@ -451,7 +442,6 @@ export const MATRIX_FEATURES = [
     stepNumber: 20,
     code: '20',
     slug: 'linear-systems-unmixing',
-    hidden: true,
     title: 'System of Linear Equations — Recovering Hidden Images (AX = b)',
     shortTitle: 'Hidden Images (AX = b)',
     category: 'linear-systems',
@@ -479,7 +469,6 @@ export const MATRIX_FEATURES = [
     stepNumber: 21,
     code: '21',
     slug: 'vector-norms-image-distance',
-    hidden: true,
     title: 'Vector Norms — What is Vector Length & Measuring Image Distance',
     shortTitle: 'Vector Norms & Distances',
     category: 'vector-norms',
@@ -526,7 +515,6 @@ export const MATRIX_FEATURES = [
     stepNumber: 22,
     code: '22',
     slug: 'qr-decomposition-gram-schmidt',
-    hidden: true,
     title: 'QR Decomposition — Gram–Schmidt Orthogonalization & Image Reconstruction',
     shortTitle: 'QR Decomposition',
     category: 'qr-decomposition',
@@ -566,7 +554,6 @@ export const MATRIX_FEATURES = [
     stepNumber: 23,
     code: '23',
     slug: 'qr-matrix-norms',
-    hidden: true,
     title: 'How Different Are Two QR Codes? Exploring Matrix Norms',
     shortTitle: 'QR Matrix Norms',
     category: 'qr-matrix-norms',
@@ -610,7 +597,6 @@ export const MATRIX_FEATURES = [
     stepNumber: 24,
     code: '24',
     slug: 'pca-variance-covariance',
-    hidden: true,
     title: 'Discovering Principal Component Analysis (PCA)',
     shortTitle: 'PCA: Variance & Cov',
     category: 'pca-statistics',
@@ -643,7 +629,7 @@ export const MATRIX_FEATURES = [
   }
 ];
 
-export const MATRIX_MAX_VISIBLE_STEP = 17;
+export const MATRIX_MAX_VISIBLE_STEP = 24;
 
 export const MATRIX_VISIBLE_FEATURES = MATRIX_FEATURES.filter(
   (f) => !f.hidden && f.stepNumber <= MATRIX_MAX_VISIBLE_STEP

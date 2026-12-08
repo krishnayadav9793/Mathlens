@@ -105,7 +105,7 @@ export default function CurriculumScreen({ onSelectStep, onSelectFeature, onOpen
             <section key={cat.id} className="curriculum-chapter-section">
               <div className="chapter-header-row">
                 <div className="chapter-header-left">
-                  <span className="chapter-index-pill">0{idx + 1}</span>
+                  <span className="chapter-index-pill">{String(idx + 1).padStart(2, '0')}</span>
                   <div className="chapter-header-info">
                     <div className="chapter-title-group">
                       <h2 className="chapter-headline">{cat.label}</h2>

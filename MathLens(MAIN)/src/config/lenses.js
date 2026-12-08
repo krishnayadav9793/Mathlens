@@ -15,10 +15,9 @@ export const LENSES = [
     id: 'sports',
     name: 'SportLens',
     shortName: 'SportLens',
-    hidden: true,
     tagline: 'Games & Sports Linear Algebra',
     description:
-      'Analyze Rubik’s Cube rotation groups and Carrom board displacement vectors through interactive game labs.',
+      'Analyze Rubik’s Cube rotation groups, Carrom board displacement vectors, and Tic-Tac-Toe game matrices through interactive game labs.',
     icon: Trophy,
     accent: 'var(--accent-primary, #C59B67)'
   },
@@ -26,10 +25,9 @@ export const LENSES = [
     id: 'art',
     name: 'ArtLens',
     shortName: 'ArtLens',
-    hidden: true,
     tagline: 'Symmetry, Color & Patterns',
     description:
-      'Upcoming creative linear algebra modules covering tessellations, color mixing spaces, and Fourier line art.',
+      'Explore 2 × N coordinate geometry matrices for shapes, spirals, and floral patterns, alongside upcoming tessellations and Fourier labs.',
     icon: Palette,
     accent: 'var(--accent-primary, #C59B67)'
   }
