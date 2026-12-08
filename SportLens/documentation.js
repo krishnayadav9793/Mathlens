@@ -112,7 +112,85 @@ export const CARROM_DOCUMENTATION = {
   ]
 };
 
+export const TICTAC_DOCUMENTATION = {
+  code: 'Sport 03',
+  title: 'TicTacLens — Matrix Representation & Addition on a Game Board',
+  category: 'SportLens • Board & Pattern Matrix',
+  oneLiner:
+    'Encode Tic-Tac-Toe moves as matrices and track the live board state through matrix addition.',
+  formula: 'A_n = A_0 + M_1 + M_2 + \\dots + M_n, \\quad X = 1, \\; O = -1, \\; \\text{Empty} = 0',
+  formulaDisplay: 'Aₙ = A₀ + M₁ + M₂ + … + Mₙ',
+  whatIsThis:
+    'TicTacLens maps an interactive n × n Tic-Tac-Toe board directly to an n × n numerical matrix. Empty cells store 0, X moves store +1, and O moves store −1, turning every turn into a matrix addition step.',
+  whyNeedIt:
+    'Representing game boards as matrices allows computers to evaluate winning rows, columns, and diagonals algebraically, scale seamlessly from 3 × 3 to 5 × 5 or 10 × 10 grids, and update states cleanly via matrix addition.',
+  subsections: [
+    {
+      title: 'Zero Matrix & Numeric Encoding',
+      content:
+        'An empty n × n board starts as the zero matrix A₀. Assigning X → +1 and O → −1 gives opposite signs to competing players so row/column/diagonal sums reveal near-wins and winning lines.',
+      formula: 'A_0 = 0_{n \\times n}, \\quad A_{ij} \\in \\{-1, 0, +1\\}'
+    },
+    {
+      title: 'Moves as Sparse Matrices & Matrix Addition',
+      content:
+        'Each move at (r, c) is a matrix Mₖ with a single nonzero entry (+1 or −1) at (r, c). Summing all move matrices onto A₀ reconstructs the current board state.',
+      formula: 'A_n = A_0 + \\sum_{k=1}^{n} M_k'
+    }
+  ],
+  howItWorks: [
+    {
+      step: 1,
+      title: 'Select Board Size',
+      description: 'Switch between 3 × 3, 5 × 5, and 10 × 10 grids to adjust matrix dimensions.'
+    },
+    {
+      step: 2,
+      title: 'Place X or O on the Board',
+      description: 'Click any cell to cycle it through X (+1), O (−1), and Empty (0).'
+    },
+    {
+      step: 3,
+      title: 'Observe the Live Board Matrix',
+      description: 'Watch the numerical matrix update immediately alongside the visual game grid.'
+    }
+  ],
+  symbols: [
+    { symbol: 'A_0', name: 'Initial Zero Matrix', meaning: 'All-zero n × n matrix representing an empty board.' },
+    { symbol: 'M_k', name: 'k-th Move Matrix', meaning: 'Matrix containing +1 (for X) or −1 (for O) at the played cell.' },
+    { symbol: 'A_n', name: 'Current Board Matrix', meaning: 'Matrix sum of the initial board and all active moves.' }
+  ],
+  workedExample: {
+    title: 'Adding Two Moves on a 3 × 3 Board',
+    input: 'X plays top-left (0, 0) and O plays center (1, 1):',
+    matrixDisplay: [
+      [1, 0, 0],
+      [0, -1, 0],
+      [0, 0, 0]
+    ],
+    calculation:
+      'M₁[0,0] = +1, M₂[1,1] = −1\n' +
+      'A₂ = A₀ + M₁ + M₂ = [[1, 0, 0], [0, -1, 0], [0, 0, 0]]',
+    output: 'Every entry reflects the exact player symbol at that coordinate.'
+  },
+  observations: [
+    'An empty board always corresponds to the zero matrix of matching dimension n × n.',
+    'Because X = +1 and O = −1, a full winning line of n X’s sums to +n and n O’s sums to −n.',
+    'Matrix addition scales uniformly whether the board is 3 × 3, 5 × 5, or 10 × 10.'
+  ],
+  applications: [
+    { name: 'Game AI & State Evaluation', desc: 'Evaluate board states and winning patterns using matrix sums.' },
+    { name: 'Grid Simulation & Cellular Automata', desc: 'Represent discrete spatial states inside 2D numeric arrays.' }
+  ],
+  keyTakeaways: [
+    'Game boards translate naturally into n × n matrices.',
+    'Discrete player symbols map to signed integers (+1, −1, 0).',
+    'Sequential turns correspond to matrix addition over sparse move matrices.'
+  ]
+};
+
 export const SPORT_DOCUMENTATION = {
   rubik: RUBRICS_DOCUMENTATION,
-  carrom: CARROM_DOCUMENTATION
+  carrom: CARROM_DOCUMENTATION,
+  tictac: TICTAC_DOCUMENTATION
 };

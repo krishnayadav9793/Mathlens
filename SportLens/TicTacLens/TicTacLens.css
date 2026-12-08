@@ -1,10 +1,13 @@
 .tictaclens {
-  --ttl-border: #dce2ea;
-  --ttl-muted: #667085;
-  --ttl-accent: #6558d3;
+  --ttl-border: var(--border-color, #dce2ea);
+  --ttl-muted: var(--text-secondary, #667085);
+  --ttl-accent: var(--accent-primary, #6558d3);
 
-  color: #202536;
+  color: var(--text-primary, #202536);
   width: 100%;
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 1.25rem 1rem;
   font-family: inherit;
 }
 
@@ -53,7 +56,7 @@
   border: 1px solid var(--ttl-border);
   border-radius: 14px;
   padding: 18px;
-  background: #fff;
+  background: var(--bg-card, #fff);
 }
 
 .tictaclens-board-panel {
@@ -74,7 +77,7 @@
 .tictaclens-reset,
 .tictaclens-size-selector button {
   border: 1px solid var(--ttl-border);
-  background: #fff;
+  background: var(--bg-secondary, #fff);
   border-radius: 8px;
   padding: 7px 11px;
   cursor: pointer;
@@ -116,7 +119,7 @@
 
   border: 0;
 
-  background: #f8f9fc;
+  background: var(--bg-secondary, #f8f9fc);
 
   cursor: pointer;
 
@@ -124,7 +127,7 @@
 
   font-weight: 700;
 
-  color: #30384b;
+  color: var(--text-primary, #30384b);
 }
 
 .tictaclens-board-10 .tictaclens-cell {
@@ -174,7 +177,7 @@
 
   padding: 5px;
 
-  background: #f2f3f8;
+  background: var(--bg-secondary, #f2f3f8);
 
   border-radius: 5px;
 
@@ -231,7 +234,7 @@
 .tictaclens-equation {
   padding: 12px;
   border-radius: 8px;
-  background: #f2f3f8;
+  background: var(--bg-secondary, #f2f3f8);
   text-align: center;
   font-weight: 700;
 }

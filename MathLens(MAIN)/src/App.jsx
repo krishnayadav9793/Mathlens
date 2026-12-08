@@ -143,7 +143,7 @@ function parseInitialSelection() {
     return {
       lens: 'sports',
       step: 1,
-      lab: labParam === 'carrom' ? 'carrom' : 'rubik'
+      lab: labParam === 'carrom' ? 'carrom' : labParam === 'tictac' ? 'tictac' : 'rubik'
     };
   }
   if (lensParam === 'art' && isLensVisible('art')) {

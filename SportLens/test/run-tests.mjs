@@ -100,10 +100,13 @@ console.log('Test Group 1: RubikLens Cube & Rotation Matrix Engine');
 
 console.log('\nTest Group 2: SportLens Registry, Docs & Structure');
 {
-  assert(SPORT_FEATURES.length === 2, `2 SportLens games registered (got ${SPORT_FEATURES.length})`);
-  assert(SPORT_VISIBLE_FEATURES.length === 2, 'Both RubikLens and CarromLens are visible');
+  assert(SPORT_FEATURES.length === 3, `3 SportLens games registered (got ${SPORT_FEATURES.length})`);
+  assert(SPORT_VISIBLE_FEATURES.length === 3, 'RubikLens, CarromLens, and TicTacLens are visible');
   assert(RUBRICS_DOCUMENTATION && typeof RUBRICS_DOCUMENTATION.title === 'string', 'RUBRICS_DOCUMENTATION is defined');
-  assert(SPORT_DOCUMENTATION.rubik && SPORT_DOCUMENTATION.carrom, 'SPORT_DOCUMENTATION includes rubik and carrom');
+  assert(
+    SPORT_DOCUMENTATION.rubik && SPORT_DOCUMENTATION.carrom && SPORT_DOCUMENTATION.tictac,
+    'SPORT_DOCUMENTATION includes rubik, carrom, and tictac'
+  );
 
   const requiredFiles = [
     'registry.js',
@@ -125,7 +128,10 @@ console.log('\nTest Group 2: SportLens Registry, Docs & Structure');
     'CarromLens/math/carrom.js',
     'CarromLens/steps/Step1CoordinateBoard.jsx',
     'CarromLens/steps/Step2DirectionVector.jsx',
-    'CarromLens/steps/Step3VectorMovement.jsx'
+    'CarromLens/steps/Step3VectorMovement.jsx',
+    'TicTacLens/TicTacLensModule.jsx',
+    'TicTacLens/components/Board.jsx',
+    'TicTacLens/math/matrix.js'
   ];
 
   for (const relPath of requiredFiles) {
