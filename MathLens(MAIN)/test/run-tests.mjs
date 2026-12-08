@@ -28,10 +28,15 @@ import {
 
 import {
   DEFAULT_PCA_1D,
+  DEFAULT_PCA_2D,
   PCA_2D_PRESETS,
   computeMean,
   computeSampleVariance,
   computeSampleCovariance,
+  centerPoints,
+  computeCovarianceFromCentered,
+  projectPointsOntoAngle,
+  computeVarianceSweep,
   analyze2D
 } from '../../shared/core/math/pca.js';
 
@@ -180,6 +185,35 @@ console.log('\nTest Group 3: Vector Norms & Lp Metrics');
 
   const zeroNonlin = analyze2D(PCA_2D_PRESETS.zeroNonlinear.points);
   assertClose(zeroNonlin.covXY, 0, 'PCA 2D nonlinear U-curve has exact zero covariance');
+
+  // PCA Steps 3–6 checks on PDF dataset X=[1..5], Y=[2,3,3,5,7]
+  const pdfStats = analyze2D(DEFAULT_PCA_2D);
+  assertClose(pdfStats.meanX, 3, 'PCA Step 3/4 mean X equals 3');
+  assertClose(pdfStats.meanY, 4, 'PCA Step 3/4 mean Y equals 4');
+  assertClose(pdfStats.varX, 2.5, 'PCA Step 3 Var(X) equals 2.5');
+  assertClose(pdfStats.varY, 4, 'PCA Step 3 Var(Y) equals 4');
+  assertClose(pdfStats.covXY, 3, 'PCA Step 3 Cov(X,Y) equals 3');
+
+  const { centeredPoints } = centerPoints(DEFAULT_PCA_2D);
+  assertClose(computeMean(centeredPoints.map(p => p[0])), 0, 'PCA Step 4 centred mean X equals 0');
+  assertClose(computeMean(centeredPoints.map(p => p[1])), 0, 'PCA Step 4 centred mean Y equals 0');
+  const covFromAc = computeCovarianceFromCentered(centeredPoints);
+  assertClose(covFromAc[0][0], 2.5, 'PCA Step 4 (1/(n-1)) Ac^T Ac [0][0] === 2.5');
+  assertClose(covFromAc[0][1], 3, 'PCA Step 4 (1/(n-1)) Ac^T Ac [0][1] === 3');
+  assertClose(covFromAc[1][1], 4, 'PCA Step 4 (1/(n-1)) Ac^T Ac [1][1] === 4');
+
+  const proj0 = projectPointsOntoAngle(centeredPoints, pdfStats.covarianceMatrix, 0);
+  assertClose(proj0.projectedVariance, 2.5, 'PCA Step 5 at 0 deg equals Var(X)=2.5');
+  assertClose(proj0.projectedVariance, proj0.quadraticFormVariance, 'PCA Step 5 Var(p) === u^T C u at 0 deg');
+
+  const proj90 = projectPointsOntoAngle(centeredPoints, pdfStats.covarianceMatrix, 90);
+  assertClose(proj90.projectedVariance, 4, 'PCA Step 5 at 90 deg equals Var(Y)=4');
+
+  const sweep = computeVarianceSweep(pdfStats.covarianceMatrix, 1);
+  assertClose(sweep.maxSample.angleDeg, 52, 'PCA Step 5 max variance angle near 52 deg', 1.1);
+  assertClose(pdfStats.lambda1, 6.342, 'PCA Step 6 eigenvalue lambda1 ≈ 6.342', 0.002);
+  assertClose(pdfStats.lambda2, 0.158, 'PCA Step 6 eigenvalue lambda2 ≈ 0.158', 0.002);
+  assertClose(pdfStats.dotProduct, 0, 'PCA Step 6 eigenvectors are orthogonal (v1 . v2 = 0)', 1e-9);
 }
 
 // 4. Feature Registry & Modules Integrity (MatrixLens, SportLens, ArtLens)
@@ -188,7 +222,7 @@ console.log('\nTest Group 4: Segregated Lenses Registry & Documentation Complete
   assert(MATRIX_FEATURES.length === 24, `All 24 MatrixLens laboratories registered (got ${MATRIX_FEATURES.length})`);
   assert(MATRIX_VISIBLE_FEATURES.length === 17, `17 visible MatrixLens laboratories active (got ${MATRIX_VISIBLE_FEATURES.length})`);
   assert(MATRIX_CATEGORIES.length >= 4, `MatrixLens chapters defined (got ${MATRIX_CATEGORIES.length})`);
-  assert(SPORT_FEATURES.length === 2 && SPORT_VISIBLE_FEATURES.length === 2, 'SportLens registers RubikLens & CarromLens');
+  assert(SPORT_FEATURES.length === 3 && SPORT_VISIBLE_FEATURES.length === 3, 'SportLens registers RubikLens, CarromLens & TicTacLens');
   assert(ART_FEATURES.length === 1 && ART_VISIBLE_FEATURES.length === 1 && ART_COMING_SOON.length >= 3, 'ArtLens Module 1 (Art 01) & roadmap registered');
 
   for (const feat of MATRIX_FEATURES) {

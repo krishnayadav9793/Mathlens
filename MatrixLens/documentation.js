@@ -2577,87 +2577,101 @@ export const MODULE_DOCUMENTATION = {
     code: '24',
     title: 'Discovering Principal Component Analysis (PCA)',
     category: 'PCA & Statistical Foundations',
-    oneLiner: 'Understand mean, variance, and covariance to uncover dominant directions of variation in data.',
-    formula: '\\text{Var}(X) = \\frac{1}{n-1}\\sum_{i=1}^{n}(x_i - \\bar{X})^2, \\quad \\text{Cov}(X, Y) = \\frac{1}{n-1}\\sum_{i=1}^{n}(x_i - \\bar{X})(y_i - \\bar{Y})',
-    formulaDisplay: 'Var(X) = Cov(X, X),  Cov(X, Y) = (1/(n−1)) ∑ (xᵢ − X̄)(yᵢ − Ȳ)',
+    oneLiner: 'Move from mean, variance, and covariance matrices through mean centring and orthogonal projections to eigenvalues and principal components.',
+    formula: 'C = \\frac{1}{n-1} A_c^T A_c, \\quad \\sigma_\\theta^2 = u^T C u, \\quad C v = \\lambda v',
+    formulaDisplay: 'C = (1/(n−1)) AᶜᵀAᶜ,  σ²(θ) = uᵀCu,  Cv = λv',
     whatIsThis:
-      'Principal Component Analysis (PCA) identifies the directions along which data varies the most so high-dimensional datasets can be summarized in fewer dimensions without losing essential structure. It builds directly on two foundational statistics: variance (1D spread) and covariance (how two variables move together).',
+      'Principal Component Analysis (PCA) identifies the orthogonal directions along which data varies the most so datasets can be summarized in fewer dimensions while preserving maximum variance. This 6-step geometric intuition module builds from 1D mean and variance through 2D covariance, covariance matrices, mean centring, directional projection variance, and finally eigendecomposition Cv = λv.',
     whyNeedIt:
-      'Before projecting data onto principal components, we need to measure how spread out each variable is and whether pairs of variables vary together or independently. Together, these quantities form the covariance matrix whose eigenvectors are the principal components.',
+      'Raw coordinate axes (X and Y) rarely align with the true dominant spread of a dataset. By building the covariance matrix C = (1/(n−1)) AᶜᵀAᶜ and solving Cv = λv, PCA automatically discovers orthogonal principal components that capture the maximum possible variance.',
     subsections: [
       {
-        title: 'Step 1: Mean and Variance (1D Spread)',
+        title: 'Steps 1 & 2: Mean, Variance, and Covariance',
         content:
-          'Given n observations x₁, …, xₙ, the sample mean X̄ gives their center, and the sample variance Var(X) averages the squared deviations from that center. Shifting all points equally moves X̄ without changing Var(X); collapsing all points to the same value makes Var(X) = 0.',
-        formula: '\\bar{X} = \\frac{1}{n}\\sum_{i=1}^{n} x_i, \\quad \\text{Var}(X) = \\frac{1}{n-1}\\sum_{i=1}^{n}(x_i - \\bar{X})^2'
+          'Sample mean X̄ locates the center and sample variance Var(X) = (1/(n−1))∑(xᵢ − X̄)² measures 1D spread (invariant to uniform shifts, zero when all points coincide). Extending to 2D gives Cov(X, Y) = (1/(n−1))∑(xᵢ − X̄)(yᵢ − Ȳ), with Var(X) = Cov(X, X).',
+        formula: '\\text{Var}(X) = \\frac{1}{n-1}\\sum_{i=1}^{n}(x_i - \\bar{X})^2, \\quad \\text{Cov}(X, Y) = \\frac{1}{n-1}\\sum_{i=1}^{n}(x_i - \\bar{X})(y_i - \\bar{Y})'
       },
       {
-        title: 'Step 2: Covariance (How Two Variables Vary Together)',
+        title: 'Steps 3 & 4: Covariance Matrix C and Mean Centring',
         content:
-          'Extending from 1D to 2D introduces pairs (xᵢ, yᵢ). Multiplying deviations (xᵢ − X̄)(yᵢ − Ȳ) yields positive contributions when both points are above or both are below their means, and negative contributions when they deviate in opposite directions. Note that Var(X) = Cov(X, X).',
-        formula: '\\text{Cov}(X, Y) = \\frac{1}{n-1}\\sum_{i=1}^{n}(x_i - \\bar{X})(y_i - \\bar{Y}), \\quad \\text{Var}(X) = \\text{Cov}(X, X)'
+          'Combining variances on the diagonal and covariances off-diagonal yields a symmetric matrix C. Subtracting (X̄, Ȳ) shifts the data mean to (0, 0) to form Aᶜ without altering relative distances or C, enabling the compact product C = (1/(n−1)) AᶜᵀAᶜ.',
+        formula: 'C = \\begin{bmatrix} \\text{Var}(X) & \\text{Cov}(X, Y) \\\\ \\text{Cov}(Y, X) & \\text{Var}(Y) \\end{bmatrix} = \\frac{1}{n-1} A_c^T A_c'
       },
       {
-        title: 'The 2 × 2 Covariance Matrix & PCA',
+        title: 'Steps 5 & 6: Directional Variance and Eigendecomposition',
         content:
-          'Packing Var(X), Var(Y), and Cov(X, Y) into a symmetric matrix Σ lets PCA find the eigenvector pointing along maximum data variance.',
-        formula: '\\Sigma = \\begin{bmatrix} \\text{Var}(X) & \\text{Cov}(X, Y) \\\\ \\text{Cov}(X, Y) & \\text{Var}(Y) \\end{bmatrix}'
+          'Projecting centred points onto u = [cosθ, sinθ]ᵀ gives pᵢ = xᶜᵢ cosθ + yᶜᵢ sinθ with variance σ²(θ) = uᵀCu. The maximum and minimum variance directions are 90° apart and match the normalized orthogonal eigenvectors and eigenvalues of Cv = λv.',
+        formula: 'p_i = x_{c,i}\\cos\\theta + y_{c,i}\\sin\\theta, \\quad \\sigma_\\theta^2 = u^T C u, \\quad C v = \\lambda v'
       }
     ],
     howItWorks: [
       {
         step: 1,
-        title: 'Compute the Mean',
-        description: 'Find the balance point X̄ = (1/n) ∑ xᵢ of the points on the number line.'
+        title: 'Measure 1D Spread (Mean & Variance)',
+        description: 'Explore X = [1, 2, 3, 4, 5] on a number line to see how X̄ = 3 and Var(X) = 2.5 respond to moving, collapsing, or shifting points.'
       },
       {
         step: 2,
-        title: 'Measure Squared Deviations',
-        description: 'Square each offset (xᵢ − X̄)² and divide by n − 1 to obtain the sample variance Var(X).'
+        title: 'Measure 2D Co-Movement (Covariance)',
+        description: 'Compare positive, negative, and zero covariance (including nonlinear patterns with zero linear association).'
       },
       {
         step: 3,
-        title: 'Extend to 2D Pairs (X, Y)',
-        description: 'Center both variables around (X̄, Ȳ) and multiply paired deviations (xᵢ − X̄)(yᵢ − Ȳ).'
+        title: 'Build the Symmetric Covariance Matrix C',
+        description: 'Combine Var(X), Var(Y), and Cov(X, Y) into the 2 × 2 symmetric matrix C from data matrix A.'
       },
       {
         step: 4,
-        title: 'Interpret the Covariance Sign & Matrix',
-        description: 'Positive covariance signals variables rising together, negative covariance signals opposite motion, and zero covariance indicates no linear association.'
+        title: 'Centre the Data at the Origin',
+        description: 'Subtract (X̄, Ȳ) to form Aᶜ with mean (0, 0) and compute C = (1/(n−1)) AᶜᵀAᶜ.'
+      },
+      {
+        step: 5,
+        title: 'Rotate & Project (0° to 180°)',
+        description: 'Sweep angle θ to project Aᶜ onto u = [cosθ, sinθ]ᵀ and locate the orthogonal max/min variance angles.'
+      },
+      {
+        step: 6,
+        title: 'Solve Cv = λv (Principal Components)',
+        description: 'Extract orthogonal eigenvectors (PC1, PC2) and eigenvalues (λ₁, λ₂) directly matching the directional extrema.'
       }
     ],
     symbols: [
-      { symbol: '\\bar{X}', name: 'Sample Mean', meaning: 'Average value (center) of the X observations.' },
-      { symbol: '\\text{Var}(X)', name: 'Sample Variance', meaning: 'Average squared deviation from the mean (with n − 1 denominator).' },
-      { symbol: '\\text{Cov}(X, Y)', name: 'Sample Covariance', meaning: 'Measure of linear co-movement between X and Y.' },
-      { symbol: '\\Sigma', name: 'Covariance Matrix', meaning: 'Symmetric matrix storing variances on the diagonal and covariances off-diagonal.' }
+      { symbol: 'A, A_c', name: 'Data & Centred Matrices', meaning: 'n × 2 coordinate matrix A and mean-centred matrix Aᶜ with mean (0, 0).' },
+      { symbol: 'C', name: 'Covariance Matrix', meaning: 'Symmetric 2 × 2 matrix (1/(n−1)) AᶜᵀAᶜ storing variances and covariances.' },
+      { symbol: 'u(\\theta)', name: 'Unit Direction Vector', meaning: '[cosθ, sinθ]ᵀ defining a projection line through the origin.' },
+      { symbol: '\\lambda_1, \\lambda_2', name: 'Eigenvalues', meaning: 'Variances along principal directions PC1 and PC2.' },
+      { symbol: 'v_1, v_2', name: 'Eigenvectors (PC1, PC2)', meaning: 'Orthogonal unit vectors pointing along maximum and minimum data variation.' }
     ],
     workedExample: {
-      title: 'Mean and Sample Variance of X = [1, 2, 3, 4, 5]',
-      input: 'Five equally spaced points X = [1, 2, 3, 4, 5]:',
-      matrixDisplay: [[1, 2, 3, 4, 5]],
+      title: '6-Step PCA Walkthrough for X=[1,2,3,4,5], Y=[2,3,3,5,7]',
+      input: '5 × 2 data matrix A with mean (X̄, Ȳ) = (3, 4):',
+      matrixDisplay: [
+        [2.5, 3],
+        [3, 4]
+      ],
       calculation:
-        'Mean: X̄ = (1 + 2 + 3 + 4 + 5) / 5 = 15 / 5 = 3\n' +
-        'Deviations: [-2, -1, 0, +1, +2]\n' +
-        'Squared deviations: [4, 1, 0, 1, 4], sum = 10\n' +
-        'Var(X) = 10 / (5 - 1) = 10 / 4 = 2.5',
-      output: 'The mean is 3 and the sample variance is 2.5.'
+        'Var(X) = 2.5, Var(Y) = 4, Cov(X, Y) = 3 → C = [[2.5, 3], [3, 4]]\n' +
+        'Centre data: Aᶜ = [[-2,-2], [-1,-1], [0,-1], [1,2], [2,3]]\n' +
+        'Directional sweep: max variance ≈ 6.342 at θ ≈ 52.0°, min ≈ 0.158 at θ ≈ 142.0°\n' +
+        'Eigenvalues of C: λ₁ ≈ 6.342, λ₂ ≈ 0.158 (orthogonal eigenvectors 90° apart)',
+      output: 'PC1 captures 6.342 / 6.5 ≈ 97.6% of total variance along a single 1D direction.'
     },
     observations: [
-      'Moving points farther apart increases squared deviations and raises Var(X).',
-      'Setting all points equal makes every deviation zero, giving Var(X) = 0.',
-      'Adding a constant c to every point shifts X̄ by c while leaving Var(X) unchanged.',
-      'Zero covariance means no linear association—nonlinear patterns like a symmetric U-curve can still have Cov(X, Y) = 0.'
+      'Shifting all points equally changes the mean but leaves variance and covariance unchanged.',
+      'Mean centring shifts the dataset mean to (0, 0) while preserving pairwise distances and C.',
+      'Diagonal entries of C are always non-negative variances; off-diagonal entries are symmetric covariances.',
+      'Maximum and minimum directional variance angles are always 90° apart and match the eigenvectors of C.'
     ],
     applications: [
-      { name: 'Dimensionality Reduction (PCA)', desc: 'Project high-dimensional features onto directions of maximum variance.' },
-      { name: 'Image Compression & Eigenfaces', desc: 'Find dominant pixel covariance directions across face datasets.' },
-      { name: 'Data Analytics & Finance', desc: 'Measure how pairs of measurements or asset returns co-move.' }
+      { name: 'Dimensionality Reduction (PCA)', desc: 'Project high-dimensional features onto top k principal components.' },
+      { name: 'Image Compression & Eigenfaces', desc: 'Represent face and image patches compactly using dominant variance eigenvectors.' },
+      { name: 'Pattern Recognition & Noise Filtering', desc: 'Discard low-eigenvalue directions (e.g. λ₂) while preserving primary signal variance.' }
     ],
     keyTakeaways: [
-      'Variance measures the spread of a single variable; shifting all values equally leaves variance unchanged.',
-      'Covariance generalizes variance to two variables: Var(X) = Cov(X, X).',
-      'The covariance matrix encodes both individual spreads and pairwise linear relationships for PCA.'
+      'Variance measures 1D spread and covariance measures pairwise linear co-variation.',
+      'Mean centring lets us compute C compactly via C = (1/(n−1)) AᶜᵀAᶜ.',
+      'The eigenvectors of C give the orthogonal principal directions and the eigenvalues give the exact variance along each.'
     ]
   }
 };

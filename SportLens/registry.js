@@ -89,6 +89,39 @@ export const SPORT_FEATURES = [
       'coin movement',
       'sports'
     ]
+  },
+  {
+    id: 'tictac',
+    lens: 'sports',
+    labId: 'tictac',
+    code: 'Sport 03',
+    slug: 'tictac',
+    title: 'TicTacLens — Matrix Representation & Addition on a Game Board',
+    shortTitle: 'TicTacLens',
+    category: 'sport-games',
+    categoryLabel: 'SportLens • Board & Pattern Matrix',
+    iconName: 'Grid',
+    formula: 'Aₙ = A₀ + M₁ + M₂ + … + Mₙ  (X = 1, O = −1, Empty = 0)',
+    rawFormula: 'A_n = A_0 + M_1 + M_2 + \\dots + M_n, \\quad X = 1,\\; O = -1,\\; \\text{Empty} = 0',
+    summary:
+      'Represent 3×3, 5×5, and 10×10 Tic-Tac-Toe boards as integer matrices (1, −1, 0) and see how each move updates the board state via matrix addition.',
+    concepts: [
+      'Zero Matrix A₀ as Initial Empty Board',
+      'Symbolic-to-Numeric Encoding (X = 1, O = −1, Empty = 0)',
+      'Move Matrices Mₖ and Matrix Addition Aₙ = A₀ + ∑Mₖ',
+      'Scaling Board Dimensions (3×3, 5×5, 10×10)'
+    ],
+    keywords: [
+      'tictac',
+      'tictactoe',
+      'tictaclens',
+      'tic tac toe',
+      'board matrix',
+      'zero matrix',
+      'matrix addition',
+      'pattern representation',
+      'sports'
+    ]
   }
 ];
 

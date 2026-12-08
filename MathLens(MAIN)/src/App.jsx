@@ -143,7 +143,7 @@ function parseInitialSelection() {
     return {
       lens: 'sports',
       step: 1,
-      lab: labParam === 'carrom' ? 'carrom' : 'rubik'
+      lab: labParam === 'carrom' ? 'carrom' : labParam === 'tictac' ? 'tictac' : 'rubik'
     };
   }
   if (lensParam === 'art' && isLensVisible('art')) {
@@ -158,9 +158,10 @@ function parseInitialSelection() {
     const parsed = parseInt(stepParam, 10);
     if (parsed === 25 && isLensVisible('sports')) return { lens: 'sports', step: 1, lab: 'carrom' };
     if (!isNaN(parsed) && parsed >= 1) {
+      const isMatrixStep = FEATURES.some((f) => f.lens === 'matrix' && f.stepNumber === parsed);
       return {
         lens: 'matrix',
-        step: Math.min(MAX_VISIBLE_STEP, parsed),
+        step: isMatrixStep ? parsed : Math.min(MAX_VISIBLE_STEP, parsed),
         lab: null
       };
     }
@@ -274,8 +275,11 @@ export default function App() {
         openSelection({ lens: 'sports', step: 1, lab: 'carrom' });
         return;
       }
+      const isMatrixStep = FEATURES.some((f) => f.lens === 'matrix' && f.stepNumber === parsedStep);
       const validStep = !isNaN(parsedStep)
-        ? Math.max(1, Math.min(MAX_VISIBLE_STEP, parsedStep))
+        ? isMatrixStep
+          ? parsedStep
+          : Math.max(1, Math.min(MAX_VISIBLE_STEP, parsedStep))
         : 1;
       openSelection({ lens: 'matrix', step: validStep, lab: null });
     },
