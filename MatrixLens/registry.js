@@ -616,16 +616,17 @@ export const MATRIX_FEATURES = [
     category: 'pca-statistics',
     categoryLabel: 'PCA & Statistical Foundations',
     iconName: 'Sparkles',
-    formula: 'Var(X) = Cov(X, X),  Cov(X, Y) = (1/(n−1)) ∑ (xᵢ − X̄)(yᵢ − Ȳ)',
-    rawFormula: '\\text{Var}(X) = \\frac{1}{n-1}\\sum_{i=1}^n (x_i - \\bar{X})^2, \\quad \\text{Cov}(X, Y) = \\frac{1}{n-1}\\sum_{i=1}^n (x_i - \\bar{X})(y_i - \\bar{Y})',
+    formula: 'C = (1/(n−1)) AᶜᵀAᶜ,  σ²(θ) = uᵀCu,  Cv = λv',
+    rawFormula: 'C = \\frac{1}{n-1} A_c^T A_c, \\quad \\sigma_\\theta^2 = u^T C u, \\quad C v = \\lambda v',
     summary:
-      'Can we describe data using fewer dimensions without losing important information? Explore 1D mean and variance on a number line, then extend to 2D covariance and dominant directions.',
+      'Explore PCA through 6 geometric steps: 1D mean & variance, 2D covariance, covariance matrix C, animated mean centring, directional projection (0°–180°), and eigenvalues/eigenvectors Cv = λv.',
     concepts: [
-      'Sample Mean & Deviation from Center',
-      'Sample Variance as 1D Spread',
-      'Shift Invariance of Variance',
-      '2D Sample Covariance (Positive, Negative, Zero)',
-      '2 × 2 Covariance Matrix & Dominant Direction (PC1)'
+      'Sample Mean & Variance (1D Spread)',
+      '2D Covariance (Positive, Negative, Zero)',
+      'Symmetric Covariance Matrix C',
+      'Mean Centring & Compact Form C = (1/(n−1)) AᶜᵀAᶜ',
+      'Directional Variance σ²(θ) = uᵀCu & Projection',
+      'Eigenvalues & Orthogonal Principal Components (Cv = λv)'
     ],
     keywords: [
       'pca',
