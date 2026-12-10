@@ -1,0 +1,8 @@
+{
+  "name": "@mathlens/gps-lens",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test/gpsMath.test.mjs"
+  }
+}
