@@ -93,6 +93,95 @@ export const BASIC_SHAPES_DOCUMENTATION = {
   ]
 };
 
+export const SHAPE_ADDITION_DOCUMENTATION = {
+  code: 'Art 02',
+  title: 'Module 2: Create Basic Geometric Shapes Using Addition',
+  category: 'ArtLens • Matrix & Vector Addition',
+  oneLiner:
+    'Combine simple shapes on a common pixel grid via matrix addition (A + B = B + A) and trace looping curves by adding parametric coordinate vectors r(t) = a·r₁(t) + b·r₂(t).',
+  formula:
+    'R = \\sum_{k=1}^{m} M_k, \\quad \\mathbf{r}(t) = a\\begin{pmatrix} R\\cos t \\\\ R\\sin t \\end{pmatrix} + b\\begin{pmatrix} r\\cos(nt) \\\\ r\\sin(nt) \\end{pmatrix}',
+  formulaDisplay: 'R = A + B = B + A,   r(t) = a·r₁(t) + b·r₂(t)',
+  whatIsThis:
+    'Complex illustrations and symmetric patterns can be built by adding simpler mathematical building blocks together. In Step 1, each shape is represented as a binary matrix on a shared pixel grid so matrix addition directly superposes shapes and highlights overlapping pixels. In Step 2, two circular trajectory vectors are added tip-to-tail—and weighted as linear combinations—to generate rich looping spirograph curves.',
+  whyNeedIt:
+    'Matrix addition and linear combinations of vectors are two of the most fundamental operations in linear algebra. Seeing them produce recognizable art—such as a circle + triangle, a flower motif, a fish motif, and multi-loop parametric curves—makes commutativity (A + B = B + A) and vector superposition immediately tangible.',
+  subsections: [
+    {
+      title: 'Step 1: Superposition of Shapes on a Common Pixel Grid',
+      content:
+        'Each shape k is rasterized onto a common G × G grid matrix Mₖ where 1 marks occupied pixels and 0 marks background. Adding the matrices element-wise produces R = M₁ + M₂ + … + Mₘ: cells equal to 1 belong to a single shape, while cells ≥ 2 mark overlapping regions. Because entry-wise addition is commutative, A + B = B + A yields the exact same artwork regardless of order.',
+      formula: 'R_{i,j} = (A + B)_{i,j} = A_{i,j} + B_{i,j} = (B + A)_{i,j}'
+    },
+    {
+      title: 'Step 2: Addition & Linear Combinations of Coordinate Vectors',
+      content:
+        'Adding two circular vectors r₁(t) and r₂(t), where r₂ traverses n revolutions per turn of r₁, produces x(t) = R cos t + r cos(nt) and y(t) = R sin t + r sin(nt). Introducing scalar weights a and b yields r(t) = a·r₁(t) + b·r₂(t), demonstrating linear combinations of vectors in ℝ².',
+      formula:
+        'x(t) = aR\\cos t + br\\cos(nt), \\quad y(t) = aR\\sin t + br\\sin(nt)'
+    }
+  ],
+  howItWorks: [
+    {
+      step: 1,
+      title: 'Select or Add Shapes',
+      description: 'Start with Circle + Triangle, Flower, or Fish presets, or add up to 10 shapes on the shared plane.'
+    },
+    {
+      step: 2,
+      title: 'Transform Position, Size & Orientation',
+      description: 'Drag shapes or adjust X, Y, Size, and Angle θ sliders and assign distinct shape and overlap colours.'
+    },
+    {
+      step: 3,
+      title: 'Inspect Matrix Addition & A + B = B + A',
+      description: 'Hover over any pixel cell to view M₁ + M₂ + … = R and verify commutativity by swapping addition order.'
+    },
+    {
+      step: 4,
+      title: 'Explore Parametric Vector Addition',
+      description: 'Switch to Step 2 and vary R, r, n (try n = 5), and weights a, b to animate r(t) = a·r₁(t) + b·r₂(t).'
+    }
+  ],
+  symbols: [
+    { symbol: 'M_k', name: 'Shape Grid Matrix', meaning: 'Binary G × G matrix representing the k-th shape on the common pixel grid.' },
+    { symbol: 'R', name: 'Resultant Matrix', meaning: 'Element-wise sum ∑ Mₖ; entries ≥ 2 indicate overlapping pixels.' },
+    { symbol: '\\mathbf{r}_1(t), \\mathbf{r}_2(t)', name: 'Circular Vectors', meaning: 'Parametric circle trajectories of radii R, r and frequencies 1, n.' },
+    { symbol: 'a, b', name: 'Linear Combination Weights', meaning: 'Scalar weights scaling r₁(t) and r₂(t) in r(t) = a·r₁(t) + b·r₂(t).' }
+  ],
+  workedExample: {
+    title: 'Superposing Two 3 × 3 Patches & Adding Two Vectors at t = 0',
+    input: 'Consider 3 × 3 shape matrices A (vertical line) and B (horizontal line), and vector parameters R = 2.6, r = 1.4, n = 5 at t = 0:',
+    matrixDisplay: [
+      [1, 2, 1],
+      [0, 1, 0],
+      [0, 1, 0]
+    ],
+    calculation:
+      'Step 1 (Grid Addition): A[0,1] + B[0,1] = 1 + 1 = 2 (Overlap cell)\n' +
+      'Commutativity: (A + B)[i,j] = (B + A)[i,j] for every cell\n' +
+      'Step 2 (t = 0): r1(0) = [2.6, 0]^T, r2(0) = [1.4, 0]^T → r(0) = [4.0, 0]^T',
+    output: 'Matrix addition merges shapes cleanly on a common grid, while vector addition builds looping curves from simple circles.'
+  },
+  observations: [
+    'Entries ≥ 2 in the resultant matrix R correspond directly to pixels where two or more shapes overlap.',
+    'Swapping A and B changes layer names but leaves R = A + B = B + A completely unchanged.',
+    'Adding more than two shapes lets simple primitives compose a Flower Motif (circle + petals) or Fish Motif (ellipse + triangle + dot).',
+    'In Step 2, setting n = 5 produces |n − 1| = 4 inward loops inside the dotted reference circles.'
+  ],
+  applications: [
+    { name: '2D Compositing & Layer Blending', desc: 'Combines raster masks and sprites on a shared coordinate pixel grid.' },
+    { name: 'Generative Spirograph & CNC Art', desc: 'Synthesizes intricate floral and gear-like curves from summed circular vectors.' },
+    { name: 'Fourier & Harmonic Signal Synthesis', desc: 'Models arbitrary periodic paths as weighted linear combinations of rotating vectors.' }
+  ],
+  keyTakeaways: [
+    'Shape superposition on a shared grid is literally element-wise matrix addition R = A + B (+ C + …).',
+    'Matrix addition is commutative (A + B = B + A), producing identical composite patterns regardless of summation order.',
+    'Adding weighted circular vectors r(t) = a·r₁(t) + b·r₂(t) connects vector linear combinations directly to harmonic geometric art.'
+  ]
+};
+
 export const ART_DOCUMENTATION = {
-  'basic-shapes': BASIC_SHAPES_DOCUMENTATION
+  'basic-shapes': BASIC_SHAPES_DOCUMENTATION,
+  'shape-addition': SHAPE_ADDITION_DOCUMENTATION
 };

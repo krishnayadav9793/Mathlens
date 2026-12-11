@@ -50,6 +50,42 @@ export const ART_FEATURES = [
       'concentric circles',
       'coordinate matrix'
     ]
+  },
+  {
+    id: 'shape-addition',
+    lens: 'art',
+    labId: 'shape-addition',
+    code: 'Art 02',
+    slug: 'shape-addition',
+    title: 'Module 2: Create Basic Geometric Shapes Using Addition',
+    shortTitle: 'Shape Addition & Vectors',
+    category: 'art-geometry',
+    categoryLabel: 'ArtLens • Module 2',
+    iconName: 'Layers',
+    formula: 'R = A + B, \\quad r(t) = a\\,r_1(t) + b\\,r_2(t)',
+    rawFormula: 'R = A + B, \\quad \\mathbf{r}(t) = a\\,\\mathbf{r}_1(t) + b\\,\\mathbf{r}_2(t)',
+    summary:
+      'Superpose shapes on a common pixel grid via matrix addition (A + B = B + A) to craft flower and fish motifs, then add circular coordinate vectors r(t) = a·r₁(t) + b·r₂(t).',
+    concepts: [
+      'Common Pixel Grid Matrix Addition (A + B)',
+      'Commutative Property Through Art (A + B = B + A)',
+      'Multi-Shape Composite Motifs (Flower & Fish)',
+      'Parametric Vector Addition & Linear Combinations'
+    ],
+    keywords: [
+      'art',
+      'artlens',
+      'addition',
+      'superposition',
+      'matrix addition',
+      'commutative',
+      'flower motif',
+      'fish motif',
+      'pixel grid',
+      'coordinate vectors',
+      'linear combination',
+      'epitrochoid'
+    ]
   }
 ];
 
@@ -61,7 +97,7 @@ export const ART_VISIBLE_CATEGORIES = ART_CATEGORIES.filter(
 export const ART_COMING_SOON = [
   {
     id: 'symmetry-tessellations',
-    code: 'Art 02',
+    code: 'Art 03',
     title: 'Symmetry & Tessellation Matrices',
     formula: "X' = R(2\\pi/n)X + t",
     category: 'ArtLens • Geometric Patterns',
@@ -70,7 +106,7 @@ export const ART_COMING_SOON = [
   },
   {
     id: 'color-harmony-spaces',
-    code: 'Art 03',
+    code: 'Art 04',
     title: 'Color Spaces & Palette Linear Mixing',
     formula: 'C = \\sum_{i=1}^k w_i C_i, \\quad \\sum w_i = 1',
     category: 'ArtLens • Color Theory',
@@ -79,7 +115,7 @@ export const ART_COMING_SOON = [
   },
   {
     id: 'spirograph-fourier',
-    code: 'Art 04',
+    code: 'Art 05',
     title: 'Epicycles & Fourier Line Art',
     formula: 'z(t) = \\sum_{k=-N}^{N} c_k e^{i k t}',
     category: 'ArtLens • Harmonic Curves',

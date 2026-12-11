@@ -1,0 +1,280 @@
+import React, { useState } from 'react';
+import { Grid, CheckCircle2, ArrowLeftRight } from 'lucide-react';
+import { MathView } from '../../shared/ui/MathView.jsx';
+
+const MATRIX_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
+
+function MiniGridMatrix({
+  title,
+  subtitle,
+  matrix,
+  gridSize,
+  color,
+  overlapColor,
+  contributorsGrid,
+  isResultant = false,
+  hoveredCell,
+  onHoverCell
+}) {
+  return (
+    <div className={`art2-matrix-card ${isResultant ? 'resultant' : ''}`}>
+      <div className="art2-matrix-card-top">
+        <span className="art2-matrix-name" style={!isResultant && color ? { color } : undefined}>
+          {title}
+        </span>
+        {subtitle && <span className="art2-matrix-sub">{subtitle}</span>}
+      </div>
+
+      <div
+        className="art2-pixel-matrix"
+        style={{ gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))` }}
+        role="grid"
+        aria-label={title}
+      >
+        {matrix.map((rowArr, r) =>
+          rowArr.map((val, c) => {
+            const isHovered = hoveredCell && hoveredCell.row === r && hoveredCell.col === c;
+            let bg = 'var(--bg-secondary)';
+            let fg = 'var(--text-muted)';
+            let opacity = 0.45;
+
+            if (isResultant && contributorsGrid) {
+              const owners = contributorsGrid[r][c] || [];
+              if (owners.length === 1) {
+                bg = color?.[owners[0]] || '#3B82F6';
+                fg = '#ffffff';
+                opacity = 0.85;
+              } else if (owners.length >= 2) {
+                bg = overlapColor || '#F59E0B';
+                fg = '#ffffff';
+                opacity = 1;
+              }
+            } else if (val > 0) {
+              bg = color || 'var(--accent-primary, #C59B67)';
+              fg = '#ffffff';
+              opacity = 0.9;
+            }
+
+            return (
+              <div
+                key={`${r}-${c}`}
+                className={`art2-pixel-cell ${isHovered ? 'hovered' : ''} ${val > 0 ? 'active' : ''}`}
+                style={{
+                  backgroundColor: val > 0 ? bg : undefined,
+                  color: val > 0 ? fg : undefined,
+                  opacity: val > 0 ? opacity : undefined
+                }}
+                onMouseEnter={() => onHoverCell?.({ row: r, col: c })}
+                onMouseLeave={() => onHoverCell?.(null)}
+                title={`[${r}, ${c}] = ${val}`}
+              >
+                {gridSize <= 17 ? val : val > 0 ? val : '·'}
+              </div>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function GridMatrixPanel({
+  superposition,
+  overlapColor = '#F59E0B',
+  hoveredCell,
+  onHoverCell,
+  onSwapOrder,
+  isAdvanced = false
+}) {
+  const [showCommutativeProof, setShowCommutativeProof] = useState(false);
+
+  const {
+    gridSize,
+    layers,
+    resultantMatrix,
+    contributorsGrid,
+    overlapCellCount,
+    totalOccupiedCells,
+    commutativityVerified,
+    sumAB,
+    sumBA
+  } = superposition;
+
+  const layerColors = layers.map((l) => l.shape.color);
+  const formulaExpr =
+    layers.length > 0
+      ? `R = ${layers.map((_, idx) => MATRIX_LETTERS[idx] || `M_{${idx + 1}}`).join(' + ')} \\in \\mathbb{Z}^{${gridSize} \\times ${gridSize}}`
+      : `R = \\mathbf{0} \\in \\mathbb{Z}^{${gridSize} \\times ${gridSize}}`;
+
+  const inspectedCellText = (() => {
+    if (!hoveredCell || layers.length === 0) return null;
+    const { row, col } = hoveredCell;
+    const terms = layers.map(
+      (l, idx) => `${MATRIX_LETTERS[idx] || `M${idx + 1}`}[${row},${col}]=${l.matrix[row]?.[col] ?? 0}`
+    );
+    const total = resultantMatrix[row]?.[col] ?? 0;
+    return `${terms.join(' + ')}  ⟹  R[${row},${col}] = ${total}`;
+  })();
+
+  return (
+    <section className="art-card" aria-label="Common Pixel Grid Matrices">
+      <div className="art-card-header">
+        <span className="art-card-title">
+          <Grid size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+          <span>Individual &amp; Resultant Pixel Matrices</span>
+        </span>
+
+        <div className="art-toggle-row">
+          {layers.length >= 2 && (
+            <>
+              <button
+                type="button"
+                className="art-mini-toggle"
+                onClick={onSwapOrder}
+                title="Swap order of first two shapes to verify A + B = B + A"
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.28rem' }}>
+                  <ArrowLeftRight size={12} />
+                  <span>Swap A ⇄ B</span>
+                </span>
+              </button>
+              <button
+                type="button"
+                className={`art-mini-toggle ${showCommutativeProof ? 'active' : ''}`}
+                onClick={() => setShowCommutativeProof((v) => !v)}
+              >
+                A + B = B + A
+              </button>
+            </>
+          )}
+          <span className="badge-tag-mini">{gridSize} × {gridSize} Grid</span>
+        </div>
+      </div>
+
+      {/* Live Equation Banner */}
+      <div className="art-matrix-formula-box">
+        <MathView math={formulaExpr} displayMode={true} />
+      </div>
+
+      {/* Cell Addition Inspector Bar */}
+      <div className="art2-cell-inspector">
+        {inspectedCellText ? (
+          <span className="art2-cell-eq">{inspectedCellText}</span>
+        ) : (
+          <span>
+            Hover any cell below to inspect element-wise addition •{' '}
+            <strong>{totalOccupiedCells}</strong> active cells,{' '}
+            <strong style={{ color: overlapColor }}>{overlapCellCount}</strong> overlapping cells
+          </span>
+        )}
+      </div>
+
+      {/* Individual Matrices */}
+      {layers.length === 0 ? (
+        <div className="art-insight-box">
+          Enable or add at least one visible shape to inspect its {gridSize} × {gridSize} matrix.
+        </div>
+      ) : (
+        <div className="art2-matrices-showcase">
+          <div className="art2-individual-matrices-grid">
+            {layers.map((layer, idx) => (
+              <MiniGridMatrix
+                key={layer.shape.id}
+                title={`Matrix ${MATRIX_LETTERS[idx] || `M${idx + 1}`}`}
+                subtitle={`${layer.shape.name} (${layer.activeCells} px)`}
+                matrix={layer.matrix}
+                gridSize={gridSize}
+                color={layer.shape.color}
+                hoveredCell={hoveredCell}
+                onHoverCell={onHoverCell}
+              />
+            ))}
+          </div>
+
+          <div className="art2-sum-divider">
+            <span className="art2-sum-badge">
+              = Resultant Matrix R ({layers.map((_, i) => MATRIX_LETTERS[i] || `M${i + 1}`).join(' + ')})
+            </span>
+          </div>
+
+          <MiniGridMatrix
+            title="Resultant Matrix R"
+            subtitle={`0 = Empty • 1 = Single Shape • 2+ = Overlap`}
+            matrix={resultantMatrix}
+            gridSize={gridSize}
+            color={layerColors}
+            overlapColor={overlapColor}
+            contributorsGrid={contributorsGrid}
+            isResultant
+            hoveredCell={hoveredCell}
+            onHoverCell={onHoverCell}
+          />
+        </div>
+      )}
+
+      {/* Commutative Property Proof Card: A + B = B + A */}
+      {showCommutativeProof && layers.length >= 2 && sumAB && sumBA && (
+        <div className="art2-commutative-box">
+          <div className="art2-commutative-header">
+            <span className="art2-commutative-title">
+              <CheckCircle2 size={15} style={{ color: '#10B981' }} />
+              <span>
+                Commutative Property Through Art: <strong>A + B = B + A</strong>
+              </span>
+            </span>
+            <span className="art2-verified-pill">
+              {commutativityVerified ? 'Verified Identical (100%)' : 'Mismatch'}
+            </span>
+          </div>
+
+          <p className="art2-commutative-desc">
+            {isAdvanced
+              ? 'Because matrix addition is commutative entry-wise, (A + B)ᵢ,ⱼ = Aᵢ,ⱼ + Bᵢ,ⱼ = Bᵢ,ⱼ + Aᵢ,ⱼ = (B + A)ᵢ,ⱼ for all (i, j), the composite pattern is invariant under addition order.'
+              : 'Adding Shape A first and Shape B second produces the exact same numbers and visual art as adding Shape B first and Shape A second!'}
+          </p>
+
+          <div className="art2-commutative-pair">
+            <MiniGridMatrix
+              title="Order 1: A + B"
+              subtitle={`${layers[0].shape.name} + ${layers[1].shape.name}`}
+              matrix={sumAB}
+              gridSize={gridSize}
+              color={[layers[0].shape.color, layers[1].shape.color]}
+              overlapColor={overlapColor}
+              contributorsGrid={sumAB.map((row, r) =>
+                row.map((_, c) => {
+                  const arr = [];
+                  if (layers[0].matrix[r][c] > 0) arr.push(0);
+                  if (layers[1].matrix[r][c] > 0) arr.push(1);
+                  return arr;
+                })
+              )}
+              isResultant
+              hoveredCell={hoveredCell}
+              onHoverCell={onHoverCell}
+            />
+            <MiniGridMatrix
+              title="Order 2: B + A"
+              subtitle={`${layers[1].shape.name} + ${layers[0].shape.name}`}
+              matrix={sumBA}
+              gridSize={gridSize}
+              color={[layers[1].shape.color, layers[0].shape.color]}
+              overlapColor={overlapColor}
+              contributorsGrid={sumBA.map((row, r) =>
+                row.map((_, c) => {
+                  const arr = [];
+                  if (layers[1].matrix[r][c] > 0) arr.push(0);
+                  if (layers[0].matrix[r][c] > 0) arr.push(1);
+                  return arr;
+                })
+              )}
+              isResultant
+              hoveredCell={hoveredCell}
+              onHoverCell={onHoverCell}
+            />
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

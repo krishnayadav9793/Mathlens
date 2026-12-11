@@ -6,6 +6,15 @@ import {
   generatePetalPoints,
   generateConcentricCircles
 } from '../math/shapes.js';
+import {
+  rasterizeShapeToGrid,
+  addGridMatrices,
+  matricesEqual,
+  computeSuperposition,
+  SUPERPOSITION_PRESETS,
+  evaluateVectorAdditionAt,
+  generateVectorAdditionCurve
+} from '../math/shapeAddition.js';
 import { ART_FEATURES, ART_VISIBLE_FEATURES } from '../registry.js';
 import { ART_DOCUMENTATION } from '../documentation.js';
 
@@ -68,8 +77,53 @@ console.log('ArtLens Verification Suite:');
   const latex = formatCoordinateMatrixLatex([[0, 0]], 'A');
   assert(latex.includes('0') && latex.includes('\\mathbb{R}^{2 \\times 1}'), 'LaTeX matrix formats 2 x 1 vector');
 
-  assert(ART_FEATURES.length === 1 && ART_VISIBLE_FEATURES.length === 1, 'Art 01 registered and visible');
+  assert(ART_FEATURES.length === 2 && ART_VISIBLE_FEATURES.length === 2, 'Art 01 & Art 02 registered and visible');
   assert(ART_DOCUMENTATION['basic-shapes'] !== undefined, 'Art 01 documentation exists');
+  assert(ART_DOCUMENTATION['shape-addition'] !== undefined, 'Art 02 documentation exists');
+
+  // Module 2: Superposition & Grid Matrix Addition
+  const circleMat = rasterizeShapeToGrid({ type: 'circle', x: 0, y: 0, size: 3 }, 15);
+  const triMat = rasterizeShapeToGrid({ type: 'triangle', x: 0, y: 0, size: 3.5, rotationDeg: 0 }, 15);
+  assert(circleMat.length === 15 && circleMat[0].length === 15, 'Circle rasterizes to 15 x 15 grid matrix');
+  assert(
+    circleMat.flat().some((v) => v === 1) && triMat.flat().some((v) => v === 1),
+    'Circle and Triangle matrices contain active pixel cells'
+  );
+
+  const sumAB = addGridMatrices([circleMat, triMat]);
+  const sumBA = addGridMatrices([triMat, circleMat]);
+  assert(matricesEqual(sumAB, sumBA), 'Matrix addition commutativity holds: A + B = B + A');
+
+  const circleTriPreset = SUPERPOSITION_PRESETS.find((p) => p.id === 'circle-triangle');
+  const superCT = computeSuperposition(circleTriPreset.shapes, 15);
+  assert(superCT.commutativityVerified && superCT.overlapCellCount > 0, 'Circle + Triangle preset produces overlapping cells and verified commutativity');
+
+  const flowerPreset = SUPERPOSITION_PRESETS.find((p) => p.id === 'flower-motif');
+  const superFlower = computeSuperposition(flowerPreset.shapes, 15);
+  assert(superFlower.layers.length === 7, 'Flower motif combines 1 center circle + 6 petals (7 shapes)');
+
+  const fishPreset = SUPERPOSITION_PRESETS.find((p) => p.id === 'fish-motif');
+  const superFish = computeSuperposition(fishPreset.shapes, 15);
+  assert(superFish.layers.length === 3, 'Fish motif combines ellipse + triangle + small circle (3 shapes)');
+
+  // Module 2 Step 2: Parametric Coordinate Vector Addition
+  const evalAtZero = evaluateVectorAdditionAt({ t: 0, R: 2.6, r: 1.4, n: 5, a: 1, b: 1 });
+  assert(
+    Math.abs(evalAtZero.sum[0] - 4.0) < 1e-6 && Math.abs(evalAtZero.sum[1]) < 1e-6,
+    'Vector addition at t = 0 equals [R + r, 0] = [4.0, 0]'
+  );
+
+  const weightedEval = evaluateVectorAdditionAt({ t: 0, R: 2, r: 1, n: 5, a: 1.5, b: -0.5 });
+  assert(
+    Math.abs(weightedEval.sum[0] - 2.5) < 1e-6 && Math.abs(weightedEval.sum[1]) < 1e-6,
+    'Weighted linear combination a*r1(0) + b*r2(0) equals [1.5*2 + (-0.5)*1, 0] = [2.5, 0]'
+  );
+
+  const curveN5 = generateVectorAdditionCurve({ R: 2.6, r: 1.4, n: 5, a: 1, b: 1, numPoints: 360 });
+  assert(
+    curveN5.curvePoints.length === 361 && curveN5.circle1Points.length === 361 && curveN5.circle2Points.length === 121,
+    'generateVectorAdditionCurve outputs resultant curve and reference circles'
+  );
 }
 
 console.log(`\nResults: ${passed} passed, ${failed} failed`);

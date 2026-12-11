@@ -1,10 +1,11 @@
 import React from 'react';
 import { Palette, ArrowLeft } from 'lucide-react';
 import Module1BasicShapes from './labs/Module1BasicShapes.jsx';
+import Module2ShapeAddition from './labs/Module2ShapeAddition.jsx';
 import ModuleDocumentation from '../shared/ui/ModuleDocumentation.jsx';
 import StepFooter from '../shared/ui/StepFooter.jsx';
 import { ART_VISIBLE_FEATURES, ART_COMING_SOON } from './registry.js';
-import { BASIC_SHAPES_DOCUMENTATION } from './documentation.js';
+import { BASIC_SHAPES_DOCUMENTATION, SHAPE_ADDITION_DOCUMENTATION } from './documentation.js';
 import { MathView } from '../shared/ui/MathView.jsx';
 import { resolveIcon } from '../shared/ui/iconMap.js';
 
@@ -21,6 +22,22 @@ export function ArtLabView({ labId = 'basic-shapes', level, onSelectLab, onBackT
         <StepFooter
           features={ART_VISIBLE_FEATURES}
           currentId="basic-shapes"
+          onSelectFeature={(feat) => onSelectLab && onSelectLab(feat.id)}
+        />
+      </>
+    );
+  }
+
+  if (normalizedId === 'shape-addition') {
+    return (
+      <>
+        <Module2ShapeAddition level={level} />
+        <div style={{ marginTop: '1.25rem' }}>
+          <ModuleDocumentation documentation={SHAPE_ADDITION_DOCUMENTATION} defaultOpen={false} />
+        </div>
+        <StepFooter
+          features={ART_VISIBLE_FEATURES}
+          currentId="shape-addition"
           onSelectFeature={(feat) => onSelectLab && onSelectLab(feat.id)}
         />
       </>
@@ -80,7 +97,7 @@ export function ArtLabView({ labId = 'basic-shapes', level, onSelectLab, onBackT
                   overflowX: 'auto'
                 }}
               >
-                <MathView formula={item.formula} />
+                <MathView math={item.formula} />
               </div>
             </div>
           );

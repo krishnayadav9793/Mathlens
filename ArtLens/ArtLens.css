@@ -379,3 +379,526 @@
   line-height: 1.5;
   color: var(--text-secondary);
 }
+
+/* =========================================================
+   ARTLENS — MODULE 2: ADDITION & VECTOR SUPERPOSITION
+   Fully responsive across desktop, tablet, and mobile.
+   ========================================================= */
+
+.art2-step-nav-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.art2-progress-track {
+  width: 100%;
+  height: 4px;
+  margin-top: 0.85rem;
+  border-radius: 9999px;
+  background: var(--bg-secondary);
+  overflow: hidden;
+  border: 1px solid var(--border-subtle, var(--border-color));
+}
+
+.art2-progress-fill {
+  height: 100%;
+  border-radius: 9999px;
+  background: var(--accent-primary, #C59B67);
+  transition: width 0.25s ease;
+}
+
+.art2-step-banner {
+  margin-top: 0.75rem;
+}
+
+.art2-step-title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.art2-step-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.art2-presets-card {
+  padding: 0.85rem 1.05rem;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.art2-presets-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.art2-preset-hint {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.art2-preset-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.art2-pill-sub {
+  font-size: 0.69rem;
+  opacity: 0.78;
+  font-weight: 500;
+}
+
+.art2-left-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.art2-legend-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.9rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--border-color);
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.art2-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+
+.art2-legend-item.overlap {
+  color: var(--text-primary);
+}
+
+.art2-legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.art2-layer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-height: 240px;
+  overflow-y: auto;
+  padding-right: 0.15rem;
+}
+
+.art2-layer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.art2-layer-row:hover {
+  border-color: var(--border-hover, var(--accent-primary));
+}
+
+.art2-layer-row.active {
+  border-color: var(--accent-primary, #C59B67);
+  background: rgba(197, 155, 103, 0.12);
+}
+
+.art2-layer-row.hidden-layer {
+  opacity: 0.55;
+}
+
+.art2-layer-left {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.art2-layer-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.art2-layer-letter {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.art2-layer-name {
+  font-size: 0.79rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.art2-layer-coords {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.art2-layer-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.art2-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card, var(--glass-2-bg));
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.art2-icon-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.art2-add-shape-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.art2-sub-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.art2-type-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.art2-select {
+  flex: 1;
+  min-width: 140px;
+  padding: 0.4rem 0.6rem;
+  border-radius: 9px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.art2-color-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.art2-color-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.art2-swatch-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.art2-swatch-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.art2-swatch-btn:hover {
+  transform: scale(1.1);
+}
+
+.art2-swatch-btn.active {
+  border-color: var(--text-primary);
+  box-shadow: 0 0 0 2px var(--bg-secondary);
+}
+
+.art2-color-input {
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.art2-grid-res-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--border-color);
+}
+
+/* Pixel Grid Matrix Panel */
+.art2-cell-inspector {
+  padding: 0.45rem 0.7rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.art2-cell-eq {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.art2-matrices-showcase {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.art2-individual-matrices-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.65rem;
+}
+
+.art2-matrix-card {
+  padding: 0.6rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.art2-matrix-card.resultant {
+  border-color: var(--accent-primary, #C59B67);
+}
+
+.art2-matrix-card-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.art2-matrix-name {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.art2-matrix-sub {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.art2-pixel-matrix {
+  display: grid;
+  gap: 1.5px;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+}
+
+.art2-pixel-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 2px;
+  border: 1px solid var(--border-subtle, var(--border-color));
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  font-weight: 700;
+  line-height: 1;
+  user-select: none;
+  transition: transform 0.1s ease;
+}
+
+.art2-pixel-cell.hovered {
+  outline: 1.5px solid var(--text-primary);
+  z-index: 1;
+}
+
+.art2-sum-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.art2-sum-badge {
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+}
+
+.art2-commutative-box {
+  padding: 0.8rem 0.9rem;
+  border-radius: 14px;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  background: rgba(16, 185, 129, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.art2-commutative-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.art2-commutative-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  color: var(--text-primary);
+}
+
+.art2-verified-pill {
+  padding: 0.18rem 0.55rem;
+  border-radius: 9999px;
+  background: rgba(16, 185, 129, 0.16);
+  color: #10B981;
+  font-size: 0.69rem;
+  font-weight: 700;
+}
+
+.art2-commutative-desc {
+  margin: 0;
+  font-size: 0.77rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.art2-commutative-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.65rem;
+}
+
+/* Step 2: Vector Addition Controls */
+.art2-weights-box {
+  padding: 0.7rem 0.8rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.art2-weights-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.art2-two-sliders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.art2-anim-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--border-color);
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 640px) {
+  .art-lab-root {
+    padding: 0.85rem 0.55rem;
+  }
+
+  .art-card {
+    padding: 0.85rem 0.85rem;
+    border-radius: 14px;
+  }
+
+  .art-main-title {
+    font-size: 1.15rem;
+  }
+
+  .art2-two-sliders {
+    grid-template-columns: 1fr;
+  }
+
+  .art2-individual-matrices-grid,
+  .art2-commutative-pair {
+    grid-template-columns: 1fr;
+  }
+
+  .art2-pixel-cell {
+    font-size: 0.48rem;
+  }
+}
