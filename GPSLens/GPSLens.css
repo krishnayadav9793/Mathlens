@@ -1,0 +1,551 @@
+/* =========================================================
+   GPSLENS — SCOPED STYLES
+   Uses MathLens global CSS variables for Light & Dark theme parity.
+   All classes are prefixed with .gps- to prevent collisions with App.css.
+   ========================================================= */
+
+.gps-module-shell {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 1.25rem 1rem;
+}
+
+.gps-step-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.gps-step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.42rem 0.9rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: all 0.18s ease;
+}
+
+.gps-step-pill:hover {
+  color: var(--text-primary);
+  border-color: var(--accent-primary);
+}
+
+.gps-step-pill.active {
+  background: var(--accent-primary);
+  color: var(--bg-primary);
+  border-color: var(--accent-primary);
+}
+
+.gps-lab-root {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.gps-header-card {
+  padding: 1.15rem 1.25rem;
+  border-radius: 18px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card, var(--bg-secondary));
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.gps-header-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.gps-eyebrow-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.35rem;
+}
+
+.gps-level-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.18rem 0.6rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.gps-level-pill:hover {
+  border-color: var(--accent-primary);
+}
+
+.gps-main-title {
+  margin: 0;
+  font-size: 1.4rem;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.gps-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gps-reset-btn:hover {
+  border-color: var(--accent-primary);
+}
+
+.gps-objective-box,
+.gps-concept-box {
+  padding: 0.75rem 0.95rem;
+  border-radius: 12px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle, var(--border-color));
+}
+
+.gps-section-kicker {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent-primary);
+  margin-bottom: 0.25rem;
+}
+
+.gps-body-text {
+  margin: 0;
+  font-size: 0.87rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.gps-workbench-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.95fr);
+  gap: 1rem;
+  align-items: start;
+  min-width: 0;
+}
+
+.gps-workbench-grid > *,
+.gps-side-stack > *,
+.gps-insights-grid > * {
+  min-width: 0;
+}
+
+.gps-side-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.gps-insights-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 940px) {
+  .gps-workbench-grid,
+  .gps-insights-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.gps-card {
+  background: var(--bg-card, var(--bg-secondary));
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  padding: 1rem 1.15rem;
+  min-width: 0;
+}
+
+.gps-card-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.gps-card-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.gps-card-subtitle {
+  margin: 0.2rem 0 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.gps-pill-value {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.28rem 0.7rem;
+  border-radius: 9999px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+}
+
+/* SVG Coordinate Plane & Signal Stage */
+.gps-plane-wrapper,
+.gps-signal-stage {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle, var(--border-color));
+  background: var(--bg-tertiary);
+}
+
+.gps-plane-svg,
+.gps-signal-svg {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: auto;
+  touch-action: none;
+  user-select: none;
+}
+
+.gps-axis-tick {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  fill: var(--text-muted);
+}
+
+.gps-axis-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--text-primary);
+}
+
+.gps-marker-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--text-primary);
+}
+
+.gps-svg-pill-text {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  fill: var(--text-primary);
+}
+
+.gps-draggable-marker {
+  cursor: grab;
+}
+
+.gps-draggable-marker:active {
+  cursor: grabbing;
+}
+
+.gps-ref-point {
+  pointer-events: none;
+}
+
+.gps-ref-hit-btn {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.gps-ref-hit-btn:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+/* Controls */
+.gps-control-group-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 0.45rem;
+}
+
+.gps-slider-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (max-width: 520px) {
+  .gps-slider-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.gps-slider-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.gps-slider-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.gps-slider-item strong {
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+}
+
+.gps-slider-item input[type='range'] {
+  width: 100%;
+  cursor: pointer;
+}
+
+.gps-unit-tabs,
+.gps-ref-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.gps-unit-pill,
+.gps-ref-btn {
+  padding: 0.35rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.gps-unit-pill:hover,
+.gps-ref-btn:hover {
+  border-color: var(--accent-primary);
+  color: var(--text-primary);
+}
+
+.gps-unit-pill.active,
+.gps-ref-btn.active {
+  background: var(--accent-primary);
+  color: var(--bg-primary);
+  border-color: var(--accent-primary);
+}
+
+/* Math & Metrics */
+.gps-math-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.gps-math-box {
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle, var(--border-color));
+  overflow-x: auto;
+  color: var(--text-primary);
+}
+
+.gps-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+@media (max-width: 480px) {
+  .gps-metrics-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.gps-metric-tile {
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle, var(--border-color));
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.gps-metric-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.gps-metric-val {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* Callouts & Questions */
+.gps-callout-header {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--accent-primary);
+  margin-bottom: 0.4rem;
+}
+
+.gps-callout-header h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.gps-highlight-banner,
+.gps-assumption-note,
+.gps-next-bridge {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  font-size: 0.83rem;
+  color: var(--text-secondary);
+}
+
+.gps-highlight-banner {
+  border-color: var(--accent-primary);
+  background: var(--accent-subtle);
+}
+
+.gps-highlight-title {
+  font-weight: 700;
+  color: var(--text-primary);
+  font-size: 0.88rem;
+}
+
+.gps-questions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.gps-question-item {
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-secondary);
+  overflow: hidden;
+}
+
+.gps-question-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gps-question-toggle {
+  font-size: 0.74rem;
+  font-family: var(--font-mono);
+  color: var(--accent-primary);
+  flex-shrink: 0;
+}
+
+.gps-question-hint {
+  margin: 0;
+  padding: 0 0.9rem 0.8rem 0.9rem;
+  font-size: 0.83rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.gps-legend-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  margin-top: 0.6rem;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.gps-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.gps-legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  display: inline-block;
+}
+
+.gps-legend-dot-sat {
+  border: 2px solid var(--accent-primary);
+  background: var(--bg-primary);
+}
+
+.gps-legend-dot-rec {
+  background: var(--accent-primary);
+}

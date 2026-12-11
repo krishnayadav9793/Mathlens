@@ -17,6 +17,7 @@ import BackButton from '../../shared/ui/BackButton';
 import { MatrixLabView } from '../../MatrixLens/index.js';
 import { SportLabView } from '../../SportLens/index.js';
 import { ArtLabView } from '../../ArtLens/index.js';
+import { GPSLensView } from '../../GPSLens/index.js';
 
 import {
   getFeatureByStep,
@@ -153,6 +154,14 @@ function parseInitialSelection() {
       lab: labParam || 'basic-shapes'
     };
   }
+  if (lensParam === 'gps' && isLensVisible('gps')) {
+    const validGpsLabs = ['gps-position-vectors', 'gps-signal-time', 'gps-single-satellite'];
+    return {
+      lens: 'gps',
+      step: 1,
+      lab: validGpsLabs.includes(labParam) ? labParam : 'gps-position-vectors'
+    };
+  }
 
   if (stepParam) {
     const parsed = parseInt(stepParam, 10);
@@ -171,6 +180,9 @@ function parseInitialSelection() {
   const savedLab = localStorage.getItem('mathlens_lab');
   if (savedLens === 'sports' && savedLab && isLensVisible('sports')) {
     return { lens: 'sports', step: 1, lab: savedLab };
+  }
+  if (savedLens === 'gps' && savedLab && isLensVisible('gps')) {
+    return { lens: 'gps', step: 1, lab: savedLab };
   }
 
   const savedStep = localStorage.getItem('mathlens_step');
@@ -197,6 +209,10 @@ function syncUrlForModule(selection) {
       url.searchParams.delete('lab');
     }
     url.searchParams.delete('step');
+  } else if (selection.lens === 'gps') {
+    url.searchParams.set('lens', 'gps');
+    url.searchParams.set('lab', selection.lab || 'gps-position-vectors');
+    url.searchParams.delete('step');
   } else {
     url.searchParams.set('lens', 'matrix');
     url.searchParams.set('step', String(selection.step || 1));
@@ -214,6 +230,17 @@ export default function App() {
     setCurrentLevel(lvl);
     localStorage.setItem('mathlens_level', lvl);
     window.dispatchEvent(new CustomEvent('mathlens_level_change', { detail: lvl }));
+  }, []);
+
+  useEffect(() => {
+    const syncLevel = (e) => {
+      const next = e?.detail;
+      if (next === 'basic' || next === 'advanced') {
+        setCurrentLevel((prev) => (prev === next ? prev : next));
+      }
+    };
+    window.addEventListener('mathlens_level_change', syncLevel);
+    return () => window.removeEventListener('mathlens_level_change', syncLevel);
   }, []);
 
   const [isLevelModalOpen, setIsLevelModalOpen] = useState(false);
@@ -297,6 +324,8 @@ export default function App() {
         openSelection({ lens: 'sports', step: 1, lab: feat.labId || feat.id });
       } else if (feat.lens === 'art' && isLensVisible('art')) {
         openSelection({ lens: 'art', step: 1, lab: feat.labId || feat.id || 'art-hub' });
+      } else if (feat.lens === 'gps' && isLensVisible('gps')) {
+        openSelection({ lens: 'gps', step: 1, lab: feat.labId || feat.id || 'gps-position-vectors' });
       } else {
         handleSelectStep(feat.stepNumber || 1);
       }
@@ -310,6 +339,8 @@ export default function App() {
         openSelection({ lens: 'sports', step: 1, lab: labId || 'rubik' });
       } else if (lensId === 'art' && isLensVisible('art')) {
         openSelection({ lens: 'art', step: 1, lab: labId || 'basic-shapes' });
+      } else if (lensId === 'gps' && isLensVisible('gps')) {
+        openSelection({ lens: 'gps', step: 1, lab: labId || 'gps-position-vectors' });
       } else {
         openSelection({ lens: 'matrix', step: Math.min(MAX_VISIBLE_STEP, selection.step || 1), lab: null });
       }
@@ -471,6 +502,15 @@ export default function App() {
         />
       );
     }
+    if (selection.lens === 'gps') {
+      return (
+        <GPSLensView
+          labId={selection.lab || 'gps-position-vectors'}
+          level={currentLevel}
+          onSelectLab={(labId) => handleSelectLens('gps', labId)}
+        />
+      );
+    }
     return <MatrixLabView stepNumber={selection.step} onSelectStep={handleSelectStep} />;
   };
 
@@ -539,7 +579,7 @@ export default function App() {
               onBack={handleBack}
               contextText={
                 currentView === 'module'
-                  ? `${activeFeature.lens === 'sports' ? 'SportLens' : activeFeature.lens === 'art' ? 'ArtLens' : 'MatrixLens'} • ${activeFeature.code}: ${activeFeature.title}`
+                  ? `${activeFeature.lens === 'sports' ? 'SportLens' : activeFeature.lens === 'art' ? 'ArtLens' : activeFeature.lens === 'gps' ? 'GPSLens' : 'MatrixLens'} • ${activeFeature.code}: ${activeFeature.title}`
                   : currentView === 'learn'
                     ? 'Curriculum & Lenses'
                     : currentView === 'contact'

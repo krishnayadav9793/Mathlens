@@ -1,4 +1,4 @@
-import { Grid, Trophy, Palette, Sparkles } from 'lucide-react';
+import { Grid, Trophy, Palette, Sparkles, Compass } from 'lucide-react';
 
 export const LENSES = [
   {
@@ -29,6 +29,16 @@ export const LENSES = [
     description:
       'Explore 2 × N coordinate geometry matrices for shapes, spirals, and floral patterns, alongside upcoming tessellations and Fourier labs.',
     icon: Palette,
+    accent: 'var(--accent-primary, #C59B67)'
+  },
+  {
+    id: 'gps',
+    name: 'GPSLens',
+    shortName: 'GPSLens',
+    tagline: 'Vectors, Signal Time & Satellite Loci',
+    description:
+      'Explore 2D position vectors, speed-of-light signal travel time, timing error sensitivity, and single-satellite circle loci.',
+    icon: Compass,
     accent: 'var(--accent-primary, #C59B67)'
   }
 ];
