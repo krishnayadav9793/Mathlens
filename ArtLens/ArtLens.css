@@ -95,9 +95,14 @@
 }
 
 .art-shape-pill.active {
-  background: var(--accent-primary, #C59B67);
+  background: var(--accent-primary, #697951);
+  color: var(--bg-primary, #0A0806);
+  border-color: var(--accent-primary, #697951);
+  font-weight: 700;
+}
+
+[data-theme="light"] .art-shape-pill.active {
   color: #ffffff;
-  border-color: var(--accent-primary, #C59B67);
 }
 
 .art-workbench-grid {
@@ -322,8 +327,13 @@
 }
 
 .art-btn.primary {
-  background: var(--accent-primary, #C59B67);
-  border-color: var(--accent-primary, #C59B67);
+  background: var(--accent-primary, #697951);
+  border-color: var(--accent-primary, #697951);
+  color: var(--bg-primary, #0A0806);
+  font-weight: 700;
+}
+
+[data-theme="light"] .art-btn.primary {
   color: #ffffff;
 }
 
@@ -901,4 +911,47 @@
   .art2-pixel-cell {
     font-size: 0.48rem;
   }
+}
+
+/* =========================================================
+   ARTLENS — MODULE 3: QUESTIONS FOR STUDENTS ACCORDION
+   ========================================================= */
+
+.art3-qa-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.art3-qa-item {
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-secondary);
+  overflow: hidden;
+}
+
+.art3-qa-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.6rem 0.78rem;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.79rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.art3-qa-answer {
+  margin: 0;
+  padding: 0 0.78rem 0.7rem 0.78rem;
+  font-size: 0.77rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  border-top: 1px solid var(--border-subtle, var(--border-color));
+  padding-top: 0.55rem;
 }

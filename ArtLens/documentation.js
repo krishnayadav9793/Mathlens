@@ -181,7 +181,95 @@ export const SHAPE_ADDITION_DOCUMENTATION = {
   ]
 };
 
+export const PATTERN_TRANSFORMS_DOCUMENTATION = {
+  code: 'Art 03',
+  title: 'Module 3: From Simple Shapes to Artistic Patterns',
+  category: 'ArtLens • Matrix Transformations & Symmetry',
+  oneLiner:
+    'Generate complex artistic patterns from basic 2 × N shape matrices via cumulative rotation, single/successive reflections, and nested scaling spirals.',
+  formula:
+    "R(\\theta) = \\begin{bmatrix} \\cos\\theta & -\\sin\\theta \\\\ \\sin\\theta & \\cos\\theta \\end{bmatrix}, \\quad M(\\theta) = \\begin{bmatrix} \\cos 2\\theta & \\sin 2\\theta \\\\ \\sin 2\\theta & -\\cos 2\\theta \\end{bmatrix}, \\quad A_k = [R(\\theta)S]^k A",
+  formulaDisplay: "A' = R(θ)A,  A' = M(θ)A,  Aₖ = [R(θ)S]ᵏA",
+  whatIsThis:
+    'Instead of replacing a geometric shape after a single transformation, merging every transformed matrix A₁, A₂, … with the original coordinate matrix A turns simple primitives—ellipses, petals, triangles, and squares—into intricate mandalas, symmetric leaf motifs, and self-similar spirals.',
+  whyNeedIt:
+    'Cumulative and iterative matrix multiplication builds visual intuition for orthogonal rotations, involutory reflections (M² = I), area preservation (|det| = 1), and matrix powers [R(θ)S]ᵏ.',
+  subsections: [
+    {
+      title: 'Step 1: Cumulative Rotation Patterns',
+      content:
+        'Applying R(θ) repeatedly across k = 0, 1, …, K−1 and merging all Aₖ = R(kθ)A creates symmetric rosettes. With θ = 30° and K = 12, an ellipse traces a 12-lobe radial mandala and returns to its exact starting orientation after 360°/30° = 12 steps.',
+      formula: 'A_k = R(k\\theta)A'
+    },
+    {
+      title: 'Step 2: Single & Successive Reflections (M² = I)',
+      content:
+        'Reflection matrices Mₓ, Mᵧ, and M(θ) preserve size and area (|det(M)| = 1) while mirroring across an axis. Reflecting an entire resultant pattern across a second axis builds 4-fold symmetry, and reflecting twice across the same axis verifies M² = I.',
+      formula: 'M^2 = I, \\quad M_y M_x = -I'
+    },
+    {
+      title: 'Step 3: Nested Scaling & Spiral Self-Similarity',
+      content:
+        'Iterating scaling S = diag(sₓ, sᵧ) produces nested shapes Aₖ = SᵏA. Combining scaling with rotation yields Aₖ = [R(θ)S]ᵏA; for a square with s = 0.77 and θ = 12°, the merged pattern forms a twisted logarithmic spiral.',
+      formula: 'A_k = [R(\\theta)S]^k A, \\quad S = \\begin{bmatrix} s_x & 0 \\\\ 0 & s_y \\end{bmatrix}'
+    }
+  ],
+  howItWorks: [
+    {
+      step: 1,
+      title: 'Step 1 — Rotate & Merge',
+      description: 'Pick an ellipse, circle, triangle, or petal and adjust angle θ and shape count K.'
+    },
+    {
+      step: 2,
+      title: 'Step 2 — Reflect & Compose',
+      description: 'Mirror a leaf motif across x, y, or angle θ, then apply a second reflection or rotation doodle.'
+    },
+    {
+      step: 3,
+      title: 'Step 3 — Scale & Twist',
+      description: 'Set scaling factor s (e.g. 0.77) and angle θ (e.g. 12°) to iterate nested squares into a spiral.'
+    }
+  ],
+  symbols: [
+    { symbol: 'R(\\theta)', name: 'Rotation Matrix', meaning: '2 × 2 orthogonal matrix rotating coordinates counterclockwise by θ.' },
+    { symbol: 'M(\\theta)', name: 'Reflection Matrix', meaning: '2 × 2 symmetric orthogonal matrix with det(M) = −1 and M² = I.' },
+    { symbol: 'S', name: 'Scaling Matrix', meaning: 'Diagonal matrix diag(sₓ, sᵧ) scaling x and y coordinates.' },
+    { symbol: '[R(\\theta)S]^k', name: 'k-th Iteration Operator', meaning: 'Combined rotation-scaling matrix applied k times.' }
+  ],
+  workedExample: {
+    title: 'Nested Rotated Square at k = 1 (s = 0.77, θ = 12°)',
+    input: 'Multiply S = diag(0.77, 0.77) by R(12°) and apply to vertex p = [4.6, 4.6]ᵀ:',
+    matrixDisplay: [
+      [0.753, -0.16],
+      [0.16, 0.753]
+    ],
+    calculation:
+      'T = R(12°) S ≈ [[0.753, -0.160], [0.160, 0.753]]\n' +
+      'T · [4.6, 4.6]^T ≈ [2.728, 4.200]^T\n' +
+      'Repeating A_k = T^k A shrinks area by 0.77² ≈ 0.593 and rotates by 12° per step.',
+    output: 'Each nested square sits snugly rotated inside the previous one, forming a spiral corridor.'
+  },
+  observations: [
+    'Rotating by θ = 30° returns to the original orientation after 360° ÷ 30° = 12 steps.',
+    'Reflections preserve length and area (|det(M)| = 1), and M² = I always restores the original shape.',
+    'Reflecting successively across two perpendicular axes (MᵧMₓ = −I) equals a 180° rotation.',
+    'Combining scaling s < 1 with rotation θ ≠ 0 generates self-similar logarithmic spiral patterns.'
+  ],
+  applications: [
+    { name: 'Mandala & Textile Pattern Design', desc: 'Generates rotational and dihedral wallpaper symmetries from a single motif.' },
+    { name: 'Computer Graphics & Fractal Geometry', desc: 'Builds self-similar recursive structures using iterated matrix transformations.' },
+    { name: 'CAD & Architectural Rosettes', desc: 'Constructs symmetric radial lattices and spiral staircases from 2 × 2 operators.' }
+  ],
+  keyTakeaways: [
+    'Merging transformed copies instead of overwriting turns basic shapes into rich artistic patterns.',
+    'Rotations R(θ) and reflections M(θ) preserve size and area; reflections satisfy M² = I.',
+    'Iterating [R(θ)S]ᵏ introduces discrete dynamical systems and self-similar spiral art.'
+  ]
+};
+
 export const ART_DOCUMENTATION = {
   'basic-shapes': BASIC_SHAPES_DOCUMENTATION,
-  'shape-addition': SHAPE_ADDITION_DOCUMENTATION
+  'shape-addition': SHAPE_ADDITION_DOCUMENTATION,
+  'pattern-transforms': PATTERN_TRANSFORMS_DOCUMENTATION
 };

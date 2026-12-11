@@ -129,8 +129,13 @@
 }
 
 .pca-step-pill.active {
-  background: var(--accent-primary, #C59B67);
-  border-color: var(--accent-primary, #C59B67);
+  background: var(--accent-primary, #697951);
+  border-color: var(--accent-primary, #697951);
+  color: var(--bg-primary, #0A0806);
+  font-weight: 700;
+}
+
+[data-theme="light"] .pca-step-pill.active {
   color: #ffffff;
 }
 
@@ -272,8 +277,14 @@
 
 .pca-btn.active,
 .pca-btn.primary {
-  background: var(--accent-primary, #C59B67);
-  border-color: var(--accent-primary, #C59B67);
+  background: var(--accent-primary, #697951);
+  border-color: var(--accent-primary, #697951);
+  color: var(--bg-primary, #0A0806);
+  font-weight: 700;
+}
+
+[data-theme="light"] .pca-btn.active,
+[data-theme="light"] .pca-btn.primary {
   color: #ffffff;
 }
 

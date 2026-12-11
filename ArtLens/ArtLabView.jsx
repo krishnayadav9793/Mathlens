@@ -2,10 +2,15 @@ import React from 'react';
 import { Palette, ArrowLeft } from 'lucide-react';
 import Module1BasicShapes from './labs/Module1BasicShapes.jsx';
 import Module2ShapeAddition from './labs/Module2ShapeAddition.jsx';
+import Module3PatternTransforms from './labs/Module3PatternTransforms.jsx';
 import ModuleDocumentation from '../shared/ui/ModuleDocumentation.jsx';
 import StepFooter from '../shared/ui/StepFooter.jsx';
 import { ART_VISIBLE_FEATURES, ART_COMING_SOON } from './registry.js';
-import { BASIC_SHAPES_DOCUMENTATION, SHAPE_ADDITION_DOCUMENTATION } from './documentation.js';
+import {
+  BASIC_SHAPES_DOCUMENTATION,
+  SHAPE_ADDITION_DOCUMENTATION,
+  PATTERN_TRANSFORMS_DOCUMENTATION
+} from './documentation.js';
 import { MathView } from '../shared/ui/MathView.jsx';
 import { resolveIcon } from '../shared/ui/iconMap.js';
 
@@ -38,6 +43,22 @@ export function ArtLabView({ labId = 'basic-shapes', level, onSelectLab, onBackT
         <StepFooter
           features={ART_VISIBLE_FEATURES}
           currentId="shape-addition"
+          onSelectFeature={(feat) => onSelectLab && onSelectLab(feat.id)}
+        />
+      </>
+    );
+  }
+
+  if (normalizedId === 'pattern-transforms') {
+    return (
+      <>
+        <Module3PatternTransforms level={level} />
+        <div style={{ marginTop: '1.25rem' }}>
+          <ModuleDocumentation documentation={PATTERN_TRANSFORMS_DOCUMENTATION} defaultOpen={false} />
+        </div>
+        <StepFooter
+          features={ART_VISIBLE_FEATURES}
+          currentId="pattern-transforms"
           onSelectFeature={(feat) => onSelectLab && onSelectLab(feat.id)}
         />
       </>

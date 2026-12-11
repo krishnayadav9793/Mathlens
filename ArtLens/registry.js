@@ -86,6 +86,41 @@ export const ART_FEATURES = [
       'linear combination',
       'epitrochoid'
     ]
+  },
+  {
+    id: 'pattern-transforms',
+    lens: 'art',
+    labId: 'pattern-transforms',
+    code: 'Art 03',
+    slug: 'pattern-transforms',
+    title: 'Module 3: From Simple Shapes to Artistic Patterns',
+    shortTitle: 'Rotation, Reflection & Scaling Art',
+    category: 'art-geometry',
+    categoryLabel: 'ArtLens • Module 3',
+    iconName: 'Compass',
+    formula: "A' = R(\\theta)A, \\quad A' = M(\\theta)A, \\quad A_k = [R(\\theta)S]^k A",
+    rawFormula: "A' = R(\\theta)A, \\quad A' = M(\\theta)A, \\quad A_k = [R(\\theta)S]^k A",
+    summary:
+      'Generate mandala patterns via cumulative rotation, symmetric motifs via single & successive reflections (M² = I), and self-similar spirals via nested scaling.',
+    concepts: [
+      'Cumulative Rotation Patterns Aₖ = R(kθ)A',
+      'Single & Successive Reflections (Mₓ, Mᵧ, M(θ), M² = I)',
+      'Nested Scaling Aₖ = SᵏA',
+      'Self-Similar Spiral Art Aₖ = [R(θ)S]ᵏA'
+    ],
+    keywords: [
+      'art',
+      'artlens',
+      'rotation',
+      'reflection',
+      'scaling',
+      'mandala',
+      'symmetry',
+      'spiral',
+      'nested',
+      'self-similar',
+      'transformation matrix'
+    ]
   }
 ];
 
@@ -97,7 +132,7 @@ export const ART_VISIBLE_CATEGORIES = ART_CATEGORIES.filter(
 export const ART_COMING_SOON = [
   {
     id: 'symmetry-tessellations',
-    code: 'Art 03',
+    code: 'Art 04',
     title: 'Symmetry & Tessellation Matrices',
     formula: "X' = R(2\\pi/n)X + t",
     category: 'ArtLens • Geometric Patterns',
@@ -106,7 +141,7 @@ export const ART_COMING_SOON = [
   },
   {
     id: 'color-harmony-spaces',
-    code: 'Art 04',
+    code: 'Art 05',
     title: 'Color Spaces & Palette Linear Mixing',
     formula: 'C = \\sum_{i=1}^k w_i C_i, \\quad \\sum w_i = 1',
     category: 'ArtLens • Color Theory',
@@ -115,7 +150,7 @@ export const ART_COMING_SOON = [
   },
   {
     id: 'spirograph-fourier',
-    code: 'Art 05',
+    code: 'Art 06',
     title: 'Epicycles & Fourier Line Art',
     formula: 'z(t) = \\sum_{k=-N}^{N} c_k e^{i k t}',
     category: 'ArtLens • Harmonic Curves',

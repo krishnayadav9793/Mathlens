@@ -2808,10 +2808,10 @@
 .empty-state-clear-btn {
   margin-top: 0.5rem;
   background: var(--accent-primary);
-  color: #FFFFFF;
+  color: var(--bg-primary, #0A0806);
   border: none;
   font-size: 0.84rem;
-  font-weight: 600;
+  font-weight: 700;
   padding: 0.55rem 1.25rem;
   border-radius: 9999px;
   cursor: pointer;
@@ -7321,7 +7321,7 @@ input[type="range"].det-cell-slider::-moz-range-track {
   border-radius: 8px;
   border: 1px solid var(--accent-primary, #697951);
   background: var(--accent-primary, #697951);
-  color: #FFFFFF;
+  color: var(--bg-primary, #0A0806);
   font-size: 0.82rem;
   font-weight: 700;
   cursor: pointer;
@@ -7330,6 +7330,10 @@ input[type="range"].det-cell-slider::-moz-range-track {
   justify-content: center;
   gap: 0.45rem;
   transition: all 0.15s ease;
+}
+
+[data-theme="light"] .zoom-invert-btn {
+  color: #FFFFFF;
 }
 
 .zoom-invert-btn:hover:not(:disabled) {
@@ -10140,8 +10144,13 @@ input[type="range"].det-cell-slider::-moz-range-track {
 
 .action-btn.primary {
   background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
-  color: #FFFFFF;
+  color: var(--bg-primary, #0A0806);
+  font-weight: 700;
   box-shadow: 0 4px 15px rgba(168, 85, 247, 0.3);
+}
+
+[data-theme="light"] .action-btn.primary {
+  color: #FFFFFF;
 }
 
 .action-btn.primary:hover:not(:disabled) {
@@ -13244,13 +13253,17 @@ input[type="range"].step18-range-input::-webkit-slider-thumb:hover {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  background: var(--accent-primary, #C59B67);
-  color: #FFFFFF;
+  background: var(--accent-primary, #697951);
+  color: var(--bg-primary, #0A0806);
   border: none;
   border-radius: 6px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   transition: opacity 0.15s ease, transform 0.1s ease;
+}
+
+[data-theme="light"] .step19-btn-primary {
+  color: #FFFFFF;
 }
 
 .step19-btn-primary:hover {
@@ -13307,10 +13320,14 @@ input[type="range"].step18-range-input::-webkit-slider-thumb:hover {
 }
 
 .step19-pill-btn.active {
-  background: var(--accent-primary, #C59B67);
-  border-color: var(--accent-primary, #C59B67);
+  background: var(--accent-primary, #697951);
+  border-color: var(--accent-primary, #697951);
+  color: var(--bg-primary, #0A0806);
+  font-weight: 700;
+}
+
+[data-theme="light"] .step19-pill-btn.active {
   color: #FFFFFF;
-  font-weight: 600;
 }
 
 .step19-status-pill {
@@ -13660,13 +13677,17 @@ input[type="range"].step18-range-input::-webkit-slider-thumb:hover {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  background: var(--accent-primary, #C59B67);
-  color: #FFFFFF;
+  background: var(--accent-primary, #697951);
+  color: var(--bg-primary, #0A0806);
   border: none;
   border-radius: 6px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   transition: opacity 0.15s ease, transform 0.1s ease;
+}
+
+[data-theme="light"] .step20-btn-primary {
+  color: #FFFFFF;
 }
 
 .step20-btn-primary:hover {
@@ -13723,10 +13744,14 @@ input[type="range"].step18-range-input::-webkit-slider-thumb:hover {
 }
 
 .step20-pill-btn.active {
-  background: var(--accent-primary, #C59B67);
-  border-color: var(--accent-primary, #C59B67);
+  background: var(--accent-primary, #697951);
+  border-color: var(--accent-primary, #697951);
+  color: var(--bg-primary, #0A0806);
+  font-weight: 700;
+}
+
+[data-theme="light"] .step20-pill-btn.active {
   color: #FFFFFF;
-  font-weight: 600;
 }
 
 .step20-status-pill {

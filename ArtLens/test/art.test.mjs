@@ -15,6 +15,15 @@ import {
   evaluateVectorAdditionAt,
   generateVectorAdditionCurve
 } from '../math/shapeAddition.js';
+import {
+  getRotationMatrix2D,
+  getReflectionMatrix2D,
+  multiply2x2Matrices,
+  determinant2x2,
+  generateRotationPattern,
+  generateReflectionPattern,
+  generateNestedScalingPattern
+} from '../math/patternTransforms.js';
 import { ART_FEATURES, ART_VISIBLE_FEATURES } from '../registry.js';
 import { ART_DOCUMENTATION } from '../documentation.js';
 
@@ -77,9 +86,10 @@ console.log('ArtLens Verification Suite:');
   const latex = formatCoordinateMatrixLatex([[0, 0]], 'A');
   assert(latex.includes('0') && latex.includes('\\mathbb{R}^{2 \\times 1}'), 'LaTeX matrix formats 2 x 1 vector');
 
-  assert(ART_FEATURES.length === 2 && ART_VISIBLE_FEATURES.length === 2, 'Art 01 & Art 02 registered and visible');
+  assert(ART_FEATURES.length === 3 && ART_VISIBLE_FEATURES.length === 3, 'Art 01, Art 02 & Art 03 registered and visible');
   assert(ART_DOCUMENTATION['basic-shapes'] !== undefined, 'Art 01 documentation exists');
   assert(ART_DOCUMENTATION['shape-addition'] !== undefined, 'Art 02 documentation exists');
+  assert(ART_DOCUMENTATION['pattern-transforms'] !== undefined, 'Art 03 documentation exists');
 
   // Module 2: Superposition & Grid Matrix Addition
   const circleMat = rasterizeShapeToGrid({ type: 'circle', x: 0, y: 0, size: 3 }, 15);
@@ -123,6 +133,37 @@ console.log('ArtLens Verification Suite:');
   assert(
     curveN5.curvePoints.length === 361 && curveN5.circle1Points.length === 361 && curveN5.circle2Points.length === 121,
     'generateVectorAdditionCurve outputs resultant curve and reference circles'
+  );
+
+  // Module 3: Rotation, Reflection, and Nested Scaling Patterns
+  const rotPattern = generateRotationPattern({ shapeType: 'ellipse', angleDeg: 30, count: 12 });
+  assert(rotPattern.shapes.length === 12 && rotPattern.shapes[11].angleDeg === 330, 'Rotation 30 deg x 12 shapes produces 12 cumulative ellipses');
+
+  const mx = getReflectionMatrix2D('x');
+  const my = getReflectionMatrix2D('y');
+  const mxSq = multiply2x2Matrices(mx, mx);
+  assert(mxSq[0][0] === 1 && mxSq[1][1] === 1 && mxSq[0][1] === 0 && mxSq[1][0] === 0, 'Reflection involution holds: M_x^2 = I');
+
+  const mTheta = getReflectionMatrix2D('line', 35);
+  assert(Math.abs(determinant2x2(mTheta) - -1) < 1e-3, 'Reflection matrix M(theta) has determinant -1');
+
+  const mymx = multiply2x2Matrices(my, mx);
+  assert(mymx[0][0] === -1 && mymx[1][1] === -1, 'Successive perpendicular reflections equal -I (180 deg rotation)');
+
+  const refPattern = generateReflectionPattern({ shapeType: 'petal', applySecondReflection: true });
+  assert(refPattern.shapes.length === 4, 'Successive reflection across 2 axes yields 4 symmetric motifs');
+
+  const nestedSquares = generateNestedScalingPattern({
+    shapeType: 'square',
+    sx: 0.77,
+    sy: 0.77,
+    angleDeg: 12,
+    iterations: 12,
+    combineRotation: true
+  });
+  assert(
+    nestedSquares.shapes.length === 12 && Math.abs(determinant2x2(nestedSquares.stepTransform) - 0.77 * 0.77) < 1e-3,
+    'Nested scaling [R(12°)S]^k generates 12 shapes with area scale s^2'
   );
 }
 
