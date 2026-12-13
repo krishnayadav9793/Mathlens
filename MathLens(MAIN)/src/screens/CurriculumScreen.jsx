@@ -39,13 +39,7 @@ export default function CurriculumScreen({ onSelectStep, onSelectFeature, onOpen
         {/* Lens Filter Strip */}
         {showMultipleLenses && (
           <div
-            style={{
-              display: 'flex',
-              justifyContent: 'center',
-              gap: '0.5rem',
-              flexWrap: 'wrap',
-              marginTop: '1.1rem'
-            }}
+            className="curriculum-lens-filter"
             role="tablist"
             aria-label="Filter Curriculum by Lens"
           >

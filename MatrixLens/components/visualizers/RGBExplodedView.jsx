@@ -333,16 +333,7 @@ export default function RGBExplodedView({
               margin: 'auto 0'
             }}
           >
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-                gap: '0.65rem',
-                width: '100%',
-                alignItems: 'center',
-                justifyItems: 'center'
-              }}
-            >
+            <div className="rgb-three-channels-grid">
               {renderMatrixGrid(channelConfig.r, true)}
               {renderMatrixGrid(channelConfig.g, true)}
               {renderMatrixGrid(channelConfig.b, true)}

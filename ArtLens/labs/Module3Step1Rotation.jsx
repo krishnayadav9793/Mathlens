@@ -158,7 +158,8 @@ export default function Module3Step1Rotation({ isAdvanced = false }) {
 
       {/* Main 2-Column Workbench */}
       <div className="art-workbench-grid">
-        {/* LEFT: Rotation Pattern Canvas */}
+        {/* LEFT: Rotation Pattern Canvas + Questions */}
+        <div className="art2-left-col">
         <section className="art-card" aria-label="Rotation Pattern Coordinate Plane">
           <div className="art-card-header">
             <span className="art-card-title">
@@ -245,7 +246,37 @@ export default function Module3Step1Rotation({ isAdvanced = false }) {
           </div>
         </section>
 
-        {/* RIGHT: Sliders + Matrix + Questions */}
+          {/* Questions for Students (balanced under canvas) */}
+          <section className="art-card" aria-label="Questions for Students">
+            <div className="art-card-header">
+              <span className="art-card-title">
+                <HelpCircle size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+                <span>Questions for Students</span>
+              </span>
+            </div>
+            <div className="art3-qa-list">
+              {studentQuestions.map((item, idx) => {
+                const open = openQaIdx === idx;
+                return (
+                  <div key={`qa-${idx}`} className="art3-qa-item">
+                    <button
+                      type="button"
+                      className="art3-qa-trigger"
+                      onClick={() => setOpenQaIdx(open ? null : idx)}
+                      aria-expanded={open}
+                    >
+                      <span>{item.q}</span>
+                      {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                    </button>
+                    {open && <p className="art3-qa-answer">{item.a}</p>}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+
+        {/* RIGHT: Sliders + Matrix */}
         <div className="art-right-col">
           {/* Sliders Card */}
           <section className="art-card" aria-label="Rotation Sliders">
@@ -426,35 +457,6 @@ export default function Module3Step1Rotation({ isAdvanced = false }) {
                 </table>
               </div>
             )}
-          </section>
-
-          {/* Questions for Students */}
-          <section className="art-card" aria-label="Questions for Students">
-            <div className="art-card-header">
-              <span className="art-card-title">
-                <HelpCircle size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
-                <span>Questions for Students</span>
-              </span>
-            </div>
-            <div className="art3-qa-list">
-              {studentQuestions.map((item, idx) => {
-                const open = openQaIdx === idx;
-                return (
-                  <div key={`qa-${idx}`} className="art3-qa-item">
-                    <button
-                      type="button"
-                      className="art3-qa-trigger"
-                      onClick={() => setOpenQaIdx(open ? null : idx)}
-                      aria-expanded={open}
-                    >
-                      <span>{item.q}</span>
-                      {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                    </button>
-                    {open && <p className="art3-qa-answer">{item.a}</p>}
-                  </div>
-                );
-              })}
-            </div>
           </section>
         </div>
       </div>

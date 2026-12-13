@@ -12,7 +12,10 @@ import {
   Palette
 } from 'lucide-react';
 import SuperpositionBoard from '../components/SuperpositionBoard.jsx';
-import GridMatrixPanel from '../components/GridMatrixPanel.jsx';
+import GridMatrixPanel, {
+  ResultantMatrixCard,
+  CommutativeProofCard
+} from '../components/GridMatrixPanel.jsx';
 import { formatCoord, roundCoord } from '../math/shapes.js';
 import {
   BASIC_ADDITION_SHAPES,
@@ -41,6 +44,7 @@ export default function Module2Step1Superposition({ isAdvanced = false }) {
   const [showAxes, setShowAxes] = useState(true);
   const [showHandles, setShowHandles] = useState(true);
   const [hoveredCell, setHoveredCell] = useState(null);
+  const [showCommutativeProof, setShowCommutativeProof] = useState(false);
 
   const superposition = useMemo(
     () => computeSuperposition(shapes, gridSize),
@@ -259,7 +263,7 @@ export default function Module2Step1Superposition({ isAdvanced = false }) {
             </div>
           </section>
 
-          {/* Individual & Resultant Pixel Matrices Panel */}
+          {/* Individual Pixel Matrices Panel */}
           <GridMatrixPanel
             superposition={superposition}
             overlapColor={overlapColor}
@@ -267,10 +271,13 @@ export default function Module2Step1Superposition({ isAdvanced = false }) {
             onHoverCell={setHoveredCell}
             onSwapOrder={handleSwapFirstTwo}
             isAdvanced={isAdvanced}
+            showResultant={false}
+            showCommutativeProof={showCommutativeProof}
+            onToggleCommutativeProof={() => setShowCommutativeProof((v) => !v)}
           />
         </div>
 
-        {/* RIGHT COLUMN: Shape Layers + Transform & Colour Sliders */}
+        {/* RIGHT COLUMN: Shape Layers + Transform & Colour Sliders + Resultant Matrix R */}
         <div className="art-right-col">
           {/* Shape Layers & Add Shape Card */}
           <section className="art-card" aria-label="Shape Layers Manager">
@@ -606,8 +613,27 @@ export default function Module2Step1Superposition({ isAdvanced = false }) {
               </div>
             </section>
           )}
+
+          {/* Resultant Matrix R Card (fills right column space below controls) */}
+          <ResultantMatrixCard
+            superposition={superposition}
+            overlapColor={overlapColor}
+            hoveredCell={hoveredCell}
+            onHoverCell={setHoveredCell}
+          />
         </div>
       </div>
+
+      {/* Optional Full-Width Commutative Property Proof (A + B = B + A) */}
+      {showCommutativeProof && (
+        <CommutativeProofCard
+          superposition={superposition}
+          overlapColor={overlapColor}
+          hoveredCell={hoveredCell}
+          onHoverCell={setHoveredCell}
+          isAdvanced={isAdvanced}
+        />
+      )}
     </div>
   );
 }
