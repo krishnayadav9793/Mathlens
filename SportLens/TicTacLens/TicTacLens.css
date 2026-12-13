@@ -201,8 +201,13 @@
 
 .tictaclens-size-selector button.active {
   background: var(--ttl-accent);
-  color: #fff;
+  color: var(--bg-primary, #0A0806);
   border-color: var(--ttl-accent);
+  font-weight: 700;
+}
+
+[data-theme="light"] .tictaclens-size-selector button.active {
+  color: #ffffff;
 }
 
 /* Learning steps */
