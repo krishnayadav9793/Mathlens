@@ -1,4 +1,5 @@
-import React, { useRef, useState, useCallback } from 'react';
+import React, { useRef, useState, useCallback, useMemo, useEffect } from 'react';
+import { createPlaneProjector, placeSvgLabels } from './planeUtils.js';
 
 /**
  * CoordinatePlane
@@ -23,48 +24,15 @@ export default function CoordinatePlane({
   const svgRef = useRef(null);
   const [draggingTarget, setDraggingTarget] = useState(null); // 'satellite' | 'receiver' | null
 
-  const size = 460;
-  const padding = 42;
-  const plotSize = size - padding * 2;
-  const span = maxCoord - minCoord;
-
-  const toSvgX = useCallback(
-    (x) => padding + ((x - minCoord) / span) * plotSize,
-    [minCoord, span, plotSize]
-  );
-
-  const toSvgY = useCallback(
-    (y) => size - padding - ((y - minCoord) / span) * plotSize,
-    [minCoord, span, plotSize]
-  );
-
-  const toWorldCoords = useCallback(
-    (clientX, clientY) => {
-      const svg = svgRef.current;
-      if (!svg) return null;
-      const rect = svg.getBoundingClientRect();
-      if (!rect.width || !rect.height) return null;
-
-      const svgX = ((clientX - rect.left) / rect.width) * size;
-      const svgY = ((clientY - rect.top) / rect.height) * size;
-
-      const rawX = minCoord + ((svgX - padding) / plotSize) * span;
-      const rawY = minCoord + ((size - padding - svgY) / plotSize) * span;
-
-      const snap = (val) => {
-        const clamped = Math.max(minCoord, Math.min(maxCoord, val));
-        return dragSnap > 0 ? Math.round(clamped / dragSnap) * dragSnap : Number(clamped.toFixed(2));
-      };
-
-      return { x: snap(rawX), y: snap(rawY) };
-    },
-    [minCoord, maxCoord, span, plotSize, dragSnap]
+  const { size, padding, plotSize, span, toSvgX, toSvgY, toWorldCoords } = useMemo(
+    () => createPlaneProjector(minCoord, maxCoord, dragSnap),
+    [minCoord, maxCoord, dragSnap]
   );
 
   const handlePointerMove = useCallback(
     (e) => {
       if (!draggingTarget) return;
-      const coords = toWorldCoords(e.clientX, e.clientY);
+      const coords = toWorldCoords(svgRef.current, e.clientX, e.clientY);
       if (!coords) return;
       if (draggingTarget === 'satellite' && onDragSatellite) {
         onDragSatellite(coords.x, coords.y);
@@ -78,6 +46,19 @@ export default function CoordinatePlane({
   const handlePointerUp = useCallback(() => {
     setDraggingTarget(null);
   }, []);
+
+  useEffect(() => {
+    if (!draggingTarget) return undefined;
+    window.getSelection?.()?.removeAllRanges?.();
+    document.body.classList.add('gps-dragging-active');
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
+    return () => {
+      document.body.classList.remove('gps-dragging-active');
+      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerUp);
+    };
+  }, [draggingTarget, handlePointerUp]);
 
   const ticks = [];
   const step = span > 14 ? 2 : 1;
@@ -100,6 +81,106 @@ export default function CoordinatePlane({
       ? { x: (satSvg.x + recSvg.x) / 2, y: (satSvg.y + recSvg.y) / 2 }
       : null;
 
+  const pillPos = useMemo(() => {
+    if (
+      !displacementLabel ||
+      !midPoint ||
+      !satSvg ||
+      !recSvg ||
+      (satellite.x === receiver.x && satellite.y === receiver.y)
+    ) {
+      return null;
+    }
+    const segDx = satSvg.x - recSvg.x;
+    const segDy = satSvg.y - recSvg.y;
+    const segLen = Math.hypot(segDx, segDy) || 1;
+    const isShort = segLen < 95;
+    const clampX = (x) => Math.max(padding + 40, Math.min(size - padding - 40, x));
+    const clampY = (y) => Math.max(padding + 14, Math.min(size - padding - 14, y));
+
+    if (!isShort) {
+      return { x: clampX(midPoint.x), y: clampY(midPoint.y - 10) };
+    }
+
+    const nx = -segDy / segLen;
+    const ny = segDx / segLen;
+    const satBelow = Math.abs(recSvg.x - satSvg.x) < 48 && recSvg.y < satSvg.y;
+    const satLblY = satSvg.y + (satBelow ? 24 : -17);
+    const recLblY = recSvg.y + (recSvg.y < satSvg.y ? -16 : 22);
+    const obstacles = [
+      { x: satSvg.x, y: satSvg.y, hw: 16, hh: 16 },
+      { x: recSvg.x, y: recSvg.y, hw: 14, hh: 14 },
+      { x: satSvg.x, y: satLblY - 4, hw: 34, hh: 11 },
+      { x: recSvg.x, y: recLblY - 4, hw: 34, hh: 11 }
+    ];
+    const candidates = [
+      { x: clampX(midPoint.x + nx * 44), y: clampY(midPoint.y + ny * 44) },
+      { x: clampX(midPoint.x - nx * 44), y: clampY(midPoint.y - ny * 44) },
+      { x: clampX(midPoint.x - 64), y: clampY(midPoint.y) },
+      { x: clampX(midPoint.x + 64), y: clampY(midPoint.y) },
+      { x: clampX(midPoint.x + nx * 58), y: clampY(midPoint.y + ny * 58) },
+      { x: clampX(midPoint.x - nx * 58), y: clampY(midPoint.y - ny * 58) }
+    ];
+    const overlapScore = (c) =>
+      obstacles.reduce((acc, o) => {
+        const ox = Math.max(0, 39 + o.hw - Math.abs(c.x - o.x));
+        const oy = Math.max(0, 10 + o.hh - Math.abs(c.y - o.y));
+        return acc + ox * oy;
+      }, 0);
+    candidates.sort((a, b) => overlapScore(a) - overlapScore(b));
+    return candidates[0];
+  }, [displacementLabel, midPoint, satSvg, recSvg, satellite, receiver, padding, size]);
+
+  const labelPlacements = useMemo(() => {
+    const items = [];
+    const markerObstacles = [];
+
+    if (satSvg && satellite) {
+      items.push({
+        id: 'sat',
+        ax: satSvg.x,
+        ay: satSvg.y,
+        text: `${satellite.label || 'S'} (${Number(satellite.x.toFixed(2))}, ${Number(satellite.y.toFixed(2))})`,
+        fontSize: 11,
+        priority: 1
+      });
+      markerObstacles.push({ x: satSvg.x, y: satSvg.y, r: 14 });
+    }
+
+    if (recSvg && receiver) {
+      items.push({
+        id: 'rec',
+        ax: recSvg.x,
+        ay: recSvg.y,
+        text: `${receiver.label || 'R'} (${Number(receiver.x.toFixed(2))}, ${Number(receiver.y.toFixed(2))})`,
+        fontSize: 11,
+        priority: 2
+      });
+      markerObstacles.push({ x: recSvg.x, y: recSvg.y, r: 12 });
+    }
+
+    if (pillPos) {
+      markerObstacles.push(
+        { x: pillPos.x - 24, y: pillPos.y - 2, r: 13 },
+        { x: pillPos.x, y: pillPos.y - 2, r: 13 },
+        { x: pillPos.x + 24, y: pillPos.y - 2, r: 13 }
+      );
+    }
+
+    referencePoints.forEach((pt) => {
+      const px = toSvgX(pt.x);
+      const py = toSvgY(pt.y);
+      markerObstacles.push({ x: px, y: py, r: 10 });
+    });
+
+    return placeSvgLabels(items, markerObstacles, {
+      minX: padding + 4,
+      maxX: size - padding - 4,
+      minY: padding + 4,
+      maxY: size - padding - 4
+    });
+  }, [satSvg, recSvg, satellite, receiver, pillPos, referencePoints, toSvgX, toSvgY, padding, size]);
+
   return (
     <div className="gps-plane-wrapper">
       <svg
@@ -108,9 +189,16 @@ export default function CoordinatePlane({
         className="gps-plane-svg"
         role="img"
         aria-label={ariaLabel}
+        onPointerDown={(e) => {
+          if (onDragSatellite || onDragReceiver) {
+            e.preventDefault();
+          }
+        }}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
         onPointerLeave={handlePointerUp}
+        onLostPointerCapture={handlePointerUp}
       >
         <defs>
           <marker
@@ -246,8 +334,8 @@ export default function CoordinatePlane({
               strokeDasharray={dashedDisplacement ? '5 4' : undefined}
               markerEnd={dashedDisplacement ? undefined : 'url(#gps-arrow-head)'}
             />
-            {displacementLabel && midPoint && (
-              <g transform={`translate(${midPoint.x}, ${midPoint.y - 10})`}>
+            {pillPos && (
+              <g transform={`translate(${pillPos.x}, ${pillPos.y})`}>
                 <rect
                   x="-38"
                   y="-11"
@@ -294,47 +382,63 @@ export default function CoordinatePlane({
         })}
 
         {/* Satellite Marker */}
-        {satSvg && (
-          <g
-            transform={`translate(${satSvg.x}, ${satSvg.y})`}
-            className={onDragSatellite ? 'gps-draggable-marker' : ''}
-            onPointerDown={(e) => {
-              if (!onDragSatellite) return;
-              e.preventDefault();
-              e.currentTarget.setPointerCapture?.(e.pointerId);
-              setDraggingTarget('satellite');
-            }}
-          >
-            <circle r="13" fill="var(--bg-primary)" stroke="var(--accent-primary)" strokeWidth="2.2" />
-            {/* Simple satellite icon */}
-            <rect x="-4" y="-4" width="8" height="8" rx="1.5" fill="var(--accent-primary)" />
-            <line x1="-10" y1="0" x2="-5" y2="0" stroke="var(--accent-primary)" strokeWidth="2" />
-            <line x1="5" y1="0" x2="10" y2="0" stroke="var(--accent-primary)" strokeWidth="2" />
-            <text x="0" y="-17" textAnchor="middle" className="gps-marker-label">
-              {satellite.label || 'S'} ({satellite.x}, {satellite.y})
-            </text>
-          </g>
-        )}
+        {satSvg && (() => {
+          const satLbl = labelPlacements.sat;
+          return (
+            <g>
+              <g
+                transform={`translate(${satSvg.x}, ${satSvg.y})`}
+                className={onDragSatellite ? 'gps-draggable-marker' : ''}
+                onPointerDown={(e) => {
+                  if (!onDragSatellite) return;
+                  e.preventDefault();
+                  window.getSelection?.()?.removeAllRanges?.();
+                  e.currentTarget.setPointerCapture?.(e.pointerId);
+                  setDraggingTarget('satellite');
+                }}
+              >
+                <circle r="13" fill="var(--bg-primary)" stroke="var(--accent-primary)" strokeWidth="2.2" />
+                {/* Simple satellite icon */}
+                <rect x="-4" y="-4" width="8" height="8" rx="1.5" fill="var(--accent-primary)" />
+                <line x1="-10" y1="0" x2="-5" y2="0" stroke="var(--accent-primary)" strokeWidth="2" />
+                <line x1="5" y1="0" x2="10" y2="0" stroke="var(--accent-primary)" strokeWidth="2" />
+              </g>
+              {satLbl && (
+                <text x={satLbl.x} y={satLbl.y} textAnchor={satLbl.anchor} className="gps-marker-label">
+                  {satellite.label || 'S'} ({satellite.x}, {satellite.y})
+                </text>
+              )}
+            </g>
+          );
+        })()}
 
         {/* Receiver Marker */}
-        {recSvg && (
-          <g
-            transform={`translate(${recSvg.x}, ${recSvg.y})`}
-            className={onDragReceiver ? 'gps-draggable-marker' : ''}
-            onPointerDown={(e) => {
-              if (!onDragReceiver) return;
-              e.preventDefault();
-              e.currentTarget.setPointerCapture?.(e.pointerId);
-              setDraggingTarget('receiver');
-            }}
-          >
-            <circle r="10" fill="var(--accent-primary)" stroke="var(--bg-primary)" strokeWidth="2.2" />
-            <circle r="3.5" fill="var(--bg-primary)" />
-            <text x="0" y="22" textAnchor="middle" className="gps-marker-label">
-              {receiver.label || 'R'} ({Number(receiver.x.toFixed(2))}, {Number(receiver.y.toFixed(2))})
-            </text>
-          </g>
-        )}
+        {recSvg && (() => {
+          const recLbl = labelPlacements.rec;
+          return (
+            <g>
+              <g
+                transform={`translate(${recSvg.x}, ${recSvg.y})`}
+                className={onDragReceiver ? 'gps-draggable-marker' : ''}
+                onPointerDown={(e) => {
+                  if (!onDragReceiver) return;
+                  e.preventDefault();
+                  window.getSelection?.()?.removeAllRanges?.();
+                  e.currentTarget.setPointerCapture?.(e.pointerId);
+                  setDraggingTarget('receiver');
+                }}
+              >
+                <circle r="10" fill="var(--accent-primary)" stroke="var(--bg-primary)" strokeWidth="2.2" />
+                <circle r="3.5" fill="var(--bg-primary)" />
+              </g>
+              {recLbl && (
+                <text x={recLbl.x} y={recLbl.y} textAnchor={recLbl.anchor} className="gps-marker-label">
+                  {receiver.label || 'R'} ({Number(receiver.x.toFixed(2))}, {Number(receiver.y.toFixed(2))})
+                </text>
+              )}
+            </g>
+          );
+        })()}
       </svg>
 
       {/* Native HTML button hit targets for keyboard-accessible reference points */}

@@ -216,7 +216,7 @@
   gap: 0.35rem;
 }
 
-@media (max-width: 820px) {
+@media (max-width: 960px) {
   .navbar-nav-links {
     display: none;
   }
@@ -416,7 +416,7 @@
   display: none;
 }
 
-@media (max-width: 820px) {
+@media (max-width: 960px) {
   .navbar-mobile-toggle {
     display: inline-flex;
     min-width: 36px;

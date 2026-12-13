@@ -40,6 +40,9 @@ export default function StepFooter({
         className="step-footer-nav-btn prev"
         onClick={() => handleNavigate(prevFeature)}
         disabled={!prevFeature}
+        aria-label={
+          prevFeature ? `Previous: ${prevFeature.title}` : 'Previous Experiment (unavailable)'
+        }
         type="button"
       >
         <ChevronLeft size={16} />
@@ -56,6 +59,9 @@ export default function StepFooter({
         className="step-footer-nav-btn next"
         onClick={() => handleNavigate(nextFeature)}
         disabled={!nextFeature}
+        aria-label={
+          nextFeature ? `Next: ${nextFeature.title}` : 'Next Experiment (unavailable)'
+        }
         type="button"
       >
         <span>Next Experiment</span>
