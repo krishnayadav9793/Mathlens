@@ -17,6 +17,7 @@ const UNIT_CONFIG = {
   ns: { label: 'Nanoseconds (ns)', short: 'ns', math: '\\mathrm{ns}', max: 1000, step: 1 }
 };
 
+const cleanNumeric = (value) => Number(value.toPrecision(12));
 const formatTimeValue = (value) => Number(value.toPrecision(10)).toString();
 
 export default function Step2SignalTravelTime({ level }) {
@@ -27,14 +28,20 @@ export default function Step2SignalTravelTime({ level }) {
 
   const unitMeta = UNIT_CONFIG[unit];
 
-  const elapsedTime = useMemo(() => convertTime(elapsedSeconds, 's', unit), [elapsedSeconds, unit]);
-  const txTime = useMemo(() => convertTime(txTimeSeconds, 's', unit), [txTimeSeconds, unit]);
+  const elapsedTime = useMemo(
+    () => cleanNumeric(convertTime(elapsedSeconds, 's', unit)),
+    [elapsedSeconds, unit]
+  );
+  const txTime = useMemo(
+    () => cleanNumeric(convertTime(txTimeSeconds, 's', unit)),
+    [txTimeSeconds, unit]
+  );
   const receptionSeconds = useMemo(
     () => txTimeSeconds + elapsedSeconds,
     [txTimeSeconds, elapsedSeconds]
   );
   const receptionTime = useMemo(
-    () => convertTime(receptionSeconds, 's', unit),
+    () => cleanNumeric(convertTime(receptionSeconds, 's', unit)),
     [receptionSeconds, unit]
   );
   const distanceMeters = useMemo(
