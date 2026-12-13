@@ -206,7 +206,8 @@ export default function Module3Step2Reflection({ isAdvanced = false }) {
 
       {/* Main 2-Column Workbench */}
       <div className="art-workbench-grid">
-        {/* LEFT: Reflection Plane */}
+        {/* LEFT: Reflection Plane + Questions */}
+        <div className="art2-left-col">
         <section className="art-card" aria-label="Reflection Coordinate Plane">
           <div className="art-card-header">
             <span className="art-card-title">
@@ -319,6 +320,36 @@ export default function Module3Step2Reflection({ isAdvanced = false }) {
             )}
           </div>
         </section>
+
+          {/* Questions for Students (balanced under canvas) */}
+          <section className="art-card" aria-label="Questions for Students">
+            <div className="art-card-header">
+              <span className="art-card-title">
+                <HelpCircle size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+                <span>Questions for Students</span>
+              </span>
+            </div>
+            <div className="art3-qa-list">
+              {studentQuestions.map((item, idx) => {
+                const open = openQaIdx === idx;
+                return (
+                  <div key={`rqa-${idx}`} className="art3-qa-item">
+                    <button
+                      type="button"
+                      className="art3-qa-trigger"
+                      onClick={() => setOpenQaIdx(open ? null : idx)}
+                      aria-expanded={open}
+                    >
+                      <span>{item.q}</span>
+                      {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                    </button>
+                    {open && <p className="art3-qa-answer">{item.a}</p>}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </div>
 
         {/* RIGHT: Reflection Axis Controls, Rotation Doodle & Matrix */}
         <div className="art-right-col">
@@ -523,35 +554,6 @@ export default function Module3Step2Reflection({ isAdvanced = false }) {
                 </span>
               </div>
             )}
-          </section>
-
-          {/* Questions for Students */}
-          <section className="art-card" aria-label="Questions for Students">
-            <div className="art-card-header">
-              <span className="art-card-title">
-                <HelpCircle size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
-                <span>Questions for Students</span>
-              </span>
-            </div>
-            <div className="art3-qa-list">
-              {studentQuestions.map((item, idx) => {
-                const open = openQaIdx === idx;
-                return (
-                  <div key={`rqa-${idx}`} className="art3-qa-item">
-                    <button
-                      type="button"
-                      className="art3-qa-trigger"
-                      onClick={() => setOpenQaIdx(open ? null : idx)}
-                      aria-expanded={open}
-                    >
-                      <span>{item.q}</span>
-                      {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                    </button>
-                    {open && <p className="art3-qa-answer">{item.a}</p>}
-                  </div>
-                );
-              })}
-            </div>
           </section>
         </div>
       </div>

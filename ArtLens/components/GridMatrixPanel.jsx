@@ -1,8 +1,18 @@
 import React, { useState } from 'react';
-import { Grid, CheckCircle2, ArrowLeftRight } from 'lucide-react';
+import { Grid, CheckCircle2, ArrowLeftRight, Sparkles } from 'lucide-react';
 import { MathView } from '../../shared/ui/MathView.jsx';
 
 const MATRIX_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
+
+function buildInspectedCellText(hoveredCell, layers, resultantMatrix) {
+  if (!hoveredCell || layers.length === 0) return null;
+  const { row, col } = hoveredCell;
+  const terms = layers.map(
+    (l, idx) => `${MATRIX_LETTERS[idx] || `M${idx + 1}`}[${row},${col}]=${l.matrix[row]?.[col] ?? 0}`
+  );
+  const total = resultantMatrix[row]?.[col] ?? 0;
+  return `${terms.join(' + ')}  ⟹  R[${row},${col}] = ${total}`;
+}
 
 function MiniGridMatrix({
   title,
@@ -78,15 +88,170 @@ function MiniGridMatrix({
   );
 }
 
+export function ResultantMatrixCard({
+  superposition,
+  overlapColor = '#F59E0B',
+  hoveredCell,
+  onHoverCell
+}) {
+  const {
+    gridSize,
+    layers,
+    resultantMatrix,
+    contributorsGrid,
+    overlapCellCount,
+    totalOccupiedCells
+  } = superposition;
+
+  const layerColors = layers.map((l) => l.shape.color);
+  const sumExpr = layers.map((_, i) => MATRIX_LETTERS[i] || `M${i + 1}`).join(' + ');
+  const inspectedCellText = buildInspectedCellText(hoveredCell, layers, resultantMatrix);
+
+  return (
+    <section className="art-card" aria-label="Resultant Matrix R">
+      <div className="art-card-header">
+        <span className="art-card-title">
+          <Sparkles size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+          <span>Resultant Matrix R</span>
+        </span>
+        <span className="badge-tag-mini">
+          {layers.length > 0 ? `R = ${sumExpr}` : 'R = 0'}
+        </span>
+      </div>
+
+      <div className="art2-cell-inspector">
+        {inspectedCellText ? (
+          <span className="art2-cell-eq">{inspectedCellText}</span>
+        ) : (
+          <span>
+            <strong>0</strong> = Empty • <strong>1</strong> = Single Shape •{' '}
+            <strong style={{ color: overlapColor }}>2+</strong> = Overlap ({totalOccupiedCells} active,{' '}
+            <strong style={{ color: overlapColor }}>{overlapCellCount}</strong> overlap)
+          </span>
+        )}
+      </div>
+
+      {layers.length === 0 ? (
+        <div className="art-insight-box">
+          Enable or add at least one visible shape to compute Resultant Matrix R.
+        </div>
+      ) : (
+        <div className="art2-resultant-matrix-wrap">
+          <MiniGridMatrix
+            title="Resultant Matrix R"
+            subtitle={`${gridSize} × ${gridSize} Sum Matrix`}
+            matrix={resultantMatrix}
+            gridSize={gridSize}
+            color={layerColors}
+            overlapColor={overlapColor}
+            contributorsGrid={contributorsGrid}
+            isResultant
+            hoveredCell={hoveredCell}
+            onHoverCell={onHoverCell}
+          />
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function CommutativeProofCard({
+  superposition,
+  overlapColor = '#F59E0B',
+  hoveredCell,
+  onHoverCell,
+  isAdvanced = false
+}) {
+  const { gridSize, layers, commutativityVerified, sumAB, sumBA } = superposition;
+  if (layers.length < 2 || !sumAB || !sumBA) return null;
+
+  return (
+    <section className="art-card art2-commutative-section" aria-label="Commutative Property Proof">
+      <div className="art2-commutative-box">
+        <div className="art2-commutative-header">
+          <span className="art2-commutative-title">
+            <CheckCircle2 size={15} style={{ color: '#10B981' }} />
+            <span>
+              Commutative Property Through Art: <strong>A + B = B + A</strong>
+            </span>
+          </span>
+          <span className="art2-verified-pill">
+            {commutativityVerified ? 'Verified Identical (100%)' : 'Mismatch'}
+          </span>
+        </div>
+
+        <p className="art2-commutative-desc">
+          {isAdvanced
+            ? 'Because matrix addition is commutative entry-wise, (A + B)ᵢ,ⱼ = Aᵢ,ⱼ + Bᵢ,ⱼ = Bᵢ,ⱼ + Aᵢ,ⱼ = (B + A)ᵢ,ⱼ for all (i, j), the composite pattern is invariant under addition order.'
+            : 'Adding Shape A first and Shape B second produces the exact same numbers and visual art as adding Shape B first and Shape A second!'}
+        </p>
+
+        <div className="art2-commutative-pair">
+          <MiniGridMatrix
+            title="Order 1: A + B"
+            subtitle={`${layers[0].shape.name} + ${layers[1].shape.name}`}
+            matrix={sumAB}
+            gridSize={gridSize}
+            color={[layers[0].shape.color, layers[1].shape.color]}
+            overlapColor={overlapColor}
+            contributorsGrid={sumAB.map((row, r) =>
+              row.map((_, c) => {
+                const arr = [];
+                if (layers[0].matrix[r][c] > 0) arr.push(0);
+                if (layers[1].matrix[r][c] > 0) arr.push(1);
+                return arr;
+              })
+            )}
+            isResultant
+            hoveredCell={hoveredCell}
+            onHoverCell={onHoverCell}
+          />
+          <MiniGridMatrix
+            title="Order 2: B + A"
+            subtitle={`${layers[1].shape.name} + ${layers[0].shape.name}`}
+            matrix={sumBA}
+            gridSize={gridSize}
+            color={[layers[1].shape.color, layers[0].shape.color]}
+            overlapColor={overlapColor}
+            contributorsGrid={sumBA.map((row, r) =>
+              row.map((_, c) => {
+                const arr = [];
+                if (layers[1].matrix[r][c] > 0) arr.push(0);
+                if (layers[0].matrix[r][c] > 0) arr.push(1);
+                return arr;
+              })
+            )}
+            isResultant
+            hoveredCell={hoveredCell}
+            onHoverCell={onHoverCell}
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function GridMatrixPanel({
   superposition,
   overlapColor = '#F59E0B',
   hoveredCell,
   onHoverCell,
   onSwapOrder,
-  isAdvanced = false
+  isAdvanced = false,
+  showResultant = true,
+  showCommutativeProof: controlledShowProof,
+  onToggleCommutativeProof
 }) {
-  const [showCommutativeProof, setShowCommutativeProof] = useState(false);
+  const [internalShowProof, setInternalShowProof] = useState(false);
+  const showCommutativeProof =
+    controlledShowProof !== undefined ? controlledShowProof : internalShowProof;
+  const toggleCommutativeProof = () => {
+    if (onToggleCommutativeProof) {
+      onToggleCommutativeProof();
+    } else {
+      setInternalShowProof((v) => !v);
+    }
+  };
 
   const {
     gridSize,
@@ -106,22 +271,18 @@ export default function GridMatrixPanel({
       ? `R = ${layers.map((_, idx) => MATRIX_LETTERS[idx] || `M_{${idx + 1}}`).join(' + ')} \\in \\mathbb{Z}^{${gridSize} \\times ${gridSize}}`
       : `R = \\mathbf{0} \\in \\mathbb{Z}^{${gridSize} \\times ${gridSize}}`;
 
-  const inspectedCellText = (() => {
-    if (!hoveredCell || layers.length === 0) return null;
-    const { row, col } = hoveredCell;
-    const terms = layers.map(
-      (l, idx) => `${MATRIX_LETTERS[idx] || `M${idx + 1}`}[${row},${col}]=${l.matrix[row]?.[col] ?? 0}`
-    );
-    const total = resultantMatrix[row]?.[col] ?? 0;
-    return `${terms.join(' + ')}  ⟹  R[${row},${col}] = ${total}`;
-  })();
+  const inspectedCellText = buildInspectedCellText(hoveredCell, layers, resultantMatrix);
 
   return (
     <section className="art-card" aria-label="Common Pixel Grid Matrices">
       <div className="art-card-header">
         <span className="art-card-title">
           <Grid size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
-          <span>Individual &amp; Resultant Pixel Matrices</span>
+          <span>
+            {showResultant
+              ? 'Individual & Resultant Pixel Matrices'
+              : 'Individual Pixel Matrices'}
+          </span>
         </span>
 
         <div className="art-toggle-row">
@@ -141,7 +302,7 @@ export default function GridMatrixPanel({
               <button
                 type="button"
                 className={`art-mini-toggle ${showCommutativeProof ? 'active' : ''}`}
-                onClick={() => setShowCommutativeProof((v) => !v)}
+                onClick={toggleCommutativeProof}
               >
                 A + B = B + A
               </button>
@@ -191,29 +352,33 @@ export default function GridMatrixPanel({
             ))}
           </div>
 
-          <div className="art2-sum-divider">
-            <span className="art2-sum-badge">
-              = Resultant Matrix R ({layers.map((_, i) => MATRIX_LETTERS[i] || `M${i + 1}`).join(' + ')})
-            </span>
-          </div>
+          {showResultant && (
+            <>
+              <div className="art2-sum-divider">
+                <span className="art2-sum-badge">
+                  = Resultant Matrix R ({layers.map((_, i) => MATRIX_LETTERS[i] || `M${i + 1}`).join(' + ')})
+                </span>
+              </div>
 
-          <MiniGridMatrix
-            title="Resultant Matrix R"
-            subtitle={`0 = Empty • 1 = Single Shape • 2+ = Overlap`}
-            matrix={resultantMatrix}
-            gridSize={gridSize}
-            color={layerColors}
-            overlapColor={overlapColor}
-            contributorsGrid={contributorsGrid}
-            isResultant
-            hoveredCell={hoveredCell}
-            onHoverCell={onHoverCell}
-          />
+              <MiniGridMatrix
+                title="Resultant Matrix R"
+                subtitle={`0 = Empty • 1 = Single Shape • 2+ = Overlap`}
+                matrix={resultantMatrix}
+                gridSize={gridSize}
+                color={layerColors}
+                overlapColor={overlapColor}
+                contributorsGrid={contributorsGrid}
+                isResultant
+                hoveredCell={hoveredCell}
+                onHoverCell={onHoverCell}
+              />
+            </>
+          )}
         </div>
       )}
 
-      {/* Commutative Property Proof Card: A + B = B + A */}
-      {showCommutativeProof && layers.length >= 2 && sumAB && sumBA && (
+      {/* Inline Commutative Proof only when Resultant isn't split out */}
+      {showResultant && showCommutativeProof && layers.length >= 2 && sumAB && sumBA && (
         <div className="art2-commutative-box">
           <div className="art2-commutative-header">
             <span className="art2-commutative-title">
