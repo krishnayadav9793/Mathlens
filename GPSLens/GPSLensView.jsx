@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import Step1PositionVectors from './labs/Step1PositionVectors.jsx';
 import Step2SignalTravelTime from './labs/Step2SignalTravelTime.jsx';
 import Step3SingleSatellite from './labs/Step3SingleSatellite.jsx';
+import Step4Trilateration from './labs/Step4Trilateration.jsx';
 import ModuleDocumentation from '../shared/ui/ModuleDocumentation.jsx';
 import StepFooter from '../shared/ui/StepFooter.jsx';
 import { GPS_VISIBLE_FEATURES } from './registry.js';
@@ -11,24 +12,23 @@ import './GPSLens.css';
 const LAB_COMPONENTS = {
   'gps-position-vectors': Step1PositionVectors,
   'gps-signal-time': Step2SignalTravelTime,
-  'gps-single-satellite': Step3SingleSatellite
+  'gps-single-satellite': Step3SingleSatellite,
+  'gps-trilateration': Step4Trilateration
 };
 
 export function GPSLensView({ labId = 'gps-position-vectors', level, onSelectLab }) {
-  const [internalLabId, setInternalLabId] = useState(labId);
+  const [uncontrolledLabId, setUncontrolledLabId] = useState(labId);
 
-  useEffect(() => {
-    setInternalLabId(labId);
-  }, [labId]);
-
-  const activeId = LAB_COMPONENTS[internalLabId] ? internalLabId : 'gps-position-vectors';
+  const currentLabId = onSelectLab ? labId : uncontrolledLabId;
+  const activeId = LAB_COMPONENTS[currentLabId] ? currentLabId : 'gps-position-vectors';
   const ActiveStepComponent = LAB_COMPONENTS[activeId];
   const activeDoc = GPS_DOCUMENTATION[activeId];
 
   const handleSwitchLab = (nextId) => {
-    setInternalLabId(nextId);
     if (onSelectLab) {
       onSelectLab(nextId);
+    } else {
+      setUncontrolledLabId(nextId);
     }
   };
 

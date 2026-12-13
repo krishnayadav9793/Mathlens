@@ -11,7 +11,7 @@ export const GPS_CATEGORIES = [
     label: 'GPS Positioning & Signal Geometry',
     shortLabel: 'GPS Foundations',
     description:
-      'Position vectors, Euclidean distance, speed-of-light signal travel time, and single-satellite circle loci.',
+      'Position vectors, Euclidean distance, speed-of-light signal travel time, single-satellite circle loci, and multi-satellite trilateration.',
     iconName: 'Compass',
     color: 'var(--accent-primary, #C59B67)'
   }
@@ -106,6 +106,35 @@ export const GPS_FEATURES = [
       'trilateration',
       'angle parameter'
     ]
+  },
+  {
+    id: 'gps-trilateration',
+    lens: 'gps',
+    labId: 'gps-trilateration',
+    code: 'GPS 04',
+    slug: 'gps-trilateration',
+    title: 'Multiple Satellites & Trilateration',
+    shortTitle: 'Trilateration',
+    category: 'gps-foundations',
+    categoryLabel: 'GPSLens • Circle Intersection',
+    iconName: 'Target',
+    formula: '(x − xᵢ)² + (y − yᵢ)² = rᵢ²  (i = 1, 2, 3)',
+    rawFormula: '(x - x_i)^2 + (y - y_i)^2 = r_i^2 \\quad (i = 1, 2, 3)',
+    summary:
+      'Introduce satellites S1=(0,0), S2=(6,0), and S3=(0,8) one by one to see how infinitely many positions narrow to two intersections (3,4) and (3,−4), and finally to the unique solution (3,4).',
+    concepts: [
+      'Intersection of Two Circles & Simultaneous Equations',
+      'Ambiguity Reduction from Infinite to Two Candidates',
+      'Three-Satellite Trilateration to a Unique Position'
+    ],
+    keywords: [
+      'gps',
+      'gpslens',
+      'trilateration',
+      'multiple satellites',
+      'circle intersection',
+      'simultaneous equations'
+    ]
   }
 ];
 
@@ -115,16 +144,6 @@ export const GPS_VISIBLE_CATEGORIES = GPS_CATEGORIES.filter(
 );
 
 export const GPS_COMING_SOON = [
-  {
-    id: 'gps-multi-satellite-trilateration',
-    code: 'GPS 04',
-    title: 'Multi-Satellite Trilateration & Linearization',
-    formula: '\\|\\mathbf{x} - \\mathbf{S}_i\\|_2 = r_i',
-    category: 'GPSLens • Future Module',
-    description:
-      'Intersect multiple range circles and solve overdetermined linear systems for unique receiver coordinates.',
-    iconName: 'Target'
-  },
   {
     id: 'gps-relativity-future',
     code: 'GPS 05',
