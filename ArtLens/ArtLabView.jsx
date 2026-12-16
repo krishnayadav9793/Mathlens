@@ -3,13 +3,25 @@ import { Palette, ArrowLeft } from 'lucide-react';
 import Module1BasicShapes from './labs/Module1BasicShapes.jsx';
 import Module2ShapeAddition from './labs/Module2ShapeAddition.jsx';
 import Module3PatternTransforms from './labs/Module3PatternTransforms.jsx';
+import Module4FractalTree from './labs/Module4FractalTree.jsx';
+import Module5KochSnowflake from './labs/Module5KochSnowflake.jsx';
+import Module6SierpinskiTriangle from './labs/Module6SierpinskiTriangle.jsx';
+import Module7PythagorasTree from './labs/Module7PythagorasTree.jsx';
+import Module8CustomShape from './labs/Module8CustomShape.jsx';
+import Module9CustomFractal from './labs/Module9CustomFractal.jsx';
 import ModuleDocumentation from '../shared/ui/ModuleDocumentation.jsx';
 import StepFooter from '../shared/ui/StepFooter.jsx';
 import { ART_VISIBLE_FEATURES, ART_COMING_SOON } from './registry.js';
 import {
   BASIC_SHAPES_DOCUMENTATION,
   SHAPE_ADDITION_DOCUMENTATION,
-  PATTERN_TRANSFORMS_DOCUMENTATION
+  PATTERN_TRANSFORMS_DOCUMENTATION,
+  FRACTAL_TREE_DOCUMENTATION,
+  KOCH_SNOWFLAKE_DOCUMENTATION,
+  SIERPINSKI_TRIANGLE_DOCUMENTATION,
+  PYTHAGORAS_TREE_DOCUMENTATION,
+  CUSTOM_SHAPE_DOCUMENTATION,
+  CUSTOM_FRACTAL_DOCUMENTATION
 } from './documentation.js';
 import { MathView } from '../shared/ui/MathView.jsx';
 import { resolveIcon } from '../shared/ui/iconMap.js';
@@ -59,6 +71,102 @@ export function ArtLabView({ labId = 'basic-shapes', level, onSelectLab, onBackT
         <StepFooter
           features={ART_VISIBLE_FEATURES}
           currentId="pattern-transforms"
+          onSelectFeature={(feat) => onSelectLab && onSelectLab(feat.id)}
+        />
+      </>
+    );
+  }
+
+  if (normalizedId === 'fractal-tree') {
+    return (
+      <>
+        <Module4FractalTree level={level} />
+        <div style={{ marginTop: '1.25rem' }}>
+          <ModuleDocumentation documentation={FRACTAL_TREE_DOCUMENTATION} defaultOpen={false} />
+        </div>
+        <StepFooter
+          features={ART_VISIBLE_FEATURES}
+          currentId="fractal-tree"
+          onSelectFeature={(feat) => onSelectLab && onSelectLab(feat.id)}
+        />
+      </>
+    );
+  }
+
+  if (normalizedId === 'koch-snowflake') {
+    return (
+      <>
+        <Module5KochSnowflake level={level} />
+        <div style={{ marginTop: '1.25rem' }}>
+          <ModuleDocumentation documentation={KOCH_SNOWFLAKE_DOCUMENTATION} defaultOpen={false} />
+        </div>
+        <StepFooter
+          features={ART_VISIBLE_FEATURES}
+          currentId="koch-snowflake"
+          onSelectFeature={(feat) => onSelectLab && onSelectLab(feat.id)}
+        />
+      </>
+    );
+  }
+
+  if (normalizedId === 'sierpinski-triangle') {
+    return (
+      <>
+        <Module6SierpinskiTriangle level={level} />
+        <div style={{ marginTop: '1.25rem' }}>
+          <ModuleDocumentation documentation={SIERPINSKI_TRIANGLE_DOCUMENTATION} defaultOpen={false} />
+        </div>
+        <StepFooter
+          features={ART_VISIBLE_FEATURES}
+          currentId="sierpinski-triangle"
+          onSelectFeature={(feat) => onSelectLab && onSelectLab(feat.id)}
+        />
+      </>
+    );
+  }
+
+  if (normalizedId === 'pythagoras-tree') {
+    return (
+      <>
+        <Module7PythagorasTree level={level} />
+        <div style={{ marginTop: '1.25rem' }}>
+          <ModuleDocumentation documentation={PYTHAGORAS_TREE_DOCUMENTATION} defaultOpen={false} />
+        </div>
+        <StepFooter
+          features={ART_VISIBLE_FEATURES}
+          currentId="pythagoras-tree"
+          onSelectFeature={(feat) => onSelectLab && onSelectLab(feat.id)}
+        />
+      </>
+    );
+  }
+
+  if (normalizedId === 'custom-shape') {
+    return (
+      <>
+        <Module8CustomShape level={level} onSelectLab={onSelectLab} />
+        <div style={{ marginTop: '1.25rem' }}>
+          <ModuleDocumentation documentation={CUSTOM_SHAPE_DOCUMENTATION} defaultOpen={false} />
+        </div>
+        <StepFooter
+          features={ART_VISIBLE_FEATURES}
+          currentId="custom-shape"
+          onSelectFeature={(feat) => onSelectLab && onSelectLab(feat.id)}
+        />
+      </>
+    );
+  }
+
+  if (normalizedId === 'custom-fractal') {
+    return (
+      <>
+        <Module9CustomFractal level={level} />
+        <div style={{ marginTop: '1.25rem' }}>
+          <ModuleDocumentation documentation={CUSTOM_FRACTAL_DOCUMENTATION} defaultOpen={false} />
+        </div>
+        <StepFooter
+          features={ART_VISIBLE_FEATURES}
+          currentId="custom-fractal"
           onSelectFeature={(feat) => onSelectLab && onSelectLab(feat.id)}
         />
       </>

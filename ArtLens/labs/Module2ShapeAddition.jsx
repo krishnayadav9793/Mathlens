@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   Layers,
   Activity,
+  Move,
   GraduationCap,
   Binary,
   ChevronLeft,
@@ -10,6 +11,7 @@ import {
 import { useLearnerLevel } from '../../shared/hooks/useLearnerLevel.js';
 import Module2Step1Superposition from './Module2Step1Superposition.jsx';
 import Module2Step2VectorAddition from './Module2Step2VectorAddition.jsx';
+import Module2Step3Translation from './Module2Step3Translation.jsx';
 import '../ArtLens.css';
 
 const MODULE2_STEPS = [
@@ -32,6 +34,16 @@ const MODULE2_STEPS = [
       'Add two circular parametric vectors r₁(t) and r₂(t) with frequency n and weights a, b to trace looping spirograph art and explore linear combinations of vectors.',
     advancedSummary:
       'Construct epitrochoid trajectories via linear combinations r(t) = a·r₁(t) + b·r₂(t) where r₁(t) = [R cos t, R sin t]ᵀ and r₂(t) = [r cos nt, r sin nt]ᵀ.'
+  },
+  {
+    id: 3,
+    shortTitle: '3. Reposition via Translation',
+    title: 'Step 3: Reposition Shapes Using Translation',
+    icon: Move,
+    basicSummary:
+      'Move a triangle or polygon across the plane by adding a translation matrix T (repeating displacement [tₓ, tᵧ]ᵀ for each vertex) to its coordinate matrix A: A′ = A + T.',
+    advancedSummary:
+      'Broadcast translation vector t = [tₓ, tᵧ]ᵀ across N columns to form T ∈ ℝ^{2×N} and compute rigid coordinate translation A′ = A + T.'
   }
 ];
 
@@ -119,11 +131,9 @@ export default function Module2ShapeAddition({ level: controlledLevel }) {
       </div>
 
       {/* Active Step Workspace */}
-      {activeStep === 1 ? (
-        <Module2Step1Superposition isAdvanced={isAdvanced} />
-      ) : (
-        <Module2Step2VectorAddition isAdvanced={isAdvanced} />
-      )}
+      {activeStep === 1 && <Module2Step1Superposition isAdvanced={isAdvanced} />}
+      {activeStep === 2 && <Module2Step2VectorAddition isAdvanced={isAdvanced} />}
+      {activeStep === 3 && <Module2Step3Translation isAdvanced={isAdvanced} />}
     </div>
   );
 }
