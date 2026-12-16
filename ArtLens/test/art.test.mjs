@@ -14,10 +14,10 @@ import {
   SUPERPOSITION_PRESETS,
   evaluateVectorAdditionAt,
   generateVectorAdditionCurve,
+  translateShapeMatrix,
   computeMatrixTranslation
 } from '../math/shapeAddition.js';
 import {
-  getRotationMatrix2D,
   getReflectionMatrix2D,
   multiply2x2Matrices,
   determinant2x2,
@@ -26,6 +26,18 @@ import {
   generateNestedScalingPattern,
   computeSymmetricPatternBound
 } from '../math/patternTransforms.js';
+import {
+  generateFractalTree,
+  generateKochFractal,
+  generateSierpinskiFractal,
+  generatePythagorasTree
+} from '../math/fractals.js';
+import {
+  applyCustomAffineTransform,
+  getFractalBaseShape,
+  runCustomFractalIterations,
+  DEFAULT_FRACTAL_RULES
+} from '../math/customShapeFractal.js';
 import {
   createTrunkBranch,
   computeChildBranch,
@@ -67,10 +79,10 @@ console.log('ArtLens Verification Suite:');
   ]);
   assert(
     lineMatrix[0].length === 2 &&
-      lineMatrix[0][0] === 0 &&
-      lineMatrix[0][1] === 1 &&
-      lineMatrix[1][0] === 0 &&
-      lineMatrix[1][1] === 1,
+    lineMatrix[0][0] === 0 &&
+    lineMatrix[0][1] === 1 &&
+    lineMatrix[1][0] === 0 &&
+    lineMatrix[1][1] === 1,
     'Line (0,0)->(1,1) yields 2 x 2 matrix [[0, 1], [0, 1]]'
   );
 
@@ -100,10 +112,17 @@ console.log('ArtLens Verification Suite:');
   assert(latex.includes('0') && latex.includes('\\mathbb{R}^{2 \\times 1}'), 'LaTeX matrix formats 2 x 1 vector');
 
   assert(ART_FEATURES.length === 4 && ART_VISIBLE_FEATURES.length === 4, 'Art 01, Art 02, Art 03 & Art 04 registered and visible');
+  assert(ART_FEATURES.length === 9 && ART_VISIBLE_FEATURES.length === 9, 'Art 01 through Art 09 registered and visible');
   assert(ART_DOCUMENTATION['basic-shapes'] !== undefined, 'Art 01 documentation exists');
   assert(ART_DOCUMENTATION['shape-addition'] !== undefined, 'Art 02 documentation exists');
   assert(ART_DOCUMENTATION['pattern-transforms'] !== undefined, 'Art 03 documentation exists');
   assert(ART_DOCUMENTATION['fractal-art'] !== undefined, 'Art 04 documentation exists');
+  assert(ART_DOCUMENTATION['fractal-tree'] !== undefined, 'Art 04 documentation exists');
+  assert(ART_DOCUMENTATION['koch-snowflake'] !== undefined, 'Art 05 documentation exists');
+  assert(ART_DOCUMENTATION['sierpinski-triangle'] !== undefined, 'Art 06 documentation exists');
+  assert(ART_DOCUMENTATION['pythagoras-tree'] !== undefined, 'Art 07 documentation exists');
+  assert(ART_DOCUMENTATION['custom-shape'] !== undefined, 'Art 08 documentation exists');
+  assert(ART_DOCUMENTATION['custom-fractal'] !== undefined, 'Art 09 documentation exists');
 
   // Module 2: Superposition & Grid Matrix Addition
   const circleMat = rasterizeShapeToGrid({ type: 'circle', x: 0, y: 0, size: 3 }, 15);
@@ -214,16 +233,16 @@ console.log('ArtLens Verification Suite:');
   const walkthrough = computeBranchWorkthrough({ trunkLength: 4, angleDeg: 30, scaleFactor: 0.5, translateToOrigin: true });
   assert(
     walkthrough.branch1.matrix[0][0] === 0 &&
-      Math.abs(walkthrough.branch1.matrix[0][1] - -1) < 1e-3 &&
-      walkthrough.branch1.matrix[1][0] === 4 &&
-      Math.abs(walkthrough.branch1.matrix[1][1] - 5.732) < 0.01,
+    Math.abs(walkthrough.branch1.matrix[0][1] - -1) < 1e-3 &&
+    walkthrough.branch1.matrix[1][0] === 4 &&
+    Math.abs(walkthrough.branch1.matrix[1][1] - 5.732) < 0.01,
     'Module 4 Step 2 Branch 1 matches PDF A1 = [[0, -1], [4, 5.732]]'
   );
   assert(
     walkthrough.branch2.matrix[0][0] === 0 &&
-      Math.abs(walkthrough.branch2.matrix[0][1] - 1) < 1e-3 &&
-      walkthrough.branch2.matrix[1][0] === 4 &&
-      Math.abs(walkthrough.branch2.matrix[1][1] - 5.732) < 0.01,
+    Math.abs(walkthrough.branch2.matrix[0][1] - 1) < 1e-3 &&
+    walkthrough.branch2.matrix[1][0] === 4 &&
+    Math.abs(walkthrough.branch2.matrix[1][1] - 5.732) < 0.01,
     'Module 4 Step 2 Branch 2 matches PDF A2 = [[0, 1], [4, 5.732]]'
   );
 
@@ -367,10 +386,10 @@ console.log('ArtLens Verification Suite:');
   );
   assert(
     shotViewport.maxX - shotViewport.minX === shotViewport.span &&
-      shotViewport.maxY - shotViewport.minY === shotViewport.span &&
-      shotTree.totalSegments === 127 &&
-      shotTree.newSegmentsLastLevel === 64 &&
-      shotFits,
+    shotViewport.maxY - shotViewport.minY === shotViewport.span &&
+    shotTree.totalSegments === 127 &&
+    shotTree.newSegmentsLastLevel === 64 &&
+    shotFits,
     'Module 4 screenshot config (L=5, ±27°, s=0.98, iter=6) fits completely in 1:1 viewport'
   );
 
@@ -396,20 +415,20 @@ console.log('ArtLens Verification Suite:');
   );
   assert(
     extremeWideTree.totalSegments === 511 &&
-      extremeWideTree.newSegmentsLastLevel === 256 &&
-      extremeFits,
+    extremeWideTree.newSegmentsLastLevel === 256 &&
+    extremeFits,
     'Module 4 extreme depth=8 wide tree (L=5, ±75°, s=0.98) fits completely in 1:1 viewport'
   );
 
   // Module 4 Adaptive 1-2-5 Grid Intervals, Hysteresis Stability & Stress Configurations
   assert(
     getFractalGridStep(10) === 1 &&
-      getFractalGridStep(20) === 2 &&
-      getFractalGridStep(50) === 5 &&
-      getFractalGridStep(100) === 10 &&
-      getFractalGridStep(200) === 20 &&
-      getFractalGridStep(500) === 50 &&
-      getFractalGridStep(1000) === 100,
+    getFractalGridStep(20) === 2 &&
+    getFractalGridStep(50) === 5 &&
+    getFractalGridStep(100) === 10 &&
+    getFractalGridStep(200) === 20 &&
+    getFractalGridStep(500) === 50 &&
+    getFractalGridStep(1000) === 100,
     'Module 4 adaptive 1-2-5 grid step intervals match 1, 2, 5, 10, 20, 50, 100 brackets'
   );
 
@@ -514,16 +533,16 @@ console.log('ArtLens Verification Suite:');
   });
   assert(
     Math.abs(sq3.shapes[0].points[0][0] - 3.253) < 0.01 &&
-      Math.abs(sq3.shapes[1].points[0][0] - 1.929) < 0.01 &&
-      Math.abs(sq3.shapes[1].points[0][1] - 2.971) < 0.01,
+    Math.abs(sq3.shapes[1].points[0][0] - 1.929) < 0.01 &&
+    Math.abs(sq3.shapes[1].points[0][1] - 2.971) < 0.01,
     'Module 3 Step 3 square vertex [3.253, 3.253] transforms to [1.929, 2.971] at k=1'
   );
 
   assert(
     Math.abs(walkthrough.branch11.scaledPts[1][0] - -0.5) < 0.01 &&
-      Math.abs(walkthrough.branch11.scaledPts[1][1] - 0.866) < 0.01 &&
-      Math.abs(walkthrough.branch11.start[0] - walkthrough.branch1.end[0]) < 1e-6 &&
-      Math.abs(walkthrough.branch11.start[1] - walkthrough.branch1.end[1]) < 1e-6,
+    Math.abs(walkthrough.branch11.scaledPts[1][1] - 0.866) < 0.01 &&
+    Math.abs(walkthrough.branch11.start[0] - walkthrough.branch1.end[0]) < 1e-6 &&
+    Math.abs(walkthrough.branch11.start[1] - walkthrough.branch1.end[1]) < 1e-6,
     'Module 4 Step 3 SB1 = [[0, -0.5], [0, 0.866]] and A11 connects cleanly at A1 tip'
   );
 
@@ -531,24 +550,116 @@ console.log('ArtLens Verification Suite:');
     const doc = ART_DOCUMENTATION[key];
     assert(
       Boolean(doc?.title) &&
-        Boolean(doc?.whatIsThis) &&
-        Boolean(doc?.whyNeedIt) &&
-        Array.isArray(doc?.subsections) &&
-        doc.subsections.length >= 3 &&
-        Array.isArray(doc?.howItWorks) &&
-        doc.howItWorks.length >= 3 &&
-        Array.isArray(doc?.symbols) &&
-        doc.symbols.length >= 4 &&
-        Boolean(doc?.workedExample?.calculation) &&
-        Array.isArray(doc?.observations) &&
-        doc.observations.length >= 3 &&
-        Array.isArray(doc?.applications) &&
-        doc.applications.length >= 3 &&
-        Array.isArray(doc?.keyTakeaways) &&
-        doc.keyTakeaways.length >= 3,
+      Boolean(doc?.whatIsThis) &&
+      Boolean(doc?.whyNeedIt) &&
+      Array.isArray(doc?.subsections) &&
+      doc.subsections.length >= 3 &&
+      Array.isArray(doc?.howItWorks) &&
+      doc.howItWorks.length >= 3 &&
+      Array.isArray(doc?.symbols) &&
+      doc.symbols.length >= 4 &&
+      Boolean(doc?.workedExample?.calculation) &&
+      Array.isArray(doc?.observations) &&
+      doc.observations.length >= 3 &&
+      Array.isArray(doc?.applications) &&
+      doc.applications.length >= 3 &&
+      Array.isArray(doc?.keyTakeaways) &&
+      doc.keyTakeaways.length >= 3,
       `Documentation completeness verified for ${key}`
     );
   }
+
+  // Module 2 Step 3: Translation Matrix Addition (PDF Page 3-4)
+  const transRes = translateShapeMatrix([[0, 0], [2, 0], [1, 2]], 3, 1);
+  assert(
+    transRes.translatedMatrix[0][0] === 3 &&
+    transRes.translatedMatrix[0][1] === 5 &&
+    transRes.translatedMatrix[0][2] === 4 &&
+    transRes.translatedMatrix[1][2] === 3,
+    'Module 2 Step 3 translation A + T matches PDF example [[3,5,4],[1,1,3]]'
+  );
+
+  // Module 4: Fractal Tree (PDF Pages 6-10)
+  const tree1 = generateFractalTree({
+    trunkLength: 4,
+    leftAngleDeg: 30,
+    rightAngleDeg: 30,
+    leftScale: 0.5,
+    rightScale: 0.5,
+    iterations: 2,
+    translateToOriginFirst: true
+  });
+  assert(
+    Math.abs(tree1.level1Left.p1[0] - -1) < 1e-3 &&
+    Math.abs(tree1.level1Left.p1[1] - 5.732) < 1e-2 &&
+    Math.abs(tree1.level1Right.p1[0] - 1) < 1e-3 &&
+    tree1.newSegmentsAtLastIter === 4 &&
+    tree1.totalSegments === 7,
+    'Fractal Tree Step 2-3 matches PDF A1=(-1, 5.732), A2=(1, 5.732) & 2^k growth'
+  );
+
+  // Disconnected branch check when skipping Operation 1
+  const treeDisconnected = generateFractalTree({ iterations: 2, translateToOriginFirst: false });
+  const lvl2Child = treeDisconnected.segments.find((s) => s.id === '0LL');
+  assert(
+    Math.hypot(lvl2Child.p0[0] - treeDisconnected.level1Left.p1[0], lvl2Child.p0[1] - treeDisconnected.level1Left.p1[1]) > 0.5,
+    'Skipping translate-to-origin causes child branches to disconnect from parent tip'
+  );
+
+  // Module 5: Koch Curve & Snowflake (PDF Pages 10-13)
+  const kochCurve1 = generateKochFractal({ mode: 'curve', iterations: 1 });
+  assert(
+    kochCurve1.segmentCount === 4 &&
+    Math.abs(kochCurve1.segments[1][1][0] - 1.5) < 1e-3 &&
+    Math.abs(kochCurve1.segments[1][1][1] - Math.sqrt(3) / 2) < 1e-3,
+    'Koch Curve iteration 1 yields 4 segments peaking at (1.5, sqrt(3)/2)'
+  );
+  const kochSnow3 = generateKochFractal({ mode: 'snowflake', iterations: 3 });
+  assert(kochSnow3.segmentCount === 3 * 64, 'Koch Snowflake iteration 3 yields 192 segments');
+
+  // Module 6: Sierpinski Triangle (PDF Pages 13-16)
+  const sierpIFS = generateSierpinskiFractal({ iterations: 3, scaleFactor: 0.5, constructionMode: 'ifs' });
+  const sierpRem = generateSierpinskiFractal({ iterations: 3, constructionMode: 'removal' });
+  assert(
+    sierpIFS.triangleCount === 27 && sierpRem.triangleCount === 27 && sierpRem.removedCount === 13,
+    'Sierpinski iteration 3 yields 27 triangles in both IFS and central removal modes'
+  );
+
+  // Module 7: Pythagoras Tree (PDF Pages 16-18)
+  const pyth = generatePythagorasTree({ iterations: 1, angleDeg: 45, baseSize: 4 });
+  const leftSq = pyth.squares.find((s) => s.id === '0L');
+  assert(
+    pyth.squareCount === 3 &&
+    Math.abs(leftSq.vertices[2][0] - 0) < 1e-3 &&
+    Math.abs(leftSq.vertices[2][1] - 8) < 1e-3 &&
+    Math.abs(leftSq.vertices[3][0] - -2) < 1e-3 &&
+    Math.abs(leftSq.vertices[3][1] - 6) < 1e-3,
+    'Pythagoras Tree Step 4 left square A_L matches PDF [[0,2,0,-2],[4,6,8,6]]'
+  );
+
+  // Module 8 & 9: Custom Shape Shearing & Custom Fractal Builder
+  const sheared = applyCustomAffineTransform([[0, 1]], { hx: 0.5, hy: 0 });
+  assert(
+    Math.abs(sheared.transformedPoints[0][0] - 0.5) < 1e-3 && sheared.transformedPoints[0][1] === 1,
+    'Module 8 shearing H = [[1, 0.5],[0, 1]] maps (0, 1) -> (0.5, 1)'
+  );
+  const triBase = getFractalBaseShape('triangle');
+  const retainRes = runCustomFractalIterations({
+    basePoints: triBase.points,
+    rules: DEFAULT_FRACTAL_RULES.slice(0, 2),
+    iterations: 2,
+    retainParent: true
+  });
+  const replaceRes = runCustomFractalIterations({
+    basePoints: triBase.points,
+    rules: DEFAULT_FRACTAL_RULES.slice(0, 2),
+    iterations: 2,
+    retainParent: false
+  });
+  assert(
+    retainRes.totalShapeCount === 7 && replaceRes.totalShapeCount === 4,
+    'Module 9 Retain (1+2+4=7) vs Replace (4) construction rules work accurately'
+  );
 }
 
 console.log(`\nResults: ${passed} passed, ${failed} failed`);

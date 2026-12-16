@@ -224,6 +224,7 @@ console.log('\nTest Group 4: Segregated Lenses Registry & Documentation Complete
   assert(MATRIX_CATEGORIES.length >= 4, `MatrixLens chapters defined (got ${MATRIX_CATEGORIES.length})`);
   assert(SPORT_FEATURES.length === 3 && SPORT_VISIBLE_FEATURES.length === 3, 'SportLens registers RubikLens, CarromLens & TicTacLens');
   assert(ART_FEATURES.length === 4 && ART_VISIBLE_FEATURES.length === 4 && ART_COMING_SOON.length >= 3, 'ArtLens Modules 1-4 (Art 01-04) & roadmap registered');
+  assert(ART_FEATURES.length === 9 && ART_VISIBLE_FEATURES.length === 9, 'ArtLens Modules 1-9 (Art 01-09) registered');
 
   for (const feat of MATRIX_FEATURES) {
     const i = feat.stepNumber;

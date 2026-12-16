@@ -621,6 +621,94 @@ export function formatVectorLatex(vec, name = 'v') {
   return `${name} = \\begin{bmatrix} ${formatCoord(vec[0])} \\\\ ${formatCoord(vec[1])} \\end{bmatrix}`;
 }
 
+/**
+ * Step 3: Reposition Shapes Using Translation Matrix Addition (A' = A + T)
+ */
+export const TRANSLATION_SHAPES = [
+  {
+    id: 'pdf-triangle',
+    label: 'Triangle (PDF Example)',
+    points: [
+      [0, 0],
+      [2, 0],
+      [1, 2]
+    ],
+    closed: true
+  },
+  {
+    id: 'square',
+    label: 'Square',
+    points: [
+      [0, 0],
+      [2, 0],
+      [2, 2],
+      [0, 2]
+    ],
+    closed: true
+  },
+  {
+    id: 'pentagon-house',
+    label: 'House Motif',
+    points: [
+      [-1, 0],
+      [1, 0],
+      [1, 2],
+      [0, 3],
+      [-1, 2]
+    ],
+    closed: true
+  },
+  {
+    id: 'segment',
+    label: 'Line Segment',
+    points: [
+      [0, 0],
+      [2, 1]
+    ],
+    closed: false
+  }
+];
+
+export function buildTranslationMatrix(tx = 3, ty = 1, numPoints = 3) {
+  const n = Math.max(1, Math.round(numPoints));
+  return [
+    Array.from({ length: n }, () => roundCoord(tx, 3)),
+    Array.from({ length: n }, () => roundCoord(ty, 3))
+  ];
+}
+
+export function translateShapeMatrix(points = [], tx = 3, ty = 1) {
+  const n = points.length;
+  const originalMatrix = [
+    points.map((p) => roundCoord(p[0], 3)),
+    points.map((p) => roundCoord(p[1], 3))
+  ];
+  const translationMatrix = buildTranslationMatrix(tx, ty, n);
+  const translatedPoints = points.map(([x, y]) => [
+    roundCoord(x + tx, 3),
+    roundCoord(y + ty, 3)
+  ]);
+  const translatedMatrix = [
+    translatedPoints.map((p) => p[0]),
+    translatedPoints.map((p) => p[1])
+  ];
+
+  return {
+    originalPoints: points,
+    translatedPoints,
+    translationVector: [roundCoord(tx, 3), roundCoord(ty, 3)],
+    originalMatrix,
+    translationMatrix,
+    translatedMatrix
+  };
+}
+
+export function format2xNMatrixLatex(matrix2xN, name = 'A') {
+  const row0 = (matrix2xN[0] || []).map((v) => formatCoord(v, 3)).join(' & ');
+  const row1 = (matrix2xN[1] || []).map((v) => formatCoord(v, 3)).join(' & ');
+  return `${name} = \\begin{bmatrix} ${row0} \\\\ ${row1} \\end{bmatrix}`;
+}
+
 /* =========================================================================
    STEP 3: REPOSITION SHAPES USING TRANSLATION (A' = A + T)
    ========================================================================= */
