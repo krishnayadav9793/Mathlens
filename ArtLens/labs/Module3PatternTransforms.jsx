@@ -53,7 +53,6 @@ export default function Module3PatternTransforms({ level: controlledLevel }) {
   const [activeStep, setActiveStep] = useState(1);
 
   const stepMeta = MODULE3_STEPS[activeStep - 1];
-  const progressPct = (activeStep / MODULE3_STEPS.length) * 100;
 
   return (
     <div className="math-step-view art-lab-root">
@@ -114,11 +113,6 @@ export default function Module3PatternTransforms({ level: controlledLevel }) {
               </button>
             );
           })}
-        </div>
-
-        {/* Progress Bar */}
-        <div className="art2-progress-track" aria-hidden="true">
-          <div className="art2-progress-fill" style={{ width: `${progressPct}%` }} />
         </div>
 
         {/* Active Step Banner */}

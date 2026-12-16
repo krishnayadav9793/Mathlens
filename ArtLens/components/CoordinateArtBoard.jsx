@@ -1,28 +1,11 @@
-import React, { useRef, useState, useCallback, useId } from 'react';
+import React, { useRef, useState, useCallback, useId, useMemo } from 'react';
 import { BOARD_MIN, BOARD_MAX, clampCoord, roundCoord, formatCoord } from '../math/shapes.js';
 
 const SVG_SIZE = 500;
 const PAD = 38;
 const PLOT_SIZE = SVG_SIZE - PAD * 2;
-const SPAN = BOARD_MAX - BOARD_MIN;
 
-function toSvgX(x) {
-  return PAD + ((x - BOARD_MIN) / SPAN) * PLOT_SIZE;
-}
-
-function toSvgY(y) {
-  return PAD + ((BOARD_MAX - y) / SPAN) * PLOT_SIZE;
-}
-
-function fromSvgCoords(svgX, svgY, snapStep = 0.5) {
-  const rawX = BOARD_MIN + ((svgX - PAD) / PLOT_SIZE) * SPAN;
-  const rawY = BOARD_MAX - ((svgY - PAD) / PLOT_SIZE) * SPAN;
-  const snap = (v) =>
-    snapStep > 0 ? roundCoord(Math.round(v / snapStep) * snapStep, 2) : roundCoord(v, 2);
-  return [clampCoord(snap(rawX), -5.5, 5.5), clampCoord(snap(rawY), -5.5, 5.5)];
-}
-
-const RING_COLORS = ['#C59B67', '#697951', '#3B82F6', '#8B5CF6', '#EC4899', '#14B8A6'];
+const RING_COLORS = ['#60A5FA', '#34D399', '#A78BFA', '#F59E0B', '#EC4899', '#14B8A6'];
 
 export default function CoordinateArtBoard({
   mode = 'point',
@@ -47,15 +30,53 @@ export default function CoordinateArtBoard({
 
   const isDirectEditable = mode === 'point' || mode === 'line' || mode === 'custom';
 
-  const getBoardCoordsFromEvent = useCallback((clientX, clientY, snapStep = 0.5) => {
-    const svg = svgRef.current;
-    if (!svg) return null;
-    const rect = svg.getBoundingClientRect();
-    if (!rect.width || !rect.height) return null;
-    const svgX = ((clientX - rect.left) / rect.width) * SVG_SIZE;
-    const svgY = ((clientY - rect.top) / rect.height) * SVG_SIZE;
-    return fromSvgCoords(svgX, svgY, snapStep);
-  }, []);
+  const { viewMin, viewMax, span, ticks, labelStep } = useMemo(() => {
+    if (isDirectEditable) {
+      const list = [];
+      for (let t = BOARD_MIN; t <= BOARD_MAX; t++) list.push(t);
+      return { viewMin: BOARD_MIN, viewMax: BOARD_MAX, span: BOARD_MAX - BOARD_MIN, ticks: list, labelStep: 2 };
+    }
+    let maxAbs = BOARD_MAX - 0.5;
+    for (const pt of points) {
+      if (Math.abs(pt[0]) > maxAbs) maxAbs = Math.abs(pt[0]);
+      if (Math.abs(pt[1]) > maxAbs) maxAbs = Math.abs(pt[1]);
+    }
+    if (rings) {
+      for (const ring of rings) {
+        for (const pt of ring) {
+          if (Math.abs(pt[0]) > maxAbs) maxAbs = Math.abs(pt[0]);
+          if (Math.abs(pt[1]) > maxAbs) maxAbs = Math.abs(pt[1]);
+        }
+      }
+    }
+    const bound = Math.max(BOARD_MAX, Math.ceil(maxAbs * 1.08));
+    const gridStep = bound > 10 ? 2 : 1;
+    const maxTick = Math.floor(bound / gridStep) * gridStep;
+    const list = [];
+    for (let t = -maxTick; t <= maxTick; t += gridStep) list.push(t);
+    return { viewMin: -bound, viewMax: bound, span: bound * 2, ticks: list, labelStep: bound > 8 ? 4 : 2 };
+  }, [isDirectEditable, points, rings]);
+
+  const toSvgX = useCallback((x) => PAD + ((x - viewMin) / span) * PLOT_SIZE, [viewMin, span]);
+  const toSvgY = useCallback((y) => PAD + ((viewMax - y) / span) * PLOT_SIZE, [viewMax, span]);
+
+  const getBoardCoordsFromEvent = useCallback(
+    (clientX, clientY, snapStep = 0.5) => {
+      const svg = svgRef.current;
+      if (!svg) return null;
+      const rect = svg.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      const svgX = ((clientX - rect.left) / rect.width) * SVG_SIZE;
+      const svgY = ((clientY - rect.top) / rect.height) * SVG_SIZE;
+      const rawX = viewMin + ((svgX - PAD) / PLOT_SIZE) * span;
+      const rawY = viewMax - ((svgY - PAD) / PLOT_SIZE) * span;
+      const snap = (v) =>
+        snapStep > 0 ? roundCoord(Math.round(v / snapStep) * snapStep, 2) : roundCoord(v, 2);
+      const limit = isDirectEditable ? 5.5 : 5;
+      return [clampCoord(snap(rawX), -limit, limit), clampCoord(snap(rawY), -limit, limit)];
+    },
+    [viewMin, viewMax, span, isDirectEditable]
+  );
 
   const handlePointerMove = useCallback(
     (e) => {
@@ -97,11 +118,6 @@ export default function CoordinateArtBoard({
     [dragTarget, getBoardCoordsFromEvent, mode, selectedIndex, isDirectEditable, onMovePoint, onAddPoint, onMoveCenter]
   );
 
-  const ticks = [];
-  for (let t = BOARD_MIN; t <= BOARD_MAX; t++) {
-    ticks.push(t);
-  }
-
   const buildPathD = (pts, close = false) => {
     if (!pts || pts.length < 2) return '';
     const cmds = pts.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${toSvgX(p[0])} ${toSvgY(p[1])}`);
@@ -135,7 +151,7 @@ export default function CoordinateArtBoard({
             markerHeight="6"
             orient="auto-start-reverse"
           >
-            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--accent-primary, #C59B67)" />
+            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--art-accent)" />
           </marker>
         </defs>
 
@@ -171,7 +187,7 @@ export default function CoordinateArtBoard({
                   y2={sy}
                   className={isAxis ? 'art-axis-line' : 'art-grid-line'}
                 />
-                {t % 2 === 0 && (
+                {t % labelStep === 0 && (
                   <>
                     <text x={sx} y={SVG_SIZE - PAD + 16} textAnchor="middle" className="art-tick-label">
                       {t}
@@ -207,7 +223,7 @@ export default function CoordinateArtBoard({
                 y1={toSvgY(0)}
                 x2={toSvgX(pt[0])}
                 y2={toSvgY(pt[1])}
-                stroke="var(--accent-primary, #C59B67)"
+                stroke="var(--art-accent)"
                 strokeWidth="1.25"
                 strokeOpacity="0.48"
                 strokeDasharray="4 3"
@@ -234,8 +250,8 @@ export default function CoordinateArtBoard({
           points.length >= 2 && (
             <path
               d={buildPathD(points, closeLoop)}
-              fill={closeLoop && mode !== 'spiral' ? 'rgba(197, 155, 103, 0.12)' : 'none'}
-              stroke="var(--accent-primary, #C59B67)"
+              fill={closeLoop && mode !== 'spiral' ? 'var(--art-accent-tint)' : 'none'}
+              stroke="var(--art-accent)"
               strokeWidth={2.6}
               strokeLinejoin="round"
               strokeLinecap="round"
@@ -258,12 +274,12 @@ export default function CoordinateArtBoard({
               cx={toSvgX(center[0])}
               cy={toSvgY(center[1])}
               r={10}
-              fill="rgba(59, 130, 246, 0.16)"
-              stroke="#3B82F6"
+              fill="var(--art-info-tint)"
+              stroke="var(--art-center-color)"
               strokeWidth={1.5}
               strokeDasharray="3 2"
             />
-            <circle cx={toSvgX(center[0])} cy={toSvgY(center[1])} r={3.5} fill="#3B82F6" />
+            <circle cx={toSvgX(center[0])} cy={toSvgY(center[1])} r={3.5} fill="var(--art-center-color)" />
           </g>
         )}
 
@@ -294,8 +310,8 @@ export default function CoordinateArtBoard({
                   cx={cx}
                   cy={cy}
                   r={11}
-                  fill="rgba(197, 155, 103, 0.18)"
-                  stroke="var(--accent-primary, #C59B67)"
+                  fill="var(--art-accent-tint-strong)"
+                  stroke="var(--art-accent)"
                   strokeWidth={1.6}
                 />
               )}
@@ -303,14 +319,15 @@ export default function CoordinateArtBoard({
                 cx={cx}
                 cy={cy}
                 r={points.length > 24 ? 3.5 : 5.5}
-                fill={isSelected ? 'var(--accent-primary, #C59B67)' : '#697951'}
-                stroke="#ffffff"
+                fill={isSelected ? 'var(--art-accent)' : 'var(--art-point-default)'}
+                stroke="var(--art-point-stroke)"
                 strokeWidth={1.5}
               />
               {showLabels && points.length <= 16 && (
                 <text
-                  x={cx + 8}
-                  y={cy - 8}
+                  x={pt[0] > 3.2 ? cx - 9 : cx + 8}
+                  y={pt[1] > 4.6 ? cy + 14 : cy - 8}
+                  textAnchor={pt[0] > 3.2 ? 'end' : 'start'}
                   className="art-point-label"
                 >
                   P{idx + 1}({formatCoord(pt[0])}, {formatCoord(pt[1])})
@@ -331,7 +348,7 @@ export default function CoordinateArtBoard({
             : 'Drag the blue center anchor or use X/Y sliders to translate the shape.'}
         </span>
         <span className="art-hover-coords">
-          {hoverCoords ? `Cursor: (${formatCoord(hoverCoords[0])}, ${formatCoord(hoverCoords[1])})` : 'Plane: [−6, 6]²'}
+          {hoverCoords ? `Cursor: (${formatCoord(hoverCoords[0])}, ${formatCoord(hoverCoords[1])})` : `Plane: [${viewMin}, ${viewMax}]²`}
         </span>
       </div>
     </div>

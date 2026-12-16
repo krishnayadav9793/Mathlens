@@ -11,8 +11,8 @@ export const GRID_MAX = 6;
 
 export const SHAPE_PALETTE = [
   { name: 'Cobalt Blue', value: '#3B82F6' },
-  { name: 'Warm Gold', value: '#C59B67' },
-  { name: 'Sage Olive', value: '#697951' },
+  { name: 'Sky Cyan', value: '#0EA5E9' },
+  { name: 'Emerald', value: '#10B981' },
   { name: 'Teal Mint', value: '#14B8A6' },
   { name: 'Royal Violet', value: '#8B5CF6' },
   { name: 'Coral Rose', value: '#EC4899' },
@@ -166,7 +166,7 @@ function isPointInPolygon(px, py, polygon) {
     const xj = polygon[j][0];
     const yj = polygon[j][1];
     const intersect =
-      yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-12) + xi;
+      yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi;
     if (intersect) inside = !inside;
   }
   return inside;
@@ -180,7 +180,7 @@ export function rasterizeShapeToGrid(shape, gridSize = 15, domainMin = GRID_MIN,
   const size = Math.max(5, Math.min(25, Math.round(gridSize)));
   const span = domainMax - domainMin;
   const cellStep = span / size;
-  const halfStrokeSq = (cellStep * 0.56) ** 2;
+  const halfStrokeSq = (cellStep * 0.50) ** 2;
 
   const outline = generateShapeOutlinePoints(shape);
   const isFilled = Boolean(shape?.filled) || shape?.type === 'dot';
@@ -360,7 +360,7 @@ export const SUPERPOSITION_PRESETS = [
         y: -0.35,
         size: 3.7,
         rotationDeg: 0,
-        color: '#C59B67',
+        color: '#14B8A6',
         filled: false,
         visible: true
       }
@@ -473,7 +473,7 @@ export const SUPERPOSITION_PRESETS = [
         y: 0,
         size: 3.6,
         rotationDeg: 0,
-        color: '#C59B67',
+        color: '#F59E0B',
         filled: false,
         visible: true
       },
@@ -707,4 +707,90 @@ export function format2xNMatrixLatex(matrix2xN, name = 'A') {
   const row0 = (matrix2xN[0] || []).map((v) => formatCoord(v, 3)).join(' & ');
   const row1 = (matrix2xN[1] || []).map((v) => formatCoord(v, 3)).join(' & ');
   return `${name} = \\begin{bmatrix} ${row0} \\\\ ${row1} \\end{bmatrix}`;
+}
+
+/* =========================================================================
+   STEP 3: REPOSITION SHAPES USING TRANSLATION (A' = A + T)
+   ========================================================================= */
+
+export const TRANSLATION_PRESET_SHAPES = [
+  {
+    id: 'pdf-triangle',
+    label: 'Triangle (PDF Example)',
+    points: [
+      [0, 0],
+      [2, 0],
+      [1, 2]
+    ]
+  },
+  {
+    id: 'unit-square',
+    label: 'Square',
+    points: [
+      [0, 0],
+      [2, 0],
+      [2, 2],
+      [0, 2]
+    ]
+  },
+  {
+    id: 'pentagon',
+    label: 'Pentagon',
+    points: Array.from({ length: 5 }, (_, i) => {
+      const a = Math.PI / 2 + (2 * Math.PI * i) / 5;
+      return [roundCoord(1.6 * Math.cos(a), 2), roundCoord(1.6 * Math.sin(a), 2)];
+    })
+  },
+  {
+    id: 'house',
+    label: 'House Motif',
+    points: [
+      [-1, 0],
+      [1, 0],
+      [1, 1.5],
+      [0, 2.5],
+      [-1, 1.5]
+    ]
+  }
+];
+
+/**
+ * Computes matrix translation A' = A + T where every column of T is [dx, dy]^T.
+ */
+export function computeMatrixTranslation({ points = [[0, 0], [2, 0], [1, 2]], dx = 3, dy = 1 } = {}) {
+  const safePts = Array.isArray(points) && points.length > 0 ? points : [[0, 0], [2, 0], [1, 2]];
+  const originalPoints = safePts.map(([px, py]) => [roundCoord(px, 3), roundCoord(py, 3)]);
+  const n = originalPoints.length;
+
+  const originalMatrix = [
+    originalPoints.map((p) => p[0]),
+    originalPoints.map((p) => p[1])
+  ];
+
+  const tx = roundCoord(dx, 3);
+  const ty = roundCoord(dy, 3);
+  const translationMatrix = [
+    Array(n).fill(tx),
+    Array(n).fill(ty)
+  ];
+
+  const translatedPoints = originalPoints.map(([px, py]) => [
+    roundCoord(px + tx, 3),
+    roundCoord(py + ty, 3)
+  ]);
+
+  const translatedMatrix = [
+    translatedPoints.map((p) => p[0]),
+    translatedPoints.map((p) => p[1])
+  ];
+
+  return {
+    tVector: [tx, ty],
+    originalPoints,
+    translatedPoints,
+    originalMatrix,
+    translationMatrix,
+    translatedMatrix,
+    vertexCount: n
+  };
 }

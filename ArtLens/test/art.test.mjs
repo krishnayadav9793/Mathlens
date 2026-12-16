@@ -14,7 +14,8 @@ import {
   SUPERPOSITION_PRESETS,
   evaluateVectorAdditionAt,
   generateVectorAdditionCurve,
-  translateShapeMatrix
+  translateShapeMatrix,
+  computeMatrixTranslation
 } from '../math/shapeAddition.js';
 import {
   getReflectionMatrix2D,
@@ -22,7 +23,8 @@ import {
   determinant2x2,
   generateRotationPattern,
   generateReflectionPattern,
-  generateNestedScalingPattern
+  generateNestedScalingPattern,
+  computeSymmetricPatternBound
 } from '../math/patternTransforms.js';
 import {
   generateFractalTree,
@@ -36,6 +38,17 @@ import {
   runCustomFractalIterations,
   DEFAULT_FRACTAL_RULES
 } from '../math/customShapeFractal.js';
+import {
+  createTrunkBranch,
+  computeChildBranch,
+  computeBranchWorkthrough,
+  generateFractalTree,
+  measureFractalBounds,
+  computeFractalViewport,
+  stabilizeFractalViewport,
+  getFractalGridStep
+} from '../math/fractalTree.js';
+import { snapSliderValue, getReadableTextColor } from '../utils/colorContrast.js';
 import { ART_FEATURES, ART_VISIBLE_FEATURES } from '../registry.js';
 import { ART_DOCUMENTATION } from '../documentation.js';
 
@@ -66,10 +79,10 @@ console.log('ArtLens Verification Suite:');
   ]);
   assert(
     lineMatrix[0].length === 2 &&
-      lineMatrix[0][0] === 0 &&
-      lineMatrix[0][1] === 1 &&
-      lineMatrix[1][0] === 0 &&
-      lineMatrix[1][1] === 1,
+    lineMatrix[0][0] === 0 &&
+    lineMatrix[0][1] === 1 &&
+    lineMatrix[1][0] === 0 &&
+    lineMatrix[1][1] === 1,
     'Line (0,0)->(1,1) yields 2 x 2 matrix [[0, 1], [0, 1]]'
   );
 
@@ -98,10 +111,12 @@ console.log('ArtLens Verification Suite:');
   const latex = formatCoordinateMatrixLatex([[0, 0]], 'A');
   assert(latex.includes('0') && latex.includes('\\mathbb{R}^{2 \\times 1}'), 'LaTeX matrix formats 2 x 1 vector');
 
+  assert(ART_FEATURES.length === 4 && ART_VISIBLE_FEATURES.length === 4, 'Art 01, Art 02, Art 03 & Art 04 registered and visible');
   assert(ART_FEATURES.length === 9 && ART_VISIBLE_FEATURES.length === 9, 'Art 01 through Art 09 registered and visible');
   assert(ART_DOCUMENTATION['basic-shapes'] !== undefined, 'Art 01 documentation exists');
   assert(ART_DOCUMENTATION['shape-addition'] !== undefined, 'Art 02 documentation exists');
   assert(ART_DOCUMENTATION['pattern-transforms'] !== undefined, 'Art 03 documentation exists');
+  assert(ART_DOCUMENTATION['fractal-art'] !== undefined, 'Art 04 documentation exists');
   assert(ART_DOCUMENTATION['fractal-tree'] !== undefined, 'Art 04 documentation exists');
   assert(ART_DOCUMENTATION['koch-snowflake'] !== undefined, 'Art 05 documentation exists');
   assert(ART_DOCUMENTATION['sierpinski-triangle'] !== undefined, 'Art 06 documentation exists');
@@ -154,6 +169,11 @@ console.log('ArtLens Verification Suite:');
   );
 
   // Module 3: Rotation, Reflection, and Nested Scaling Patterns
+  const rot30 = getRotationMatrix2D(30);
+  assert(
+    Math.abs(rot30[0][0] - Math.sqrt(3) / 2) < 1e-3 && Math.abs(rot30[0][1] - -0.5) < 1e-3,
+    'Rotation matrix R(30°) matches [[cos 30°, -sin 30°], [sin 30°, cos 30°]]'
+  );
   const rotPattern = generateRotationPattern({ shapeType: 'ellipse', angleDeg: 30, count: 12 });
   assert(rotPattern.shapes.length === 12 && rotPattern.shapes[11].angleDeg === 330, 'Rotation 30 deg x 12 shapes produces 12 cumulative ellipses');
 
@@ -184,13 +204,378 @@ console.log('ArtLens Verification Suite:');
     'Nested scaling [R(12°)S]^k generates 12 shapes with area scale s^2'
   );
 
+  // Module 2 Step 3: Matrix Translation A' = A + T
+  const pdfTri = computeMatrixTranslation({
+    points: [
+      [0, 0],
+      [2, 0],
+      [1, 2]
+    ],
+    dx: 3,
+    dy: 1
+  });
+  assert(
+    pdfTri.translatedMatrix[0].join(',') === '3,5,4' && pdfTri.translatedMatrix[1].join(',') === '1,1,3',
+    "Module 2 Step 3 PDF translation example A' = A + T = [[3,5,4],[1,1,3]]"
+  );
+  assert(
+    pdfTri.translationMatrix[0].every((v) => v === 3) && pdfTri.translationMatrix[1].every((v) => v === 1),
+    'Translation matrix T repeats t = [3, 1]^T across all N columns'
+  );
+
+  // Module 4: Recursive Fractal Tree
+  const trunk = createTrunkBranch(4);
+  assert(
+    trunk.matrix[0][0] === 0 && trunk.matrix[0][1] === 0 && trunk.matrix[1][0] === 0 && trunk.matrix[1][1] === 4,
+    'Module 4 Step 1 trunk matrix A = [[0,0],[0,4]]'
+  );
+
+  const walkthrough = computeBranchWorkthrough({ trunkLength: 4, angleDeg: 30, scaleFactor: 0.5, translateToOrigin: true });
+  assert(
+    walkthrough.branch1.matrix[0][0] === 0 &&
+    Math.abs(walkthrough.branch1.matrix[0][1] - -1) < 1e-3 &&
+    walkthrough.branch1.matrix[1][0] === 4 &&
+    Math.abs(walkthrough.branch1.matrix[1][1] - 5.732) < 0.01,
+    'Module 4 Step 2 Branch 1 matches PDF A1 = [[0, -1], [4, 5.732]]'
+  );
+  assert(
+    walkthrough.branch2.matrix[0][0] === 0 &&
+    Math.abs(walkthrough.branch2.matrix[0][1] - 1) < 1e-3 &&
+    walkthrough.branch2.matrix[1][0] === 4 &&
+    Math.abs(walkthrough.branch2.matrix[1][1] - 5.732) < 0.01,
+    'Module 4 Step 2 Branch 2 matches PDF A2 = [[0, 1], [4, 5.732]]'
+  );
+
+  const disconnected = computeChildBranch({
+    parentStart: [0, 4],
+    parentEnd: [-1, 5.732],
+    branchAngleDeg: 30,
+    scaleFactor: 0.5,
+    translateToOrigin: false
+  });
+  const distFromTip = Math.hypot(disconnected.start[0] - -1, disconnected.start[1] - 5.732);
+  assert(
+    distFromTip > 0.5,
+    'Module 4 Step 3 disabling origin translation disconnects level 2 branch from parent tip'
+  );
+
+  const tree7 = generateFractalTree({
+    trunkLength: 4,
+    iterations: 7,
+    leftAngleDeg: 30,
+    rightAngleDeg: -30,
+    leftScale: 0.5,
+    rightScale: 0.5
+  });
+  assert(
+    tree7.newSegmentsLastLevel === 128 && tree7.totalSegments === 255,
+    'Fractal tree depth 7 yields 128 new leaves and 255 total segments (2^8 - 1)'
+  );
+
+  const asymTree = generateFractalTree({
+    trunkLength: 4,
+    iterations: 2,
+    leftAngleDeg: 40,
+    rightAngleDeg: -15,
+    leftScale: 0.7,
+    rightScale: 0.45
+  });
+  assert(
+    Math.abs(asymTree.segments[1].end[0] + asymTree.segments[2].end[0]) > 0.2,
+    'Asymmetric left/right parameters produce non-mirrored branches'
+  );
+
+  const squareOutline = rasterizeShapeToGrid({ type: 'square', x: 0, y: 0, size: 2.1, filled: false }, 15);
+  assert(
+    squareOutline[7][7] === 0 && squareOutline.flat().filter(Boolean).length === 16,
+    'Outline-only Square renders crisp hollow 16-cell border on 15x15 grid'
+  );
+  for (const st of ['circle', 'triangle', 'square', 'ellipse', 'petal', 'polygon']) {
+    const outMat = rasterizeShapeToGrid({ type: st, x: 0, y: 0, size: 2.1, filled: false }, 15);
+    assert(outMat[7][7] === 0, `Outline-only ${st} leaves center cell (7,7) hollow`);
+  }
+
+  // Slider Precision & Contrast Helpers
+  assert(snapSliderValue(0.7700000001, 0.3, 0.98, 0.01) === 0.77, 'snapSliderValue avoids float artifacts');
+  assert(snapSliderValue(15, 0, 10, 1) === 10 && snapSliderValue(-5, 0, 10, 1) === 0, 'snapSliderValue clamps to [min, max]');
+  assert(getReadableTextColor('#F59E0B') === '#0B0D12' && getReadableTextColor('#1D4ED8') === '#FFFFFF', 'getReadableTextColor guarantees AA contrast on amber & dark blue');
+
+  // Module 3 Dynamic Grid Fitting & Margin Containment
+  const extremeRot = generateRotationPattern({
+    shapeType: 'ellipse',
+    angleDeg: 15,
+    count: 24,
+    size: 4.8,
+    aspectRatio: 0.45,
+    offsetX: 3,
+    offsetY: 3
+  });
+  const rotBound = computeSymmetricPatternBound(extremeRot.shapes, { minBound: 3.6, marginRatio: 0.14 });
+  const rotContained = extremeRot.shapes.every((sh) =>
+    sh.points.every(([x, y]) => Math.abs(x) < rotBound && Math.abs(y) < rotBound)
+  );
+  assert(rotBound > 5.5 && rotContained, 'Module 3 extreme rotated ellipses fit strictly inside symmetric bound');
+
+  const extremeRef = generateReflectionPattern({
+    shapeType: 'petal',
+    applySecondReflection: true,
+    doodleRotations: 6,
+    doodleAngleDeg: 30,
+    size: 3.5,
+    offsetX: 2.5,
+    offsetY: 2.5
+  });
+  const refBound = computeSymmetricPatternBound(extremeRef.shapes, { minBound: 3.6, marginRatio: 0.14 });
+  const refContained = extremeRef.shapes.every(
+    (sh) =>
+      sh.points.every(([x, y]) => Math.abs(x) < refBound && Math.abs(y) < refBound) &&
+      (sh.accents || []).every((seg) => seg.every(([x, y]) => Math.abs(x) < refBound && Math.abs(y) < refBound))
+  );
+  assert(refBound > 5.5 && refContained, 'Module 3 reflected petal doodle + accents fit strictly inside symmetric bound');
+
+  const growingNested = generateNestedScalingPattern({
+    shapeType: 'star',
+    sx: 1.08,
+    sy: 1.08,
+    angleDeg: 18,
+    iterations: 16,
+    combineRotation: true,
+    size: 4.6
+  });
+  const scaleBound = computeSymmetricPatternBound(growingNested.shapes, { minBound: 3.6, marginRatio: 0.14 });
+  const scaleContained = growingNested.shapes.every((sh) =>
+    sh.points.every(([x, y]) => Math.abs(x) < scaleBound && Math.abs(y) < scaleBound)
+  );
+  assert(scaleBound > 10 && scaleContained, 'Module 3 outward-growing nested spiral fits strictly inside symmetric bound');
+
+  // Module 4: Dynamic 1:1 Fractal Viewport Containment + Counts (0..8)
+  for (let iter = 0; iter <= 8; iter++) {
+    const t = generateFractalTree({
+      trunkLength: 5,
+      iterations: iter,
+      leftAngleDeg: 27,
+      rightAngleDeg: -27,
+      leftScale: 0.98,
+      rightScale: 0.98
+    });
+    assert(
+      t.totalSegments === 2 ** (iter + 1) - 1 && t.newSegmentsLastLevel === 2 ** iter,
+      `Module 4 iter=${iter} yields ${2 ** (iter + 1) - 1} segments and ${2 ** iter} new leaves`
+    );
+  }
+
+  const shotTree = generateFractalTree({
+    trunkLength: 5,
+    iterations: 6,
+    leftAngleDeg: 27,
+    rightAngleDeg: -27,
+    leftScale: 0.98,
+    rightScale: 0.98
+  });
+  const shotViewport = computeFractalViewport({ trunkLength: 5, segments: shotTree.segments });
+  const shotFits = shotTree.segments.every(
+    (s) =>
+      s.start[0] >= shotViewport.minX &&
+      s.start[0] <= shotViewport.maxX &&
+      s.end[0] >= shotViewport.minX &&
+      s.end[0] <= shotViewport.maxX &&
+      s.start[1] >= shotViewport.minY &&
+      s.start[1] <= shotViewport.maxY &&
+      s.end[1] >= shotViewport.minY &&
+      s.end[1] <= shotViewport.maxY
+  );
+  assert(
+    shotViewport.maxX - shotViewport.minX === shotViewport.span &&
+    shotViewport.maxY - shotViewport.minY === shotViewport.span &&
+    shotTree.totalSegments === 127 &&
+    shotTree.newSegmentsLastLevel === 64 &&
+    shotFits,
+    'Module 4 screenshot config (L=5, ±27°, s=0.98, iter=6) fits completely in 1:1 viewport'
+  );
+
+  const extremeWideTree = generateFractalTree({
+    trunkLength: 5,
+    iterations: 8,
+    leftAngleDeg: 75,
+    rightAngleDeg: -75,
+    leftScale: 0.98,
+    rightScale: 0.98
+  });
+  const extremeViewport = computeFractalViewport({ trunkLength: 5, segments: extremeWideTree.segments });
+  const extremeFits = extremeWideTree.segments.every(
+    (s) =>
+      s.start[0] >= extremeViewport.minX &&
+      s.start[0] <= extremeViewport.maxX &&
+      s.end[0] >= extremeViewport.minX &&
+      s.end[0] <= extremeViewport.maxX &&
+      s.start[1] >= extremeViewport.minY &&
+      s.start[1] <= extremeViewport.maxY &&
+      s.end[1] >= extremeViewport.minY &&
+      s.end[1] <= extremeViewport.maxY
+  );
+  assert(
+    extremeWideTree.totalSegments === 511 &&
+    extremeWideTree.newSegmentsLastLevel === 256 &&
+    extremeFits,
+    'Module 4 extreme depth=8 wide tree (L=5, ±75°, s=0.98) fits completely in 1:1 viewport'
+  );
+
+  // Module 4 Adaptive 1-2-5 Grid Intervals, Hysteresis Stability & Stress Configurations
+  assert(
+    getFractalGridStep(10) === 1 &&
+    getFractalGridStep(20) === 2 &&
+    getFractalGridStep(50) === 5 &&
+    getFractalGridStep(100) === 10 &&
+    getFractalGridStep(200) === 20 &&
+    getFractalGridStep(500) === 50 &&
+    getFractalGridStep(1000) === 100,
+    'Module 4 adaptive 1-2-5 grid step intervals match 1, 2, 5, 10, 20, 50, 100 brackets'
+  );
+
+  // Verify hysteresis stays completely fixed across all 4 core presets fitting span=16
+  const baseVp = computeFractalViewport({
+    trunkLength: 4,
+    segments: generateFractalTree({ trunkLength: 4, iterations: 6, leftAngleDeg: 30, rightAngleDeg: -30, leftScale: 0.5, rightScale: 0.5 }).segments
+  });
+  const lushBounds = measureFractalBounds({
+    trunkLength: 3.6,
+    segments: generateFractalTree({ trunkLength: 3.6, iterations: 7, leftAngleDeg: 25, rightAngleDeg: -25, leftScale: 0.7, rightScale: 0.7 }).segments
+  });
+  assert(
+    stabilizeFractalViewport(baseVp, { trunkLength: 3.6, bounds: lushBounds }) === baseVp,
+    'Module 4 grid remains completely fixed between PDF Classic and Lush Canopy presets'
+  );
+  // Verify stabilizeFractalViewport is idempotent across stress configs
+  const stressConfigs = [
+    { name: 'minL', L: 1.5, it: 6, la: 30, ra: -30, ls: 0.5, rs: 0.5, orig: true },
+    { name: 'maxL', L: 5, it: 6, la: 30, ra: -30, ls: 0.5, rs: 0.5, orig: true },
+    { name: 'scale1', L: 5, it: 6, la: 30, ra: -30, ls: 1.0, rs: 1.0, orig: true },
+    { name: 'asymLeft', L: 5, it: 8, la: 72, ra: -10, ls: 0.95, rs: 0.35, orig: true },
+    { name: 'asymRight', L: 5, it: 8, la: 5, ra: -75, ls: 0.35, rs: 0.95, orig: true },
+    { name: 'noOriginStep3', L: 5, it: 3, la: 45, ra: -45, ls: 0.9, rs: 0.9, orig: false },
+    { name: 'noOrigin8', L: 5, it: 8, la: 45, ra: -45, ls: 0.98, rs: 0.98, orig: false }
+  ];
+  for (const cfg of stressConfigs) {
+    const tr = generateFractalTree({
+      trunkLength: cfg.L,
+      iterations: cfg.it,
+      leftAngleDeg: cfg.la,
+      rightAngleDeg: cfg.ra,
+      leftScale: cfg.ls,
+      rightScale: cfg.rs,
+      translateToOrigin: cfg.orig
+    });
+    const b = measureFractalBounds({ trunkLength: cfg.L, segments: tr.segments });
+    const vp = stabilizeFractalViewport(baseVp, { trunkLength: cfg.L, bounds: b });
+    const idem = stabilizeFractalViewport(vp, { trunkLength: cfg.L, bounds: b });
+    const fitsAll = tr.segments.every(
+      (s) =>
+        s.start[0] >= vp.minX &&
+        s.start[0] <= vp.maxX &&
+        s.end[0] >= vp.minX &&
+        s.end[0] <= vp.maxX &&
+        s.start[1] >= vp.minY &&
+        s.start[1] <= vp.maxY &&
+        s.end[1] >= vp.minY &&
+        s.end[1] <= vp.maxY
+    );
+    assert(
+      fitsAll && vp === idem && vp.xTicks.length <= 13 && vp.yTicks.length <= 13,
+      `Module 4 stress config "${cfg.name}" fits cleanly, is idempotent, and avoids crowded ticks`
+    );
+  }
+
+  // Module 1, 2, 3, 4 Mathematical Precision & Documentation Cross-Checks
+  const maxRings = generateConcentricCircles({
+    centerX: 0,
+    centerY: 0,
+    numPointsPerRing: 24,
+    ringCount: 5,
+    innerRadius: 1.0,
+    stepRadius: 1.4
+  });
+  const maxRingRadius = Math.max(...maxRings.rings[4].map(([x, y]) => Math.hypot(x, y)));
+  assert(
+    maxRings.rings.length === 5 && Math.abs(maxRingRadius - 6.6) < 0.05,
+    'Module 1 concentric circles 5 rings (Δr=1.4) reach radius 6.6 correctly'
+  );
+
+  const spiralPts = generateSpiralPoints({ centerX: 0, centerY: 0, numPoints: 25, turns: 2, maxRadius: 4 });
+  const midRadius = Math.hypot(spiralPts[12][0], spiralPts[12][1]);
+  assert(Math.abs(midRadius - 2.0) < 0.05, 'Module 1 Archimedean spiral scales radius linearly with angle');
+
+  const houseShift = computeMatrixTranslation({
+    points: [
+      [-1, 0],
+      [1, 0],
+      [1, 1.5],
+      [0, 2.5],
+      [-1, 1.5]
+    ],
+    dx: 4.5,
+    dy: 4.5
+  });
+  const allShiftedExact = houseShift.originalPoints.every(
+    ([ox, oy], i) =>
+      Math.abs(houseShift.translatedPoints[i][0] - (ox + 4.5)) < 1e-6 &&
+      Math.abs(houseShift.translatedPoints[i][1] - (oy + 4.5)) < 1e-6
+  );
+  assert(allShiftedExact, 'Module 2 Step 3 rigid translation shifts every House Motif vertex equally');
+
+  const sq3 = generateNestedScalingPattern({
+    shapeType: 'square',
+    sx: 0.77,
+    sy: 0.77,
+    angleDeg: 12,
+    iterations: 2,
+    combineRotation: true,
+    size: 4.6
+  });
+  assert(
+    Math.abs(sq3.shapes[0].points[0][0] - 3.253) < 0.01 &&
+    Math.abs(sq3.shapes[1].points[0][0] - 1.929) < 0.01 &&
+    Math.abs(sq3.shapes[1].points[0][1] - 2.971) < 0.01,
+    'Module 3 Step 3 square vertex [3.253, 3.253] transforms to [1.929, 2.971] at k=1'
+  );
+
+  assert(
+    Math.abs(walkthrough.branch11.scaledPts[1][0] - -0.5) < 0.01 &&
+    Math.abs(walkthrough.branch11.scaledPts[1][1] - 0.866) < 0.01 &&
+    Math.abs(walkthrough.branch11.start[0] - walkthrough.branch1.end[0]) < 1e-6 &&
+    Math.abs(walkthrough.branch11.start[1] - walkthrough.branch1.end[1]) < 1e-6,
+    'Module 4 Step 3 SB1 = [[0, -0.5], [0, 0.866]] and A11 connects cleanly at A1 tip'
+  );
+
+  for (const key of ['basic-shapes', 'shape-addition', 'pattern-transforms', 'fractal-art']) {
+    const doc = ART_DOCUMENTATION[key];
+    assert(
+      Boolean(doc?.title) &&
+      Boolean(doc?.whatIsThis) &&
+      Boolean(doc?.whyNeedIt) &&
+      Array.isArray(doc?.subsections) &&
+      doc.subsections.length >= 3 &&
+      Array.isArray(doc?.howItWorks) &&
+      doc.howItWorks.length >= 3 &&
+      Array.isArray(doc?.symbols) &&
+      doc.symbols.length >= 4 &&
+      Boolean(doc?.workedExample?.calculation) &&
+      Array.isArray(doc?.observations) &&
+      doc.observations.length >= 3 &&
+      Array.isArray(doc?.applications) &&
+      doc.applications.length >= 3 &&
+      Array.isArray(doc?.keyTakeaways) &&
+      doc.keyTakeaways.length >= 3,
+      `Documentation completeness verified for ${key}`
+    );
+  }
+
   // Module 2 Step 3: Translation Matrix Addition (PDF Page 3-4)
   const transRes = translateShapeMatrix([[0, 0], [2, 0], [1, 2]], 3, 1);
   assert(
     transRes.translatedMatrix[0][0] === 3 &&
-      transRes.translatedMatrix[0][1] === 5 &&
-      transRes.translatedMatrix[0][2] === 4 &&
-      transRes.translatedMatrix[1][2] === 3,
+    transRes.translatedMatrix[0][1] === 5 &&
+    transRes.translatedMatrix[0][2] === 4 &&
+    transRes.translatedMatrix[1][2] === 3,
     'Module 2 Step 3 translation A + T matches PDF example [[3,5,4],[1,1,3]]'
   );
 
@@ -206,10 +591,10 @@ console.log('ArtLens Verification Suite:');
   });
   assert(
     Math.abs(tree1.level1Left.p1[0] - -1) < 1e-3 &&
-      Math.abs(tree1.level1Left.p1[1] - 5.732) < 1e-2 &&
-      Math.abs(tree1.level1Right.p1[0] - 1) < 1e-3 &&
-      tree1.newSegmentsAtLastIter === 4 &&
-      tree1.totalSegments === 7,
+    Math.abs(tree1.level1Left.p1[1] - 5.732) < 1e-2 &&
+    Math.abs(tree1.level1Right.p1[0] - 1) < 1e-3 &&
+    tree1.newSegmentsAtLastIter === 4 &&
+    tree1.totalSegments === 7,
     'Fractal Tree Step 2-3 matches PDF A1=(-1, 5.732), A2=(1, 5.732) & 2^k growth'
   );
 
@@ -225,8 +610,8 @@ console.log('ArtLens Verification Suite:');
   const kochCurve1 = generateKochFractal({ mode: 'curve', iterations: 1 });
   assert(
     kochCurve1.segmentCount === 4 &&
-      Math.abs(kochCurve1.segments[1][1][0] - 1.5) < 1e-3 &&
-      Math.abs(kochCurve1.segments[1][1][1] - Math.sqrt(3) / 2) < 1e-3,
+    Math.abs(kochCurve1.segments[1][1][0] - 1.5) < 1e-3 &&
+    Math.abs(kochCurve1.segments[1][1][1] - Math.sqrt(3) / 2) < 1e-3,
     'Koch Curve iteration 1 yields 4 segments peaking at (1.5, sqrt(3)/2)'
   );
   const kochSnow3 = generateKochFractal({ mode: 'snowflake', iterations: 3 });
@@ -245,10 +630,10 @@ console.log('ArtLens Verification Suite:');
   const leftSq = pyth.squares.find((s) => s.id === '0L');
   assert(
     pyth.squareCount === 3 &&
-      Math.abs(leftSq.vertices[2][0] - 0) < 1e-3 &&
-      Math.abs(leftSq.vertices[2][1] - 8) < 1e-3 &&
-      Math.abs(leftSq.vertices[3][0] - -2) < 1e-3 &&
-      Math.abs(leftSq.vertices[3][1] - 6) < 1e-3,
+    Math.abs(leftSq.vertices[2][0] - 0) < 1e-3 &&
+    Math.abs(leftSq.vertices[2][1] - 8) < 1e-3 &&
+    Math.abs(leftSq.vertices[3][0] - -2) < 1e-3 &&
+    Math.abs(leftSq.vertices[3][1] - 6) < 1e-3,
     'Pythagoras Tree Step 4 left square A_L matches PDF [[0,2,0,-2],[4,6,8,6]]'
   );
 

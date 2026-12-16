@@ -9,12 +9,12 @@
 import { roundCoord, formatCoord } from './shapes.js';
 
 export const PATTERN_COLORS = [
-  '#C59B67',
-  '#3B82F6',
+  '#60A5FA',
+  '#38BDF8',
   '#14B8A6',
   '#8B5CF6',
   '#EC4899',
-  '#697951',
+  '#34D399',
   '#F59E0B',
   '#06B6D4'
 ];
@@ -313,7 +313,7 @@ export function generateReflectionPattern({
       stage: 1,
       points: applyTransform2x2ToPoints(M1, basePoints),
       accents: rawAccents.map((seg) => applyTransform2x2ToPoints(M1, seg)),
-      color: '#C59B67'
+      color: '#14B8A6'
     }
   ];
 
@@ -412,6 +412,47 @@ export function generateNestedScalingPattern({
     stepTransform,
     shapes
   };
+}
+
+/**
+ * Computes a symmetric coordinate half-span [-bound, +bound] keeping the origin (0, 0)
+ * at the grid center, so rotated/reflected/scaled patterns always stay strictly inside the plot grid.
+ */
+export function computeSymmetricPatternBound(
+  shapes = [],
+  { minBound = 3.8, marginRatio = 0.14 } = {}
+) {
+  let maxExtent = 0;
+  for (const item of shapes) {
+    const pts = item?.points || [];
+    for (const pt of pts) {
+      const ax = Math.abs(pt[0]);
+      const ay = Math.abs(pt[1]);
+      if (ax > maxExtent) maxExtent = ax;
+      if (ay > maxExtent) maxExtent = ay;
+    }
+    const accents = item?.accents || [];
+    for (const seg of accents) {
+      for (const pt of seg) {
+        const ax = Math.abs(pt[0]);
+        const ay = Math.abs(pt[1]);
+        if (ax > maxExtent) maxExtent = ax;
+        if (ay > maxExtent) maxExtent = ay;
+      }
+    }
+  }
+  return Math.max(minBound, roundCoord(maxExtent * (1 + marginRatio), 3));
+}
+
+export function computeNiceGridTicks(bound) {
+  const span = bound * 2;
+  const step = span > 60 ? 10 : span > 28 ? 5 : span > 18 ? 4 : span > 10 ? 2 : 1;
+  const maxTick = Math.floor(bound / step) * step;
+  const ticks = [];
+  for (let t = -maxTick; t <= maxTick; t += step) {
+    ticks.push(roundCoord(t, 2));
+  }
+  return ticks;
 }
 
 export function format2x2MatrixLatex(M, name = 'M') {

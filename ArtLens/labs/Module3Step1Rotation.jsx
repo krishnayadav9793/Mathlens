@@ -5,31 +5,30 @@ import {
   Play,
   Pause,
   RotateCcw,
-  HelpCircle,
-  ChevronDown,
-  ChevronUp,
   Sparkles
 } from 'lucide-react';
 import { MathView } from '../../shared/ui/MathView.jsx';
 import { formatCoord, pointsToMatrix, formatCoordinateMatrixLatex } from '../math/shapes.js';
+import { ArtSlider } from '../components/ArtSlider.jsx';
 import {
   generateRotationPattern,
-  format2x2MatrixLatex
+  format2x2MatrixLatex,
+  computeSymmetricPatternBound,
+  computeNiceGridTicks
 } from '../math/patternTransforms.js';
 
 const SVG_SIZE = 500;
-const PAD = 36;
+const PAD = 38;
 const PLOT_SIZE = SVG_SIZE - PAD * 2;
-const BOUND = 5.5;
 
-const toSvgX = (x) => PAD + ((x + BOUND) / (2 * BOUND)) * PLOT_SIZE;
-const toSvgY = (y) => PAD + ((BOUND - y) / (2 * BOUND)) * PLOT_SIZE;
+const mapToSvgX = (x, bound) => PAD + ((x + bound) / (2 * bound)) * PLOT_SIZE;
+const mapToSvgY = (y, bound) => PAD + ((bound - y) / (2 * bound)) * PLOT_SIZE;
 
-function buildPath(pts) {
+function buildPath(pts, bound) {
   if (!pts || pts.length < 2) return '';
   return (
     pts
-      .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${toSvgX(p[0]).toFixed(2)} ${toSvgY(p[1]).toFixed(2)}`)
+      .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${mapToSvgX(p[0], bound).toFixed(2)} ${mapToSvgY(p[1], bound).toFixed(2)}`)
       .join(' ') + ' Z'
   );
 }
@@ -55,7 +54,6 @@ export default function Module3Step1Rotation({ isAdvanced = false }) {
   const [showCenterDot, setShowCenterDot] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [openQaIdx, setOpenQaIdx] = useState(null);
 
   useEffect(() => {
     if (!isPlaying) return;
@@ -78,6 +76,12 @@ export default function Module3Step1Rotation({ isAdvanced = false }) {
       }),
     [shapeType, angleDeg, count, size, aspectRatio, offsetX, offsetY]
   );
+
+  const bound = useMemo(
+    () => computeSymmetricPatternBound(pattern.shapes, { minBound: 3.6, marginRatio: 0.14 }),
+    [pattern.shapes]
+  );
+  const gridTicks = useMemo(() => computeNiceGridTicks(bound), [bound]);
 
   const safeActiveIdx = Math.min(activeIndex, Math.max(0, pattern.shapes.length - 1));
   const inspectedShape = pattern.shapes[safeActiveIdx] || pattern.shapes[0];
@@ -117,24 +121,13 @@ export default function Module3Step1Rotation({ isAdvanced = false }) {
 
   const fullTurnRotations = angleDeg > 0 ? Math.round((360 / angleDeg) * 100) / 100 : '∞';
 
-  const studentQuestions = [
-    {
-      q: 'How does the artistic pattern change with the rotation angle θ?',
-      a: `Smaller angles (e.g. 15° or 30°) pack petals/lobes closely into dense mandala rosettes, while larger angles (60°, 90°) create wider, more open geometric stars. When 360° is divisible by θ, the rotated shapes close back seamlessly onto the original A.`
-    },
-    {
-      q: 'How many rotations of 30° are required to return to the original orientation?',
-      a: `A full circle is 360°, so 360° ÷ 30° = 12 rotations return every vertex to its exact starting position (R(30°)^12 = I). Note that a centered ellipse also has 180° half-turn symmetry, so its outline already repeats after 6 steps!`
-    }
-  ];
-
   return (
     <div className="art2-step-container">
       {/* Shape Preset Strip */}
-      <div className="art2-presets-card glass-level-2">
+      <div className="art2-presets-card">
         <div className="art2-presets-header">
           <span className="art-card-title">
-            <Sparkles size={15} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+            <Sparkles size={15} className="art-accent-icon" />
             <span>Select Base Shape Matrix A</span>
           </span>
           <span className="art2-preset-hint">
@@ -163,7 +156,7 @@ export default function Module3Step1Rotation({ isAdvanced = false }) {
         <section className="art-card" aria-label="Rotation Pattern Coordinate Plane">
           <div className="art-card-header">
             <span className="art-card-title">
-              <RotateCw size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+              <RotateCw size={16} className="art-accent-icon" />
               <span>Cumulative Pattern: A ∪ R(θ)A ∪ R(2θ)A …</span>
             </span>
 
@@ -196,8 +189,43 @@ export default function Module3Step1Rotation({ isAdvanced = false }) {
 
               {showAxes && (
                 <g pointerEvents="none">
-                  <line x1={toSvgX(0)} y1={PAD} x2={toSvgX(0)} y2={SVG_SIZE - PAD} className="art-axis-line" strokeDasharray="4 4" />
-                  <line x1={PAD} y1={toSvgY(0)} x2={SVG_SIZE - PAD} y2={toSvgY(0)} className="art-axis-line" strokeDasharray="4 4" />
+                  {gridTicks.map((t) => {
+                    const sx = mapToSvgX(t, bound);
+                    const sy = mapToSvgY(t, bound);
+                    const isAxis = t === 0;
+                    return (
+                      <g key={`rot-grid-${t}`}>
+                        <line
+                          x1={sx}
+                          y1={PAD}
+                          x2={sx}
+                          y2={SVG_SIZE - PAD}
+                          className={isAxis ? 'art-axis-line' : 'art-grid-line'}
+                          strokeDasharray={isAxis ? '4 4' : undefined}
+                        />
+                        <line
+                          x1={PAD}
+                          y1={sy}
+                          x2={SVG_SIZE - PAD}
+                          y2={sy}
+                          className={isAxis ? 'art-axis-line' : 'art-grid-line'}
+                          strokeDasharray={isAxis ? '4 4' : undefined}
+                        />
+                        <text x={sx} y={SVG_SIZE - PAD + 15} textAnchor="middle" className="art-tick-label">
+                          {t}
+                        </text>
+                        <text x={PAD - 8} y={sy + 3.5} textAnchor="end" className="art-tick-label">
+                          {t}
+                        </text>
+                      </g>
+                    );
+                  })}
+                  <text x={SVG_SIZE - PAD + 12} y={mapToSvgY(0, bound) + 4} className="art-axis-title">
+                    x
+                  </text>
+                  <text x={mapToSvgX(0, bound)} y={PAD - 10} textAnchor="middle" className="art-axis-title">
+                    y
+                  </text>
                 </g>
               )}
 
@@ -206,7 +234,7 @@ export default function Module3Step1Rotation({ isAdvanced = false }) {
                 return (
                   <path
                     key={`rot-${item.index}`}
-                    d={buildPath(item.points)}
+                    d={buildPath(item.points, bound)}
                     fill="none"
                     stroke={item.color}
                     strokeWidth={isInspected ? 2.9 : 1.75}
@@ -220,8 +248,8 @@ export default function Module3Step1Rotation({ isAdvanced = false }) {
 
               {showCenterDot && (
                 <g pointerEvents="none">
-                  <circle cx={toSvgX(0)} cy={toSvgY(0)} r={7} fill="none" stroke="var(--text-primary)" strokeWidth={1.1} strokeOpacity={0.5} />
-                  <circle cx={toSvgX(0)} cy={toSvgY(0)} r={3.2} className="art-origin-dot" />
+                  <circle cx={mapToSvgX(0, bound)} cy={mapToSvgY(0, bound)} r={7} fill="none" stroke="var(--text-primary)" strokeWidth={1.1} strokeOpacity={0.5} />
+                  <circle cx={mapToSvgX(0, bound)} cy={mapToSvgY(0, bound)} r={3.2} className="art-origin-dot" />
                 </g>
               )}
             </svg>
@@ -245,35 +273,6 @@ export default function Module3Step1Rotation({ isAdvanced = false }) {
             </div>
           </div>
         </section>
-
-          {/* Questions for Students (balanced under canvas) */}
-          <section className="art-card" aria-label="Questions for Students">
-            <div className="art-card-header">
-              <span className="art-card-title">
-                <HelpCircle size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
-                <span>Questions for Students</span>
-              </span>
-            </div>
-            <div className="art3-qa-list">
-              {studentQuestions.map((item, idx) => {
-                const open = openQaIdx === idx;
-                return (
-                  <div key={`qa-${idx}`} className="art3-qa-item">
-                    <button
-                      type="button"
-                      className="art3-qa-trigger"
-                      onClick={() => setOpenQaIdx(open ? null : idx)}
-                      aria-expanded={open}
-                    >
-                      <span>{item.q}</span>
-                      {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                    </button>
-                    {open && <p className="art3-qa-answer">{item.a}</p>}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
         </div>
 
         {/* RIGHT: Sliders + Matrix */}
@@ -282,7 +281,7 @@ export default function Module3Step1Rotation({ isAdvanced = false }) {
           <section className="art-card" aria-label="Rotation Sliders">
             <div className="art-card-header">
               <span className="art-card-title">
-                <Sliders size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+                <Sliders size={16} className="art-accent-icon" />
                 <span>Rotation Angle &amp; Count Controls</span>
               </span>
               <div className="art-toggle-row">
@@ -301,110 +300,74 @@ export default function Module3Step1Rotation({ isAdvanced = false }) {
               </div>
             </div>
 
-            <div className="art-slider-group">
-              <div className="art-slider-label-row">
-                <span>Rotation Angle (θ)</span>
-                <span className="art-slider-val">θ = {angleDeg}°</span>
-              </div>
-              <input
-                type="range"
-                className="art-slider"
-                min={5}
-                max={180}
-                step={5}
-                value={angleDeg}
-                onChange={(e) => setAngleDeg(parseInt(e.target.value, 10))}
-                aria-label="Rotation angle theta"
-              />
-            </div>
+            <ArtSlider
+              label="Rotation Angle (θ)"
+              valueDisplay={`θ = ${angleDeg}°`}
+              min={5}
+              max={180}
+              step={5}
+              value={angleDeg}
+              onChange={(val) => setAngleDeg(Math.round(val))}
+              ariaLabel="Rotation angle theta"
+            />
 
-            <div className="art-slider-group">
-              <div className="art-slider-label-row">
-                <span>Number of Rotations (Shapes)</span>
-                <span className="art-slider-val">{count} shapes</span>
-              </div>
-              <input
-                type="range"
-                className="art-slider"
-                min={1}
-                max={36}
-                step={1}
-                value={count}
-                onChange={(e) => setCount(parseInt(e.target.value, 10))}
-                aria-label="Number of rotations"
-              />
-            </div>
+            <ArtSlider
+              label="Number of Rotations (Shapes)"
+              valueDisplay={`${count} shapes`}
+              min={1}
+              max={36}
+              step={1}
+              value={count}
+              onChange={(val) => setCount(Math.round(val))}
+              ariaLabel="Number of rotations"
+            />
 
-            <div className="art-slider-group">
-              <div className="art-slider-label-row">
-                <span>Shape Size</span>
-                <span className="art-slider-val">{formatCoord(size)}</span>
-              </div>
-              <input
-                type="range"
-                className="art-slider"
-                min={1.2}
-                max={4.8}
-                step={0.2}
-                value={size}
-                onChange={(e) => setSize(parseFloat(e.target.value))}
-                aria-label="Shape size"
-              />
-            </div>
+            <ArtSlider
+              label="Shape Size"
+              valueDisplay={formatCoord(size)}
+              min={1.2}
+              max={4.8}
+              step={0.2}
+              value={size}
+              onChange={setSize}
+              ariaLabel="Shape size"
+            />
 
             {shapeType === 'ellipse' && (
-              <div className="art-slider-group">
-                <div className="art-slider-label-row">
-                  <span>Ellipse Width Ratio</span>
-                  <span className="art-slider-val">{formatCoord(aspectRatio)}</span>
-                </div>
-                <input
-                  type="range"
-                  className="art-slider"
-                  min={0.15}
-                  max={0.85}
-                  step={0.05}
-                  value={aspectRatio}
-                  onChange={(e) => setAspectRatio(parseFloat(e.target.value))}
-                  aria-label="Ellipse width ratio"
-                />
-              </div>
+              <ArtSlider
+                label="Ellipse Width Ratio"
+                valueDisplay={formatCoord(aspectRatio)}
+                min={0.15}
+                max={0.85}
+                step={0.05}
+                value={aspectRatio}
+                onChange={setAspectRatio}
+                ariaLabel="Ellipse width ratio"
+              />
             )}
 
             <div className="art2-two-sliders">
-              <div className="art-slider-group">
-                <div className="art-slider-label-row">
-                  <span>Offset X</span>
-                  <span className="art-slider-val">{formatCoord(offsetX)}</span>
-                </div>
-                <input
-                  type="range"
-                  className="art-slider"
-                  min={-3}
-                  max={3}
-                  step={0.25}
-                  value={offsetX}
-                  onChange={(e) => setOffsetX(parseFloat(e.target.value))}
-                  aria-label="Base shape X offset"
-                />
-              </div>
+              <ArtSlider
+                label="Offset X"
+                valueDisplay={formatCoord(offsetX)}
+                min={-3}
+                max={3}
+                step={0.25}
+                value={offsetX}
+                onChange={setOffsetX}
+                ariaLabel="Base shape X offset"
+              />
 
-              <div className="art-slider-group">
-                <div className="art-slider-label-row">
-                  <span>Offset Y</span>
-                  <span className="art-slider-val">{formatCoord(offsetY)}</span>
-                </div>
-                <input
-                  type="range"
-                  className="art-slider"
-                  min={-3}
-                  max={3}
-                  step={0.25}
-                  value={offsetY}
-                  onChange={(e) => setOffsetY(parseFloat(e.target.value))}
-                  aria-label="Base shape Y offset"
-                />
-              </div>
+              <ArtSlider
+                label="Offset Y"
+                valueDisplay={formatCoord(offsetY)}
+                min={-3}
+                max={3}
+                step={0.25}
+                value={offsetY}
+                onChange={setOffsetY}
+                ariaLabel="Base shape Y offset"
+              />
             </div>
           </section>
 

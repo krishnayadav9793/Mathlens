@@ -8,25 +8,27 @@ import {
   Sparkles
 } from 'lucide-react';
 import { MathView } from '../../shared/ui/MathView.jsx';
+import ArtSlider from '../components/ArtSlider.jsx';
 import { formatCoord } from '../math/shapes.js';
 import {
   generateNestedScalingPattern,
-  format2x2MatrixLatex
+  format2x2MatrixLatex,
+  computeSymmetricPatternBound,
+  computeNiceGridTicks
 } from '../math/patternTransforms.js';
 
 const SVG_SIZE = 500;
-const PAD = 36;
+const PAD = 38;
 const PLOT_SIZE = SVG_SIZE - PAD * 2;
-const BOUND = 5.5;
 
-const toSvgX = (x) => PAD + ((x + BOUND) / (2 * BOUND)) * PLOT_SIZE;
-const toSvgY = (y) => PAD + ((BOUND - y) / (2 * BOUND)) * PLOT_SIZE;
+const mapToSvgX = (x, bound) => PAD + ((x + bound) / (2 * bound)) * PLOT_SIZE;
+const mapToSvgY = (y, bound) => PAD + ((bound - y) / (2 * bound)) * PLOT_SIZE;
 
-function buildClosedPath(pts) {
+function buildClosedPath(pts, bound) {
   if (!pts || pts.length < 2) return '';
   return (
     pts
-      .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${toSvgX(p[0]).toFixed(2)} ${toSvgY(p[1]).toFixed(2)}`)
+      .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${mapToSvgX(p[0], bound).toFixed(2)} ${mapToSvgY(p[1], bound).toFixed(2)}`)
       .join(' ') + ' Z'
   );
 }
@@ -77,6 +79,12 @@ export default function Module3Step3Scaling({ isAdvanced = false }) {
     [shapeType, sx, effectiveSy, angleDeg, iterations, combineRotation, size]
   );
 
+  const bound = useMemo(
+    () => computeSymmetricPatternBound(pattern.shapes, { minBound: 3.6, marginRatio: 0.14 }),
+    [pattern.shapes]
+  );
+  const gridTicks = useMemo(() => computeNiceGridTicks(bound), [bound]);
+
   const safeK = Math.min(inspectedK, Math.max(0, pattern.shapes.length - 1));
   const activeShape = pattern.shapes[safeK] || pattern.shapes[0];
 
@@ -107,10 +115,10 @@ export default function Module3Step3Scaling({ isAdvanced = false }) {
   return (
     <div className="art2-step-container">
       {/* Shape Selector Strip */}
-      <div className="art2-presets-card glass-level-2">
+      <div className="art2-presets-card">
         <div className="art2-presets-header">
           <span className="art-card-title">
-            <Sparkles size={15} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+            <Sparkles size={15} className="art-accent-icon" />
             <span>Select Base Shape for Nested Iteration</span>
           </span>
           <span className="art2-preset-hint">
@@ -138,7 +146,7 @@ export default function Module3Step3Scaling({ isAdvanced = false }) {
         <section className="art-card" aria-label="Nested Scaling Coordinate Plane">
           <div className="art-card-header">
             <span className="art-card-title">
-              <Minimize2 size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+              <Minimize2 size={16} className="art-accent-icon" />
               <span>
                 {combineRotation
                   ? 'Nested Spiral: Aₖ = [R(θ)S]ᵏ A'
@@ -173,12 +181,50 @@ export default function Module3Step3Scaling({ isAdvanced = false }) {
             >
               <rect x={PAD} y={PAD} width={PLOT_SIZE} height={PLOT_SIZE} rx={10} className="art-plot-bg" />
 
+              <g pointerEvents="none">
+                {gridTicks.map((t) => {
+                  const sxTick = mapToSvgX(t, bound);
+                  const syTick = mapToSvgY(t, bound);
+                  const isAxis = t === 0;
+                  return (
+                    <g key={`scale-grid-${t}`}>
+                      <line
+                        x1={sxTick}
+                        y1={PAD}
+                        x2={sxTick}
+                        y2={SVG_SIZE - PAD}
+                        className={isAxis ? 'art-axis-line' : 'art-grid-line'}
+                      />
+                      <line
+                        x1={PAD}
+                        y1={syTick}
+                        x2={SVG_SIZE - PAD}
+                        y2={syTick}
+                        className={isAxis ? 'art-axis-line' : 'art-grid-line'}
+                      />
+                      <text x={sxTick} y={SVG_SIZE - PAD + 15} textAnchor="middle" className="art-tick-label">
+                        {t}
+                      </text>
+                      <text x={PAD - 8} y={syTick + 3.5} textAnchor="end" className="art-tick-label">
+                        {t}
+                      </text>
+                    </g>
+                  );
+                })}
+                <text x={SVG_SIZE - PAD + 12} y={mapToSvgY(0, bound) + 4} className="art-axis-title">
+                  x
+                </text>
+                <text x={mapToSvgX(0, bound)} y={PAD - 10} textAnchor="middle" className="art-axis-title">
+                  y
+                </text>
+              </g>
+
               {pattern.shapes.map((item) => {
                 const isInspected = item.k === safeK;
                 return (
                   <path
                     key={`nest-${item.k}`}
-                    d={buildClosedPath(item.points)}
+                    d={buildClosedPath(item.points, bound)}
                     fill="none"
                     stroke={item.color}
                     strokeWidth={isInspected ? 2.8 : 1.75}
@@ -190,7 +236,7 @@ export default function Module3Step3Scaling({ isAdvanced = false }) {
                 );
               })}
 
-              <circle cx={toSvgX(0)} cy={toSvgY(0)} r={2.8} className="art-origin-dot" />
+              <circle cx={mapToSvgX(0, bound)} cy={mapToSvgY(0, bound)} r={2.8} className="art-origin-dot" />
             </svg>
 
             {/* Iteration Selector Chips */}
@@ -215,7 +261,7 @@ export default function Module3Step3Scaling({ isAdvanced = false }) {
           <section className="art-card" aria-label="Scaling and Rotation Controls">
             <div className="art-card-header">
               <span className="art-card-title">
-                <Sliders size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+                <Sliders size={16} className="art-accent-icon" />
                 <span>Scaling Factor, Angle &amp; Iterations</span>
               </span>
               <div className="art-toggle-row">
@@ -234,94 +280,64 @@ export default function Module3Step3Scaling({ isAdvanced = false }) {
               </div>
             </div>
 
-            <div className="art-slider-group">
-              <div className="art-slider-label-row">
-                <span>{independentAxes ? 'Horizontal Scale (sₓ)' : 'Scaling Factor (s)'}</span>
-                <span className="art-slider-val">{sx.toFixed(2)}</span>
-              </div>
-              <input
-                type="range"
-                className="art-slider"
+            <ArtSlider
+              label={independentAxes ? 'Horizontal Scale (sₓ)' : 'Scaling Factor (s)'}
+              valueDisplay={sx.toFixed(2)}
+              min={0.45}
+              max={1.1}
+              step={0.01}
+              value={sx}
+              onChange={setSx}
+              ariaLabel="Scaling factor"
+            />
+
+            {independentAxes && (
+              <ArtSlider
+                label="Vertical Scale (sᵧ)"
+                valueDisplay={sy.toFixed(2)}
                 min={0.45}
                 max={1.1}
                 step={0.01}
-                value={sx}
-                onChange={(e) => setSx(parseFloat(e.target.value))}
-                aria-label="Scaling factor"
+                value={sy}
+                onChange={setSy}
+                ariaLabel="Vertical scaling factor"
               />
-            </div>
-
-            {independentAxes && (
-              <div className="art-slider-group">
-                <div className="art-slider-label-row">
-                  <span>Vertical Scale (sᵧ)</span>
-                  <span className="art-slider-val">{sy.toFixed(2)}</span>
-                </div>
-                <input
-                  type="range"
-                  className="art-slider"
-                  min={0.45}
-                  max={1.1}
-                  step={0.01}
-                  value={sy}
-                  onChange={(e) => setSy(parseFloat(e.target.value))}
-                  aria-label="Vertical scaling factor"
-                />
-              </div>
             )}
 
             {combineRotation && (
-              <div className="art-slider-group">
-                <div className="art-slider-label-row">
-                  <span>Rotation Angle per Step (θ)</span>
-                  <span className="art-slider-val">θ = {angleDeg}°</span>
-                </div>
-                <input
-                  type="range"
-                  className="art-slider"
-                  min={-45}
-                  max={45}
-                  step={1}
-                  value={angleDeg}
-                  onChange={(e) => setAngleDeg(parseInt(e.target.value, 10))}
-                  aria-label="Nested rotation angle"
-                />
-              </div>
+              <ArtSlider
+                label="Rotation Angle per Step (θ)"
+                valueDisplay={`θ = ${angleDeg}°`}
+                min={-45}
+                max={45}
+                step={1}
+                value={angleDeg}
+                onChange={setAngleDeg}
+                ariaLabel="Nested rotation angle"
+              />
             )}
 
-            <div className="art-slider-group">
-              <div className="art-slider-label-row">
-                <span>Number of Nested Shapes (K)</span>
-                <span className="art-slider-val">{iterations} shapes</span>
-              </div>
-              <input
-                type="range"
-                className="art-slider"
-                min={1}
-                max={24}
-                step={1}
-                value={iterations}
-                onChange={(e) => setIterations(parseInt(e.target.value, 10))}
-                aria-label="Number of nested iterations"
-              />
-            </div>
+            <ArtSlider
+              label="Number of Nested Shapes (K)"
+              valueDisplay={`${iterations} shapes`}
+              min={1}
+              max={24}
+              step={1}
+              value={iterations}
+              onChange={setIterations}
+              ariaLabel="Number of nested iterations"
+            />
 
-            <div className="art-slider-group">
-              <div className="art-slider-label-row">
-                <span>Initial Shape Size (A₀)</span>
-                <span className="art-slider-val">{formatCoord(size)}</span>
-              </div>
-              <input
-                type="range"
-                className="art-slider"
-                min={2}
-                max={5}
-                step={0.2}
-                value={size}
-                onChange={(e) => setSize(parseFloat(e.target.value))}
-                aria-label="Initial shape size"
-              />
-            </div>
+            <ArtSlider
+              label="Initial Shape Size (A₀)"
+              valueDisplay={formatCoord(size)}
+              min={2}
+              max={5}
+              step={0.2}
+              value={size}
+              onChange={setSize}
+              ariaLabel="Initial shape size"
+            />
           </section>
 
           {/* Matrix Powers Card */}

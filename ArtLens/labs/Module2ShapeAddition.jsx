@@ -44,6 +44,16 @@ const MODULE2_STEPS = [
       'Move a triangle or polygon across the plane by adding a translation matrix T (repeating displacement [tₓ, tᵧ]ᵀ for each vertex) to its coordinate matrix A: A′ = A + T.',
     advancedSummary:
       'Broadcast translation vector t = [tₓ, tᵧ]ᵀ across N columns to form T ∈ ℝ^{2×N} and compute rigid coordinate translation A′ = A + T.'
+  },
+  {
+    id: 3,
+    shortTitle: '3. Reposition via Translation',
+    title: 'Step 3: Reposition Shapes Using Translation (A′ = A + T)',
+    icon: Move,
+    basicSummary:
+      'Move an entire shape cleanly across the plane without changing its size or shape by adding a displacement matrix T to coordinate matrix A.',
+    advancedSummary:
+      'Represent rigid translation as matrix addition A′ = A + T with T = [t | t | … | t] ∈ ℝ²ˣᴺ (rank-1 outer product t·1ᵀ) so every column shifts by [tₓ, tᵧ]ᵀ.'
   }
 ];
 
@@ -53,10 +63,9 @@ export default function Module2ShapeAddition({ level: controlledLevel }) {
   const [activeStep, setActiveStep] = useState(1);
 
   const stepMeta = MODULE2_STEPS[activeStep - 1];
-  const progressPct = (activeStep / MODULE2_STEPS.length) * 100;
 
   return (
-    <div className="math-step-view art-lab-root">
+    <div className="math-step-view art-lab-root art2-lab-root">
       {/* Lab Masthead */}
       <div className="step-header-box art-header-box">
         <div className="art-header-top">
@@ -114,11 +123,6 @@ export default function Module2ShapeAddition({ level: controlledLevel }) {
               </button>
             );
           })}
-        </div>
-
-        {/* Progress Bar */}
-        <div className="art2-progress-track" aria-hidden="true">
-          <div className="art2-progress-fill" style={{ width: `${progressPct}%` }} />
         </div>
 
         {/* Active Step Title & Description */}
