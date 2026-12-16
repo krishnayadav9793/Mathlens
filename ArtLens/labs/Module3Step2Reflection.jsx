@@ -3,51 +3,53 @@ import {
   FlipHorizontal2,
   Sliders,
   RotateCcw,
-  HelpCircle,
-  ChevronDown,
-  ChevronUp,
   Sparkles,
   CheckCircle2
 } from 'lucide-react';
 import { MathView } from '../../shared/ui/MathView.jsx';
+import ArtSlider from '../components/ArtSlider.jsx';
 import { formatCoord } from '../math/shapes.js';
 import {
   generateReflectionPattern,
   format2x2MatrixLatex,
-  degToRad
+  degToRad,
+  computeSymmetricPatternBound,
+  computeNiceGridTicks
 } from '../math/patternTransforms.js';
 
 const SVG_SIZE = 500;
-const PAD = 36;
+const PAD = 38;
 const PLOT_SIZE = SVG_SIZE - PAD * 2;
-const BOUND = 5.5;
 
-const toSvgX = (x) => PAD + ((x + BOUND) / (2 * BOUND)) * PLOT_SIZE;
-const toSvgY = (y) => PAD + ((BOUND - y) / (2 * BOUND)) * PLOT_SIZE;
+const mapToSvgX = (x, bound) => PAD + ((x + bound) / (2 * bound)) * PLOT_SIZE;
+const mapToSvgY = (y, bound) => PAD + ((bound - y) / (2 * bound)) * PLOT_SIZE;
 
-function buildClosedPath(pts) {
+function buildClosedPath(pts, bound) {
   if (!pts || pts.length < 2) return '';
   return (
     pts
-      .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${toSvgX(p[0]).toFixed(2)} ${toSvgY(p[1]).toFixed(2)}`)
+      .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${mapToSvgX(p[0], bound).toFixed(2)} ${mapToSvgY(p[1], bound).toFixed(2)}`)
       .join(' ') + ' Z'
   );
 }
 
-function buildOpenPath(pts) {
+function buildOpenPath(pts, bound) {
   if (!pts || pts.length < 2) return '';
   return pts
-    .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${toSvgX(p[0]).toFixed(2)} ${toSvgY(p[1]).toFixed(2)}`)
+    .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${mapToSvgX(p[0], bound).toFixed(2)} ${mapToSvgY(p[1], bound).toFixed(2)}`)
     .join(' ');
 }
 
-function getMirrorLineEndpoints(mode, angleDeg) {
-  if (mode === 'x') return [[-BOUND, 0], [BOUND, 0]];
-  if (mode === 'y') return [[0, -BOUND], [0, BOUND]];
+function getMirrorLineEndpoints(mode, angleDeg, bound) {
+  if (mode === 'x') return [[-bound, 0], [bound, 0]];
+  if (mode === 'y') return [[0, -bound], [0, bound]];
   if (mode === 'origin') return null;
   const rad = degToRad(angleDeg);
-  const dx = BOUND * Math.cos(rad);
-  const dy = BOUND * Math.sin(rad);
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const edgeScale = bound / Math.max(Math.abs(cos), Math.abs(sin), 1e-6);
+  const dx = edgeScale * cos;
+  const dy = edgeScale * sin;
   return [[-dx, -dy], [dx, dy]];
 }
 
@@ -78,7 +80,6 @@ export default function Module3Step2Reflection({ isAdvanced = false }) {
   const [offsetY, setOffsetY] = useState(1.6);
   const [size, setSize] = useState(2.4);
   const [reflectTwiceTest, setReflectTwiceTest] = useState(false);
-  const [openQaIdx, setOpenQaIdx] = useState(null);
 
   const pattern = useMemo(
     () =>
@@ -115,6 +116,12 @@ export default function Module3Step2Reflection({ isAdvanced = false }) {
     return pattern.shapes;
   }, [pattern.shapes, stageView]);
 
+  const bound = useMemo(
+    () => computeSymmetricPatternBound(visibleShapes, { minBound: 3.6, marginRatio: 0.14 }),
+    [visibleShapes]
+  );
+  const gridTicks = useMemo(() => computeNiceGridTicks(bound), [bound]);
+
   const handleReset = () => {
     setShapeType('petal');
     setStageView(2);
@@ -130,8 +137,8 @@ export default function Module3Step2Reflection({ isAdvanced = false }) {
     setReflectTwiceTest(false);
   };
 
-  const mirror1 = getMirrorLineEndpoints(axis1Mode, axis1Deg);
-  const mirror2 = stageView === 2 ? getMirrorLineEndpoints(axis2Mode, axis2Deg) : null;
+  const mirror1 = getMirrorLineEndpoints(axis1Mode, axis1Deg, bound);
+  const mirror2 = stageView === 2 ? getMirrorLineEndpoints(axis2Mode, axis2Deg, bound) : null;
 
   const m1Latex = format2x2MatrixLatex(
     pattern.M1,
@@ -144,28 +151,13 @@ export default function Module3Step2Reflection({ isAdvanced = false }) {
   const m1SquaredLatex = format2x2MatrixLatex(pattern.M1Squared, 'M_1^2');
   const m2m1Latex = format2x2MatrixLatex(pattern.M2M1, 'M_2 M_1');
 
-  const studentQuestions = [
-    {
-      q: 'Does reflection change the size or area of the original shape?',
-      a: `No! Every reflection matrix M is orthogonal with |det(M)| = |${formatCoord(pattern.detM1)}| = 1. Lengths, angles, and areas are completely preserved—only orientation (handedness) reverses.`
-    },
-    {
-      q: 'What happens when a shape is reflected twice about the same axis?',
-      a: 'It returns to the exact original position! Algebraically, M² = I (the 2 × 2 identity matrix), meaning every reflection matrix is its own inverse.'
-    },
-    {
-      q: 'What happens when a shape is reflected successively about two perpendicular axes?',
-      a: 'Reflecting across the x-axis and then the y-axis yields M_y M_x = [[-1, 0], [0, -1]] = -I, which is equivalent to rotating the shape by 180° around the origin!'
-    }
-  ];
-
   return (
     <div className="art2-step-container">
       {/* Stage & Shape Presets Strip */}
-      <div className="art2-presets-card glass-level-2">
+      <div className="art2-presets-card">
         <div className="art2-presets-header">
           <span className="art-card-title">
-            <Sparkles size={15} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+            <Sparkles size={15} className="art-accent-icon" />
             <span>Reflection Pipeline &amp; Base Motif</span>
           </span>
           <span className="art2-preset-hint">
@@ -211,7 +203,7 @@ export default function Module3Step2Reflection({ isAdvanced = false }) {
         <section className="art-card" aria-label="Reflection Coordinate Plane">
           <div className="art-card-header">
             <span className="art-card-title">
-              <FlipHorizontal2 size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+              <FlipHorizontal2 size={16} className="art-accent-icon" />
               <span>Mirror Plane &amp; Successive Symmetry</span>
             </span>
 
@@ -233,18 +225,53 @@ export default function Module3Step2Reflection({ isAdvanced = false }) {
             >
               <rect x={PAD} y={PAD} width={PLOT_SIZE} height={PLOT_SIZE} rx={10} className="art-plot-bg" />
 
-              {/* Subtle Coordinate Axes */}
-              <line x1={toSvgX(0)} y1={PAD} x2={toSvgX(0)} y2={SVG_SIZE - PAD} className="art-grid-line" />
-              <line x1={PAD} y1={toSvgY(0)} x2={SVG_SIZE - PAD} y2={toSvgY(0)} className="art-grid-line" />
+              {/* Subtle Coordinate Grid & Axes */}
+              <g pointerEvents="none">
+                {gridTicks.map((t) => {
+                  const sx = mapToSvgX(t, bound);
+                  const sy = mapToSvgY(t, bound);
+                  const isAxis = t === 0;
+                  return (
+                    <g key={`ref-grid-${t}`}>
+                      <line
+                        x1={sx}
+                        y1={PAD}
+                        x2={sx}
+                        y2={SVG_SIZE - PAD}
+                        className={isAxis ? 'art-axis-line' : 'art-grid-line'}
+                      />
+                      <line
+                        x1={PAD}
+                        y1={sy}
+                        x2={SVG_SIZE - PAD}
+                        y2={sy}
+                        className={isAxis ? 'art-axis-line' : 'art-grid-line'}
+                      />
+                      <text x={sx} y={SVG_SIZE - PAD + 15} textAnchor="middle" className="art-tick-label">
+                        {t}
+                      </text>
+                      <text x={PAD - 8} y={sy + 3.5} textAnchor="end" className="art-tick-label">
+                        {t}
+                      </text>
+                    </g>
+                  );
+                })}
+                <text x={SVG_SIZE - PAD + 12} y={mapToSvgY(0, bound) + 4} className="art-axis-title">
+                  x
+                </text>
+                <text x={mapToSvgX(0, bound)} y={PAD - 10} textAnchor="middle" className="art-axis-title">
+                  y
+                </text>
+              </g>
 
               {/* Axis 1 Mirror Line */}
               {mirror1 && stageView >= 1 && (
                 <line
-                  x1={toSvgX(mirror1[0][0])}
-                  y1={toSvgY(mirror1[0][1])}
-                  x2={toSvgX(mirror1[1][0])}
-                  y2={toSvgY(mirror1[1][1])}
-                  stroke="#C59B67"
+                  x1={mapToSvgX(mirror1[0][0], bound)}
+                  y1={mapToSvgY(mirror1[0][1], bound)}
+                  x2={mapToSvgX(mirror1[1][0], bound)}
+                  y2={mapToSvgY(mirror1[1][1], bound)}
+                  stroke="var(--art-vec-r2)"
                   strokeWidth={1.6}
                   strokeDasharray="6 4"
                 />
@@ -253,11 +280,11 @@ export default function Module3Step2Reflection({ isAdvanced = false }) {
               {/* Axis 2 Mirror Line */}
               {mirror2 && (
                 <line
-                  x1={toSvgX(mirror2[0][0])}
-                  y1={toSvgY(mirror2[0][1])}
-                  x2={toSvgX(mirror2[1][0])}
-                  y2={toSvgY(mirror2[1][1])}
-                  stroke="#8B5CF6"
+                  x1={mapToSvgX(mirror2[0][0], bound)}
+                  y1={mapToSvgY(mirror2[0][1], bound)}
+                  x2={mapToSvgX(mirror2[1][0], bound)}
+                  y2={mapToSvgY(mirror2[1][1], bound)}
+                  stroke="var(--art-vec-sum)"
                   strokeWidth={1.6}
                   strokeDasharray="6 4"
                 />
@@ -267,7 +294,7 @@ export default function Module3Step2Reflection({ isAdvanced = false }) {
               {visibleShapes.map((item, idx) => (
                 <g key={`ref-${idx}`}>
                   <path
-                    d={buildClosedPath(item.points)}
+                    d={buildClosedPath(item.points, bound)}
                     fill={item.color}
                     fillOpacity={0.1}
                     stroke={item.color}
@@ -278,7 +305,7 @@ export default function Module3Step2Reflection({ isAdvanced = false }) {
                     item.accents.map((seg, sIdx) => (
                       <path
                         key={`acc-${idx}-${sIdx}`}
-                        d={buildOpenPath(seg)}
+                        d={buildOpenPath(seg, bound)}
                         fill="none"
                         stroke={item.color}
                         strokeWidth={1.4}
@@ -291,22 +318,22 @@ export default function Module3Step2Reflection({ isAdvanced = false }) {
               {/* M1^2 = I Overlay Verification */}
               {reflectTwiceTest && (
                 <path
-                  d={buildClosedPath(pattern.basePoints)}
+                  d={buildClosedPath(pattern.basePoints, bound)}
                   fill="none"
-                  stroke="#10B981"
+                  stroke="var(--art-success)"
                   strokeWidth={2.8}
                   strokeDasharray="4 3"
                 />
               )}
 
-              <circle cx={toSvgX(0)} cy={toSvgY(0)} r={3.5} className="art-origin-dot" />
+              <circle cx={mapToSvgX(0, bound)} cy={mapToSvgY(0, bound)} r={3.5} className="art-origin-dot" />
             </svg>
 
             {reflectTwiceTest && (
               <div className="art2-commutative-box">
                 <div className="art2-commutative-header">
                   <span className="art2-commutative-title">
-                    <CheckCircle2 size={15} style={{ color: '#10B981' }} />
+                    <CheckCircle2 size={15} className="art-success-icon" />
                     <span>
                       Double Reflection Property: <strong>M₁² = I</strong>
                     </span>
@@ -320,35 +347,6 @@ export default function Module3Step2Reflection({ isAdvanced = false }) {
             )}
           </div>
         </section>
-
-          {/* Questions for Students (balanced under canvas) */}
-          <section className="art-card" aria-label="Questions for Students">
-            <div className="art-card-header">
-              <span className="art-card-title">
-                <HelpCircle size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
-                <span>Questions for Students</span>
-              </span>
-            </div>
-            <div className="art3-qa-list">
-              {studentQuestions.map((item, idx) => {
-                const open = openQaIdx === idx;
-                return (
-                  <div key={`rqa-${idx}`} className="art3-qa-item">
-                    <button
-                      type="button"
-                      className="art3-qa-trigger"
-                      onClick={() => setOpenQaIdx(open ? null : idx)}
-                      aria-expanded={open}
-                    >
-                      <span>{item.q}</span>
-                      {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                    </button>
-                    {open && <p className="art3-qa-answer">{item.a}</p>}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
         </div>
 
         {/* RIGHT: Reflection Axis Controls, Rotation Doodle & Matrix */}
@@ -356,7 +354,7 @@ export default function Module3Step2Reflection({ isAdvanced = false }) {
           <section className="art-card" aria-label="Reflection Matrix Controls">
             <div className="art-card-header">
               <span className="art-card-title">
-                <Sliders size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+                <Sliders size={16} className="art-accent-icon" />
                 <span>Reflection Axes &amp; Doodle Symmetry</span>
               </span>
               <button type="button" className="art-btn" onClick={handleReset}>
@@ -381,21 +379,16 @@ export default function Module3Step2Reflection({ isAdvanced = false }) {
                 ))}
               </div>
               {axis1Mode === 'line' && (
-                <div className="art-slider-group">
-                  <div className="art-slider-label-row">
-                    <span>Mirror Line Angle (θ₁)</span>
-                    <span className="art-slider-val">{axis1Deg}°</span>
-                  </div>
-                  <input
-                    type="range"
-                    className="art-slider"
-                    min={0}
-                    max={180}
-                    step={5}
-                    value={axis1Deg}
-                    onChange={(e) => setAxis1Deg(parseInt(e.target.value, 10))}
-                  />
-                </div>
+                <ArtSlider
+                  label="Mirror Line Angle (θ₁)"
+                  valueDisplay={`${axis1Deg}°`}
+                  min={0}
+                  max={180}
+                  step={5}
+                  value={axis1Deg}
+                  onChange={setAxis1Deg}
+                  ariaLabel="Mirror Line Angle theta 1"
+                />
               )}
             </div>
 
@@ -418,21 +411,16 @@ export default function Module3Step2Reflection({ isAdvanced = false }) {
                   ))}
                 </div>
                 {axis2Mode === 'line' && (
-                  <div className="art-slider-group">
-                    <div className="art-slider-label-row">
-                      <span>Second Mirror Angle (θ₂)</span>
-                      <span className="art-slider-val">{axis2Deg}°</span>
-                    </div>
-                    <input
-                      type="range"
-                      className="art-slider"
-                      min={0}
-                      max={180}
-                      step={5}
-                      value={axis2Deg}
-                      onChange={(e) => setAxis2Deg(parseInt(e.target.value, 10))}
-                    />
-                  </div>
+                  <ArtSlider
+                    label="Second Mirror Angle (θ₂)"
+                    valueDisplay={`${axis2Deg}°`}
+                    min={0}
+                    max={180}
+                    step={5}
+                    value={axis2Deg}
+                    onChange={setAxis2Deg}
+                    ariaLabel="Second Mirror Angle theta 2"
+                  />
                 )}
               </div>
             )}
@@ -440,89 +428,64 @@ export default function Module3Step2Reflection({ isAdvanced = false }) {
             {/* Combine with Rotation for Symmetric Doodles */}
             {stageView >= 1 && (
               <div className="art2-two-sliders">
-                <div className="art-slider-group">
-                  <div className="art-slider-label-row">
-                    <span>Combine w/ Rotations</span>
-                    <span className="art-slider-val">{doodleRotations}×</span>
-                  </div>
-                  <input
-                    type="range"
-                    className="art-slider"
-                    min={1}
-                    max={6}
-                    step={1}
-                    value={doodleRotations}
-                    onChange={(e) => setDoodleRotations(parseInt(e.target.value, 10))}
-                  />
-                </div>
-                <div className="art-slider-group">
-                  <div className="art-slider-label-row">
-                    <span>Doodle Step Angle</span>
-                    <span className="art-slider-val">{doodleAngleDeg}°</span>
-                  </div>
-                  <input
-                    type="range"
-                    className="art-slider"
-                    min={15}
-                    max={90}
-                    step={15}
-                    value={doodleAngleDeg}
-                    onChange={(e) => setDoodleAngleDeg(parseInt(e.target.value, 10))}
-                    disabled={doodleRotations <= 1}
-                  />
-                </div>
+                <ArtSlider
+                  label="Combine w/ Rotations"
+                  valueDisplay={`${doodleRotations}×`}
+                  min={1}
+                  max={6}
+                  step={1}
+                  value={doodleRotations}
+                  onChange={setDoodleRotations}
+                  ariaLabel="Combine with rotations"
+                />
+                <ArtSlider
+                  label="Doodle Step Angle"
+                  valueDisplay={`${doodleAngleDeg}°`}
+                  min={15}
+                  max={90}
+                  step={15}
+                  value={doodleAngleDeg}
+                  onChange={setDoodleAngleDeg}
+                  disabled={doodleRotations <= 1}
+                  ariaLabel="Doodle step angle"
+                />
               </div>
             )}
 
             {/* Motif Position & Size */}
             <div className="art2-two-sliders">
-              <div className="art-slider-group">
-                <div className="art-slider-label-row">
-                  <span>Motif X</span>
-                  <span className="art-slider-val">{formatCoord(offsetX)}</span>
-                </div>
-                <input
-                  type="range"
-                  className="art-slider"
-                  min={-3}
-                  max={3}
-                  step={0.25}
-                  value={offsetX}
-                  onChange={(e) => setOffsetX(parseFloat(e.target.value))}
-                />
-              </div>
-              <div className="art-slider-group">
-                <div className="art-slider-label-row">
-                  <span>Motif Y</span>
-                  <span className="art-slider-val">{formatCoord(offsetY)}</span>
-                </div>
-                <input
-                  type="range"
-                  className="art-slider"
-                  min={-3}
-                  max={3}
-                  step={0.25}
-                  value={offsetY}
-                  onChange={(e) => setOffsetY(parseFloat(e.target.value))}
-                />
-              </div>
-            </div>
-
-            <div className="art-slider-group">
-              <div className="art-slider-label-row">
-                <span>Motif Size</span>
-                <span className="art-slider-val">{formatCoord(size)}</span>
-              </div>
-              <input
-                type="range"
-                className="art-slider"
-                min={1}
-                max={3.5}
-                step={0.2}
-                value={size}
-                onChange={(e) => setSize(parseFloat(e.target.value))}
+              <ArtSlider
+                label="Motif X"
+                valueDisplay={formatCoord(offsetX)}
+                min={-3}
+                max={3}
+                step={0.25}
+                value={offsetX}
+                onChange={setOffsetX}
+                ariaLabel="Motif X offset"
+              />
+              <ArtSlider
+                label="Motif Y"
+                valueDisplay={formatCoord(offsetY)}
+                min={-3}
+                max={3}
+                step={0.25}
+                value={offsetY}
+                onChange={setOffsetY}
+                ariaLabel="Motif Y offset"
               />
             </div>
+
+            <ArtSlider
+              label="Motif Size"
+              valueDisplay={formatCoord(size)}
+              min={1}
+              max={3.5}
+              step={0.2}
+              value={size}
+              onChange={setSize}
+              ariaLabel="Motif size"
+            />
           </section>
 
           {/* Reflection Matrix Equations */}

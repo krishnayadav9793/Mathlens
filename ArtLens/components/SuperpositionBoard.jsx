@@ -1,6 +1,7 @@
 import React, { useRef, useState, useCallback } from 'react';
 import { GRID_MIN, GRID_MAX } from '../math/shapeAddition.js';
 import { roundCoord, formatCoord } from '../math/shapes.js';
+import { getReadableTextColor } from '../utils/colorContrast.js';
 
 const SVG_SIZE = 500;
 const PAD = 38;
@@ -29,7 +30,7 @@ function buildOutlinePath(pts) {
   );
 }
 
-export default function SuperpositionBoard({
+const SuperpositionBoard = React.memo(function SuperpositionBoard({
   superposition,
   allShapes = [],
   selectedShapeId,
@@ -160,7 +161,7 @@ export default function SuperpositionBoard({
                       fontSize={gridSize >= 17 ? 8.5 : 10}
                       fontWeight={700}
                       fontFamily="var(--font-mono)"
-                      fill="#ffffff"
+                      fill={getReadableTextColor(fill)}
                       pointerEvents="none"
                     >
                       {sumVal}
@@ -287,11 +288,16 @@ export default function SuperpositionBoard({
                     cy={sy}
                     r={isSelected ? 5.2 : 4}
                     fill={shape.color}
-                    stroke="#ffffff"
+                    stroke="var(--art-point-stroke)"
                     strokeWidth={1.5}
                   />
                   {isSelected && (
-                    <text x={sx + 9} y={sy - 8} className="art-point-label">
+                    <text
+                      x={shape.x > 3.1 ? sx - 9 : sx + 9}
+                      y={shape.y > 4.5 ? sy + 14 : sy - 8}
+                      textAnchor={shape.x > 3.1 ? 'end' : 'start'}
+                      className="art-point-label"
+                    >
                       S{idx + 1} ({formatCoord(shape.x)}, {formatCoord(shape.y)})
                     </text>
                   )}
@@ -315,4 +321,6 @@ export default function SuperpositionBoard({
       </div>
     </div>
   );
-}
+});
+
+export default SuperpositionBoard;
