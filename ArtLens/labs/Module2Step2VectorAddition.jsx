@@ -9,6 +9,7 @@ import {
   Activity
 } from 'lucide-react';
 import { MathView } from '../../shared/ui/MathView.jsx';
+import ArtSlider from '../components/ArtSlider.jsx';
 import { formatCoord } from '../math/shapes.js';
 import {
   VECTOR_ADDITION_PRESETS,
@@ -117,17 +118,23 @@ export default function Module2Step2VectorAddition({ isAdvanced = false }) {
     [R, r, n, a, b]
   );
 
-  const formulaLatex = isWeighted
-    ? `\\mathbf{r}(t) = ${formatCoord(a)}\\,\\mathbf{r}_1(t) + ${formatCoord(b)}\\,\\mathbf{r}_2(t) = \\begin{pmatrix} ${formatCoord(a * R)}\\cos t + ${formatCoord(b * r)}\\cos(${n}t) \\\\ ${formatCoord(a * R)}\\sin t + ${formatCoord(b * r)}\\sin(${n}t) \\end{pmatrix}`
-    : `\\mathbf{r}(t) = \\mathbf{r}_1(t) + \\mathbf{r}_2(t) = \\begin{pmatrix} ${formatCoord(R)}\\cos t + ${formatCoord(r)}\\cos(${n}t) \\\\ ${formatCoord(R)}\\sin t + ${formatCoord(r)}\\sin(${n}t) \\end{pmatrix}`;
+  const formulaLatex = useMemo(
+    () =>
+      isWeighted
+        ? `\\mathbf{r}(t) = ${formatCoord(a)}\\,\\mathbf{r}_1(t) + ${formatCoord(b)}\\,\\mathbf{r}_2(t) = \\begin{pmatrix} ${formatCoord(a * R)}\\cos t + ${formatCoord(b * r)}\\cos(${n}t) \\\\ ${formatCoord(a * R)}\\sin t + ${formatCoord(b * r)}\\sin(${n}t) \\end{pmatrix}`
+        : `\\mathbf{r}(t) = \\mathbf{r}_1(t) + \\mathbf{r}_2(t) = \\begin{pmatrix} ${formatCoord(R)}\\cos t + ${formatCoord(r)}\\cos(${n}t) \\\\ ${formatCoord(R)}\\sin t + ${formatCoord(r)}\\sin(${n}t) \\end{pmatrix}`,
+    [isWeighted, a, b, R, r, n]
+  );
 
   const liveEvalLatex = `\\mathbf{r}(t) = ${isWeighted ? `${formatCoord(a)}` : ''}\\begin{pmatrix} ${formatCoord(currentEval.r1[0])} \\\\ ${formatCoord(currentEval.r1[1])} \\end{pmatrix} + ${isWeighted ? `${formatCoord(b)}` : ''}\\begin{pmatrix} ${formatCoord(currentEval.r2[0])} \\\\ ${formatCoord(currentEval.r2[1])} \\end{pmatrix} = \\begin{pmatrix} ${formatCoord(currentEval.sum[0])} \\\\ ${formatCoord(currentEval.sum[1])} \\end{pmatrix}`;
 
-  const tickStep = bound > 7 ? 2 : 1;
+  const tickStep = bound > 12 ? 5 : bound > 7 ? 2 : 1;
+  const maxTick = Math.floor(bound / tickStep) * tickStep;
   const ticks = [];
-  for (let v = -Math.floor(bound); v <= Math.floor(bound); v += tickStep) {
+  for (let v = -maxTick; v <= maxTick; v += tickStep) {
     ticks.push(v);
   }
+  const labelEvery = tickStep === 1 && maxTick >= 5 ? 2 : 1;
 
   const p0x = toSvgX(0);
   const p0y = toSvgY(0);
@@ -140,10 +147,10 @@ export default function Module2Step2VectorAddition({ isAdvanced = false }) {
   return (
     <div className="art2-step-container">
       {/* Presets Strip */}
-      <div className="art2-presets-card glass-level-2">
+      <div className="art2-presets-card">
         <div className="art2-presets-header">
           <span className="art-card-title">
-            <Sparkles size={15} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+            <Sparkles size={15} className="art-accent-icon" />
             <span>Parametric Vector Addition Presets</span>
           </span>
           <span className="art2-preset-hint">
@@ -171,7 +178,7 @@ export default function Module2Step2VectorAddition({ isAdvanced = false }) {
         <section className="art-card" aria-label="Coordinate Vector Addition Plot">
           <div className="art-card-header">
             <span className="art-card-title">
-              <Compass size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+              <Compass size={16} className="art-accent-icon" />
               <span>r(t) = a·r₁(t) + b·r₂(t) Plane</span>
             </span>
 
@@ -224,7 +231,7 @@ export default function Module2Step2VectorAddition({ isAdvanced = false }) {
                   markerHeight="6"
                   orient="auto"
                 >
-                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#3B82F6" />
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--art-vec-r1)" />
                 </marker>
                 <marker
                   id={`vec-r2-${uid}`}
@@ -235,7 +242,7 @@ export default function Module2Step2VectorAddition({ isAdvanced = false }) {
                   markerHeight="6"
                   orient="auto"
                 >
-                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#C59B67" />
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--art-vec-r2)" />
                 </marker>
                 <marker
                   id={`vec-sum-${uid}`}
@@ -246,7 +253,7 @@ export default function Module2Step2VectorAddition({ isAdvanced = false }) {
                   markerHeight="6"
                   orient="auto"
                 >
-                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#8B5CF6" />
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--art-vec-sum)" />
                 </marker>
               </defs>
 
@@ -281,6 +288,16 @@ export default function Module2Step2VectorAddition({ isAdvanced = false }) {
                         y2={sy}
                         className={isAxis ? 'art-axis-line' : 'art-grid-line'}
                       />
+                      {(v === 0 || Math.abs(v) % labelEvery === 0) && (
+                        <>
+                          <text x={sx} y={SVG_SIZE - PAD + 15} textAnchor="middle" className="art-tick-label">
+                            {v}
+                          </text>
+                          <text x={PAD - 9} y={sy + 3.5} textAnchor="end" className="art-tick-label">
+                            {v}
+                          </text>
+                        </>
+                      )}
                     </g>
                   );
                 })}
@@ -305,7 +322,7 @@ export default function Module2Step2VectorAddition({ isAdvanced = false }) {
                   <path
                     d={circle1D}
                     fill="none"
-                    stroke="#3B82F6"
+                    stroke="var(--art-vec-r1)"
                     strokeWidth={1.6}
                     strokeDasharray="4 4"
                     strokeOpacity={0.7}
@@ -313,7 +330,7 @@ export default function Module2Step2VectorAddition({ isAdvanced = false }) {
                   <path
                     d={circle2D}
                     fill="none"
-                    stroke="#C59B67"
+                    stroke="var(--art-vec-r2)"
                     strokeWidth={1.6}
                     strokeDasharray="4 4"
                     strokeOpacity={0.75}
@@ -325,7 +342,7 @@ export default function Module2Step2VectorAddition({ isAdvanced = false }) {
               <path
                 d={fullCurveD}
                 fill="none"
-                stroke="#8B5CF6"
+                stroke="var(--art-vec-sum)"
                 strokeWidth={2.5}
                 strokeOpacity={showVectors ? 0.36 : 0.92}
                 strokeLinejoin="round"
@@ -337,7 +354,7 @@ export default function Module2Step2VectorAddition({ isAdvanced = false }) {
                 <path
                   d={partialTraceD}
                   fill="none"
-                  stroke="#8B5CF6"
+                  stroke="var(--art-vec-sum)"
                   strokeWidth={2.8}
                   strokeLinejoin="round"
                   strokeLinecap="round"
@@ -351,7 +368,7 @@ export default function Module2Step2VectorAddition({ isAdvanced = false }) {
                   cy={p1y}
                   r={r2SvgRadius}
                   fill="none"
-                  stroke="#C59B67"
+                  stroke="var(--art-vec-r2)"
                   strokeWidth={1.2}
                   strokeDasharray="3 3"
                   strokeOpacity={0.55}
@@ -367,7 +384,7 @@ export default function Module2Step2VectorAddition({ isAdvanced = false }) {
                     y1={p0y}
                     x2={p1x}
                     y2={p1y}
-                    stroke="#3B82F6"
+                    stroke="var(--art-vec-r1)"
                     strokeWidth={2.3}
                     markerEnd={`url(#vec-r1-${uid})`}
                   />
@@ -377,7 +394,7 @@ export default function Module2Step2VectorAddition({ isAdvanced = false }) {
                     y1={p1y}
                     x2={pSumX}
                     y2={pSumY}
-                    stroke="#C59B67"
+                    stroke="var(--art-vec-r2)"
                     strokeWidth={2.3}
                     markerEnd={`url(#vec-r2-${uid})`}
                   />
@@ -387,14 +404,14 @@ export default function Module2Step2VectorAddition({ isAdvanced = false }) {
                     y1={p0y}
                     x2={pSumX}
                     y2={pSumY}
-                    stroke="#8B5CF6"
+                    stroke="var(--art-vec-sum)"
                     strokeWidth={2}
                     strokeDasharray="4 3"
                     markerEnd={`url(#vec-sum-${uid})`}
                   />
 
-                  <circle cx={p1x} cy={p1y} r={4} fill="#3B82F6" stroke="#fff" strokeWidth={1.3} />
-                  <circle cx={pSumX} cy={pSumY} r={5.5} fill="#8B5CF6" stroke="#fff" strokeWidth={1.6} />
+                  <circle cx={p1x} cy={p1y} r={4} fill="var(--art-vec-r1)" stroke="var(--art-point-stroke)" strokeWidth={1.3} />
+                  <circle cx={pSumX} cy={pSumY} r={5.5} fill="var(--art-vec-sum)" stroke="var(--art-point-stroke)" strokeWidth={1.6} />
                 </g>
               )}
 
@@ -404,15 +421,15 @@ export default function Module2Step2VectorAddition({ isAdvanced = false }) {
             {/* Legend */}
             <div className="art2-legend-strip">
               <span className="art2-legend-item">
-                <span className="art2-legend-swatch" style={{ backgroundColor: '#3B82F6' }} />
+                <span className="art2-legend-swatch" style={{ backgroundColor: 'var(--art-vec-r1)' }} />
                 <span>a·r₁(t) (Circle 1, R = {formatCoord(Math.abs(a * R))})</span>
               </span>
               <span className="art2-legend-item">
-                <span className="art2-legend-swatch" style={{ backgroundColor: '#C59B67' }} />
+                <span className="art2-legend-swatch" style={{ backgroundColor: 'var(--art-vec-r2)' }} />
                 <span>b·r₂(t) (Circle 2, r = {formatCoord(Math.abs(b * r))}, n = {n})</span>
               </span>
               <span className="art2-legend-item">
-                <span className="art2-legend-swatch" style={{ backgroundColor: '#8B5CF6' }} />
+                <span className="art2-legend-swatch" style={{ backgroundColor: 'var(--art-vec-sum)' }} />
                 <span>r(t) = a·r₁(t) + b·r₂(t)</span>
               </span>
             </div>
@@ -425,7 +442,7 @@ export default function Module2Step2VectorAddition({ isAdvanced = false }) {
           <section className="art-card" aria-label="Parametric Circle & Linear Combination Sliders">
             <div className="art-card-header">
               <span className="art-card-title">
-                <Sliders size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+                <Sliders size={16} className="art-accent-icon" />
                 <span>Circle Radii, Frequency &amp; Weights</span>
               </span>
               <button type="button" className="art-btn" onClick={handleReset}>
@@ -435,67 +452,49 @@ export default function Module2Step2VectorAddition({ isAdvanced = false }) {
             </div>
 
             {/* 1. Radius of First Circle (R) */}
-            <div className="art-slider-group">
-              <div className="art-slider-label-row">
-                <span>1. Radius of First Circle (R)</span>
-                <span className="art-slider-val">R = {formatCoord(R)}</span>
-              </div>
-              <input
-                type="range"
-                className="art-slider"
-                min={0.5}
-                max={5}
-                step={0.1}
-                value={R}
-                onChange={(e) => {
-                  setActivePresetId('custom');
-                  setR(parseFloat(e.target.value));
-                }}
-                aria-label="Radius of First circle"
-              />
-            </div>
+            <ArtSlider
+              label="1. Radius of First Circle (R)"
+              valueDisplay={`R = ${formatCoord(R)}`}
+              min={0.5}
+              max={5}
+              step={0.1}
+              value={R}
+              onChange={(val) => {
+                setActivePresetId('custom');
+                setR(val);
+              }}
+              ariaLabel="Radius of First circle"
+            />
 
             {/* 2. Radius of Second Circle (r) */}
-            <div className="art-slider-group">
-              <div className="art-slider-label-row">
-                <span>2. Radius of Second Circle (r)</span>
-                <span className="art-slider-val">r = {formatCoord(r)}</span>
-              </div>
-              <input
-                type="range"
-                className="art-slider"
-                min={0.2}
-                max={3.5}
-                step={0.1}
-                value={r}
-                onChange={(e) => {
-                  setActivePresetId('custom');
-                  setr(parseFloat(e.target.value));
-                }}
-                aria-label="Radius of Second circle"
-              />
-            </div>
+            <ArtSlider
+              label="2. Radius of Second Circle (r)"
+              valueDisplay={`r = ${formatCoord(r)}`}
+              min={0.2}
+              max={3.5}
+              step={0.1}
+              value={r}
+              onChange={(val) => {
+                setActivePresetId('custom');
+                setr(val);
+              }}
+              ariaLabel="Radius of Second circle"
+            />
 
             {/* 3. Frequency Parameter (n) */}
-            <div className="art-slider-group">
-              <div className="art-slider-label-row">
-                <span>3. Frequency Parameter (n)</span>
-                <span className="art-slider-val">n = {n} ({Math.abs(n - 1)} loops)</span>
-              </div>
-              <input
-                type="range"
-                className="art-slider"
-                min={-8}
-                max={12}
-                step={1}
-                value={n}
-                onChange={(e) => {
-                  setActivePresetId('custom');
-                  setN(parseInt(e.target.value, 10));
-                }}
-                aria-label="Frequency parameter n"
-              />
-            </div>
+            <ArtSlider
+              label="3. Frequency Parameter (n)"
+              valueDisplay={`n = ${n} (${Math.abs(n - 1)} loops)`}
+              min={-8}
+              max={12}
+              step={1}
+              value={n}
+              onChange={(val) => {
+                setActivePresetId('custom');
+                setN(val);
+              }}
+              ariaLabel="Frequency parameter n"
+            />
 
             {/* Weighted Addition (Linear Combinations): r(t) = a*r1(t) + b*r2(t) */}
             <div className="art2-weights-box">
@@ -518,45 +517,33 @@ export default function Module2Step2VectorAddition({ isAdvanced = false }) {
               </div>
 
               <div className="art2-two-sliders">
-                <div className="art-slider-group">
-                  <div className="art-slider-label-row">
-                    <span>Weight a</span>
-                    <span className="art-slider-val">a = {formatCoord(a)}</span>
-                  </div>
-                  <input
-                    type="range"
-                    className="art-slider"
-                    min={-2}
-                    max={2}
-                    step={0.1}
-                    value={a}
-                    onChange={(e) => {
-                      setActivePresetId('custom');
-                      setA(parseFloat(e.target.value));
-                    }}
-                    aria-label="Weight a"
-                  />
-                </div>
+                <ArtSlider
+                  label="Weight a"
+                  valueDisplay={`a = ${formatCoord(a)}`}
+                  min={-2}
+                  max={2}
+                  step={0.1}
+                  value={a}
+                  onChange={(val) => {
+                    setActivePresetId('custom');
+                    setA(val);
+                  }}
+                  ariaLabel="Weight a"
+                />
 
-                <div className="art-slider-group">
-                  <div className="art-slider-label-row">
-                    <span>Weight b</span>
-                    <span className="art-slider-val">b = {formatCoord(b)}</span>
-                  </div>
-                  <input
-                    type="range"
-                    className="art-slider"
-                    min={-2}
-                    max={2}
-                    step={0.1}
-                    value={b}
-                    onChange={(e) => {
-                      setActivePresetId('custom');
-                      setB(parseFloat(e.target.value));
-                    }}
-                    aria-label="Weight b"
-                  />
-                </div>
+                <ArtSlider
+                  label="Weight b"
+                  valueDisplay={`b = ${formatCoord(b)}`}
+                  min={-2}
+                  max={2}
+                  step={0.1}
+                  value={b}
+                  onChange={(val) => {
+                    setActivePresetId('custom');
+                    setB(val);
+                  }}
+                  ariaLabel="Weight b"
+                />
               </div>
             </div>
 
@@ -571,27 +558,20 @@ export default function Module2Step2VectorAddition({ isAdvanced = false }) {
                 <span>{isPlaying ? 'Pause' : 'Animate t'}</span>
               </button>
 
-              <div className="art-slider-group" style={{ flex: 1, minWidth: '160px' }}>
-                <div className="art-slider-label-row">
-                  <span>Parameter Angle t</span>
-                  <span className="art-slider-val">
-                    t = {Math.round((tRad * 180) / Math.PI)}° ({formatCoord(tRad / Math.PI, 2)}π)
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  className="art-slider"
-                  min={0}
-                  max={2 * Math.PI}
-                  step={0.02}
-                  value={tRad}
-                  onChange={(e) => {
-                    setIsPlaying(false);
-                    setTRad(parseFloat(e.target.value));
-                  }}
-                  aria-label="Parameter angle t"
-                />
-              </div>
+              <ArtSlider
+                label="Parameter Angle t"
+                valueDisplay={`t = ${Math.round((tRad * 180) / Math.PI)}° (${formatCoord(tRad / Math.PI, 2)}π)`}
+                min={0}
+                max={2 * Math.PI}
+                step={0.02}
+                value={tRad}
+                onChange={(val) => {
+                  setIsPlaying(false);
+                  setTRad(val);
+                }}
+                ariaLabel="Parameter angle t"
+                style={{ flex: 1, minWidth: '160px' }}
+              />
             </div>
           </section>
 
@@ -599,7 +579,7 @@ export default function Module2Step2VectorAddition({ isAdvanced = false }) {
           <section className="art-card" aria-label="Coordinate Vector Equations and Samples">
             <div className="art-card-header">
               <span className="art-card-title">
-                <Activity size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+                <Activity size={16} className="art-accent-icon" />
                 <span>Vector Addition &amp; Linear Combination</span>
               </span>
               <span className="badge-tag-mini">

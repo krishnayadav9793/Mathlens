@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   Layers,
   Activity,
+  Move,
   GraduationCap,
   Binary,
   ChevronLeft,
@@ -10,6 +11,7 @@ import {
 import { useLearnerLevel } from '../../shared/hooks/useLearnerLevel.js';
 import Module2Step1Superposition from './Module2Step1Superposition.jsx';
 import Module2Step2VectorAddition from './Module2Step2VectorAddition.jsx';
+import Module2Step3Translation from './Module2Step3Translation.jsx';
 import '../ArtLens.css';
 
 const MODULE2_STEPS = [
@@ -32,6 +34,16 @@ const MODULE2_STEPS = [
       'Add two circular parametric vectors r₁(t) and r₂(t) with frequency n and weights a, b to trace looping spirograph art and explore linear combinations of vectors.',
     advancedSummary:
       'Construct epitrochoid trajectories via linear combinations r(t) = a·r₁(t) + b·r₂(t) where r₁(t) = [R cos t, R sin t]ᵀ and r₂(t) = [r cos nt, r sin nt]ᵀ.'
+  },
+  {
+    id: 3,
+    shortTitle: '3. Reposition via Translation',
+    title: 'Step 3: Reposition Shapes Using Translation (A′ = A + T)',
+    icon: Move,
+    basicSummary:
+      'Move an entire shape cleanly across the plane without changing its size or shape by adding a displacement matrix T to coordinate matrix A.',
+    advancedSummary:
+      'Represent rigid translation as matrix addition A′ = A + T with T = [t | t | … | t] ∈ ℝ²ˣᴺ (rank-1 outer product t·1ᵀ) so every column shifts by [tₓ, tᵧ]ᵀ.'
   }
 ];
 
@@ -41,10 +53,9 @@ export default function Module2ShapeAddition({ level: controlledLevel }) {
   const [activeStep, setActiveStep] = useState(1);
 
   const stepMeta = MODULE2_STEPS[activeStep - 1];
-  const progressPct = (activeStep / MODULE2_STEPS.length) * 100;
 
   return (
-    <div className="math-step-view art-lab-root">
+    <div className="math-step-view art-lab-root art2-lab-root">
       {/* Lab Masthead */}
       <div className="step-header-box art-header-box">
         <div className="art-header-top">
@@ -104,11 +115,6 @@ export default function Module2ShapeAddition({ level: controlledLevel }) {
           })}
         </div>
 
-        {/* Progress Bar */}
-        <div className="art2-progress-track" aria-hidden="true">
-          <div className="art2-progress-fill" style={{ width: `${progressPct}%` }} />
-        </div>
-
         {/* Active Step Title & Description */}
         <div className="art2-step-banner">
           <h2 className="art2-step-title">{stepMeta.title}</h2>
@@ -119,11 +125,9 @@ export default function Module2ShapeAddition({ level: controlledLevel }) {
       </div>
 
       {/* Active Step Workspace */}
-      {activeStep === 1 ? (
-        <Module2Step1Superposition isAdvanced={isAdvanced} />
-      ) : (
-        <Module2Step2VectorAddition isAdvanced={isAdvanced} />
-      )}
+      {activeStep === 1 && <Module2Step1Superposition isAdvanced={isAdvanced} />}
+      {activeStep === 2 && <Module2Step2VectorAddition isAdvanced={isAdvanced} />}
+      {activeStep === 3 && <Module2Step3Translation isAdvanced={isAdvanced} />}
     </div>
   );
 }

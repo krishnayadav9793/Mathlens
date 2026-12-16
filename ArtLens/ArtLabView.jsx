@@ -3,13 +3,15 @@ import { Palette, ArrowLeft } from 'lucide-react';
 import Module1BasicShapes from './labs/Module1BasicShapes.jsx';
 import Module2ShapeAddition from './labs/Module2ShapeAddition.jsx';
 import Module3PatternTransforms from './labs/Module3PatternTransforms.jsx';
+import Module4FractalArt from './labs/Module4FractalArt.jsx';
 import ModuleDocumentation from '../shared/ui/ModuleDocumentation.jsx';
 import StepFooter from '../shared/ui/StepFooter.jsx';
 import { ART_VISIBLE_FEATURES, ART_COMING_SOON } from './registry.js';
 import {
   BASIC_SHAPES_DOCUMENTATION,
   SHAPE_ADDITION_DOCUMENTATION,
-  PATTERN_TRANSFORMS_DOCUMENTATION
+  PATTERN_TRANSFORMS_DOCUMENTATION,
+  FRACTAL_ART_DOCUMENTATION
 } from './documentation.js';
 import { MathView } from '../shared/ui/MathView.jsx';
 import { resolveIcon } from '../shared/ui/iconMap.js';
@@ -19,9 +21,9 @@ export function ArtLabView({ labId = 'basic-shapes', level, onSelectLab, onBackT
 
   if (normalizedId === 'basic-shapes') {
     return (
-      <>
+      <div className="art-lens-shell">
         <Module1BasicShapes level={level} />
-        <div style={{ marginTop: '1.25rem' }}>
+        <div className="art-docs-wrap">
           <ModuleDocumentation documentation={BASIC_SHAPES_DOCUMENTATION} defaultOpen={false} />
         </div>
         <StepFooter
@@ -29,15 +31,15 @@ export function ArtLabView({ labId = 'basic-shapes', level, onSelectLab, onBackT
           currentId="basic-shapes"
           onSelectFeature={(feat) => onSelectLab && onSelectLab(feat.id)}
         />
-      </>
+      </div>
     );
   }
 
   if (normalizedId === 'shape-addition') {
     return (
-      <>
+      <div className="art-lens-shell">
         <Module2ShapeAddition level={level} />
-        <div style={{ marginTop: '1.25rem' }}>
+        <div className="art-docs-wrap">
           <ModuleDocumentation documentation={SHAPE_ADDITION_DOCUMENTATION} defaultOpen={false} />
         </div>
         <StepFooter
@@ -45,15 +47,15 @@ export function ArtLabView({ labId = 'basic-shapes', level, onSelectLab, onBackT
           currentId="shape-addition"
           onSelectFeature={(feat) => onSelectLab && onSelectLab(feat.id)}
         />
-      </>
+      </div>
     );
   }
 
   if (normalizedId === 'pattern-transforms') {
     return (
-      <>
+      <div className="art-lens-shell">
         <Module3PatternTransforms level={level} />
-        <div style={{ marginTop: '1.25rem' }}>
+        <div className="art-docs-wrap">
           <ModuleDocumentation documentation={PATTERN_TRANSFORMS_DOCUMENTATION} defaultOpen={false} />
         </div>
         <StepFooter
@@ -61,63 +63,49 @@ export function ArtLabView({ labId = 'basic-shapes', level, onSelectLab, onBackT
           currentId="pattern-transforms"
           onSelectFeature={(feat) => onSelectLab && onSelectLab(feat.id)}
         />
-      </>
+      </div>
+    );
+  }
+
+  if (normalizedId === 'fractal-art') {
+    return (
+      <div className="art-lens-shell art4-shell">
+        <Module4FractalArt level={level} />
+        <div className="art-docs-wrap">
+          <ModuleDocumentation documentation={FRACTAL_ART_DOCUMENTATION} defaultOpen={false} />
+        </div>
+        <StepFooter
+          features={ART_VISIBLE_FEATURES}
+          currentId="fractal-art"
+          onSelectFeature={(feat) => onSelectLab && onSelectLab(feat.id)}
+        />
+      </div>
     );
   }
 
   return (
-    <div className="math-step-view" style={{ maxWidth: '1120px', margin: '0 auto', padding: '1.25rem 1rem' }}>
-      <div className="step-header-box" style={{ marginBottom: '1.5rem' }}>
-        <span className="badge-tag-mini">ArtLens • Upcoming Modules</span>
-        <h1 className="step-heading" style={{ marginTop: '0.35rem' }}>
+    <div className="math-step-view art-lens-shell art-lab-root">
+      <div className="step-header-box art-header-box">
+        <div className="art-eyebrow-row">
+          <span className="badge-tag-mini">ArtLens • Upcoming Modules</span>
+        </div>
+        <h1 className="step-heading art-main-title">
           ArtLens — Mathematics of Pattern, Color &amp; Symmetry
         </h1>
       </div>
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))',
-          gap: '1rem'
-        }}
-      >
+      <div className="art-roadmap-grid">
         {ART_COMING_SOON.map((item) => {
           const Icon = resolveIcon(item.iconName, Palette);
           return (
-            <div
-              key={item.id}
-              className="glass-level-2"
-              style={{
-                padding: '1.25rem',
-                borderRadius: '16px',
-                border: '1px solid var(--border-color)',
-                background: 'var(--bg-card)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.65rem'
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div key={item.id} className="art-roadmap-card">
+              <div className="art-roadmap-card-top">
                 <span className="badge-tag-mini">{item.code}</span>
-                <Icon size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+                <Icon size={16} className="art-accent-icon" />
               </div>
-              <h2 style={{ fontSize: '1.05rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
-                {item.title}
-              </h2>
-              <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', lineHeight: 1.55, margin: 0 }}>
-                {item.description}
-              </p>
-              <div
-                style={{
-                  marginTop: 'auto',
-                  padding: '0.5rem 0.7rem',
-                  borderRadius: '10px',
-                  background: 'var(--bg-secondary)',
-                  border: '1px solid var(--border-color)',
-                  fontSize: '0.82rem',
-                  overflowX: 'auto'
-                }}
-              >
+              <h2 className="art-roadmap-title">{item.title}</h2>
+              <p className="art-roadmap-desc">{item.description}</p>
+              <div className="art-roadmap-formula">
                 <MathView math={item.formula} />
               </div>
             </div>
@@ -126,7 +114,7 @@ export function ArtLabView({ labId = 'basic-shapes', level, onSelectLab, onBackT
       </div>
 
       {onBackToOverview && (
-        <div style={{ marginTop: '1.5rem', display: 'flex', justifyContent: 'center' }}>
+        <div className="art-roadmap-actions">
           <button
             type="button"
             className="step-footer-nav-btn"

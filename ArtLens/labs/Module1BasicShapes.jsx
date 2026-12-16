@@ -17,6 +17,7 @@ import {
   CircleDot
 } from 'lucide-react';
 import CoordinateArtBoard from '../components/CoordinateArtBoard.jsx';
+import ArtSlider from '../components/ArtSlider.jsx';
 import { MathView } from '../../shared/ui/MathView.jsx';
 import { useLearnerLevel } from '../../shared/hooks/useLearnerLevel.js';
 import {
@@ -284,7 +285,7 @@ export default function Module1BasicShapes({ level: controlledLevel }) {
     if (isDirectEditable) {
       handleMovePoint(safeSelectedIndex, [nextX, activePoint[1]]);
     } else {
-      setCenter(([_, cy]) => [nextX, cy]);
+      setCenter((prev) => [nextX, prev[1]]);
     }
   };
 
@@ -363,7 +364,7 @@ export default function Module1BasicShapes({ level: controlledLevel }) {
         <section className="art-card" aria-label="Interactive 2D Coordinate Plane">
           <div className="art-card-header">
             <span className="art-card-title">
-              <Grid size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+              <Grid size={16} className="art-accent-icon" />
               <span>2D Coordinate Art Plane</span>
             </span>
 
@@ -432,7 +433,7 @@ export default function Module1BasicShapes({ level: controlledLevel }) {
           <section className="art-card" aria-label="Coordinate and Point Sliders">
             <div className="art-card-header">
               <span className="art-card-title">
-                <Sliders size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+                <Sliders size={16} className="art-accent-icon" />
                 <span>Coordinates &amp; Point Controls</span>
               </span>
               <button type="button" className="art-btn" onClick={handleResetMode}>
@@ -502,79 +503,56 @@ export default function Module1BasicShapes({ level: controlledLevel }) {
             )}
 
             {/* X Coordinate Slider */}
-            <div className="art-slider-group">
-              <div className="art-slider-label-row">
-                <span>{isDirectEditable ? `Point P${safeSelectedIndex + 1} — X Coordinate` : 'Center X Coordinate'}</span>
-                <span className="art-slider-val">x = {formatCoord(xSliderVal)}</span>
-              </div>
-              <input
-                type="range"
-                className="art-slider"
-                min={-5}
-                max={5}
-                step={0.5}
-                value={xSliderVal}
-                onChange={(e) => handleXSlider(e.target.value)}
-                aria-label="X Coordinate"
-              />
-            </div>
+            <ArtSlider
+              label={isDirectEditable ? `Point P${safeSelectedIndex + 1} — X Coordinate` : 'Center X Coordinate'}
+              valueDisplay={`x = ${formatCoord(xSliderVal)}`}
+              min={-5}
+              max={5}
+              step={0.5}
+              value={xSliderVal}
+              onChange={handleXSlider}
+              ariaLabel="X Coordinate"
+            />
 
             {/* Y Coordinate Slider */}
-            <div className="art-slider-group">
-              <div className="art-slider-label-row">
-                <span>{isDirectEditable ? `Point P${safeSelectedIndex + 1} — Y Coordinate` : 'Center Y Coordinate'}</span>
-                <span className="art-slider-val">y = {formatCoord(ySliderVal)}</span>
-              </div>
-              <input
-                type="range"
-                className="art-slider"
-                min={-5}
-                max={5}
-                step={0.5}
-                value={ySliderVal}
-                onChange={(e) => handleYSlider(e.target.value)}
-                aria-label="Y Coordinate"
-              />
-            </div>
+            <ArtSlider
+              label={isDirectEditable ? `Point P${safeSelectedIndex + 1} — Y Coordinate` : 'Center Y Coordinate'}
+              valueDisplay={`y = ${formatCoord(ySliderVal)}`}
+              min={-5}
+              max={5}
+              step={0.5}
+              value={ySliderVal}
+              onChange={handleYSlider}
+              ariaLabel="Y Coordinate"
+            />
 
             {/* Number of Points Slider */}
             {nSliderConfig && (
-              <div className="art-slider-group">
-                <div className="art-slider-label-row">
-                  <span>{nSliderConfig.label}</span>
-                  <span className="art-slider-val">N = {nSliderConfig.value}</span>
-                </div>
-                <input
-                  type="range"
-                  className="art-slider"
-                  min={nSliderConfig.min}
-                  max={nSliderConfig.max}
-                  step={nSliderConfig.step}
-                  value={nSliderConfig.value}
-                  onChange={(e) => nSliderConfig.onChange(Number(e.target.value))}
-                  aria-label={nSliderConfig.label}
-                />
-              </div>
+              <ArtSlider
+                label={nSliderConfig.label}
+                valueDisplay={`N = ${nSliderConfig.value}`}
+                min={nSliderConfig.min}
+                max={nSliderConfig.max}
+                step={nSliderConfig.step}
+                value={nSliderConfig.value}
+                onChange={nSliderConfig.onChange}
+                ariaLabel={nSliderConfig.label}
+              />
             )}
 
             {/* Shape-Specific Sliders */}
             {mode === 'polygon' && (
               <>
-                <div className="art-slider-group">
-                  <div className="art-slider-label-row">
-                    <span>Polygon Radius</span>
-                    <span className="art-slider-val">R = {formatCoord(polyRadius)}</span>
-                  </div>
-                  <input
-                    type="range"
-                    className="art-slider"
-                    min={1}
-                    max={4.5}
-                    step={0.2}
-                    value={polyRadius}
-                    onChange={(e) => setPolyRadius(Number(e.target.value))}
-                  />
-                </div>
+                <ArtSlider
+                  label="Polygon Radius"
+                  valueDisplay={`R = ${formatCoord(polyRadius)}`}
+                  min={1}
+                  max={4.5}
+                  step={0.2}
+                  value={polyRadius}
+                  onChange={setPolyRadius}
+                  ariaLabel="Polygon Radius"
+                />
                 <div className="art-action-row">
                   <button
                     type="button"
@@ -589,36 +567,26 @@ export default function Module1BasicShapes({ level: controlledLevel }) {
 
             {mode === 'spiral' && (
               <>
-                <div className="art-slider-group">
-                  <div className="art-slider-label-row">
-                    <span>Spiral Turns</span>
-                    <span className="art-slider-val">{spiralTurns} turns</span>
-                  </div>
-                  <input
-                    type="range"
-                    className="art-slider"
-                    min={1}
-                    max={5}
-                    step={0.5}
-                    value={spiralTurns}
-                    onChange={(e) => setSpiralTurns(Number(e.target.value))}
-                  />
-                </div>
-                <div className="art-slider-group">
-                  <div className="art-slider-label-row">
-                    <span>Outer Radius</span>
-                    <span className="art-slider-val">R = {formatCoord(spiralRadius)}</span>
-                  </div>
-                  <input
-                    type="range"
-                    className="art-slider"
-                    min={1.5}
-                    max={5}
-                    step={0.25}
-                    value={spiralRadius}
-                    onChange={(e) => setSpiralRadius(Number(e.target.value))}
-                  />
-                </div>
+                <ArtSlider
+                  label="Spiral Turns"
+                  valueDisplay={`${spiralTurns} turns`}
+                  min={1}
+                  max={5}
+                  step={0.5}
+                  value={spiralTurns}
+                  onChange={setSpiralTurns}
+                  ariaLabel="Spiral Turns"
+                />
+                <ArtSlider
+                  label="Outer Radius"
+                  valueDisplay={`R = ${formatCoord(spiralRadius)}`}
+                  min={1.5}
+                  max={5}
+                  step={0.25}
+                  value={spiralRadius}
+                  onChange={setSpiralRadius}
+                  ariaLabel="Outer Radius"
+                />
               </>
             )}
 
@@ -636,56 +604,41 @@ export default function Module1BasicShapes({ level: controlledLevel }) {
                     </button>
                   ))}
                 </div>
-                <div className="art-slider-group">
-                  <div className="art-slider-label-row">
-                    <span>Petal Length (Radius)</span>
-                    <span className="art-slider-val">R = {formatCoord(petalRadius)}</span>
-                  </div>
-                  <input
-                    type="range"
-                    className="art-slider"
-                    min={1.5}
-                    max={5}
-                    step={0.25}
-                    value={petalRadius}
-                    onChange={(e) => setPetalRadius(Number(e.target.value))}
-                  />
-                </div>
+                <ArtSlider
+                  label="Petal Length (Radius)"
+                  valueDisplay={`R = ${formatCoord(petalRadius)}`}
+                  min={1.5}
+                  max={5}
+                  step={0.25}
+                  value={petalRadius}
+                  onChange={setPetalRadius}
+                  ariaLabel="Petal Length"
+                />
               </>
             )}
 
             {mode === 'concentric' && (
               <>
-                <div className="art-slider-group">
-                  <div className="art-slider-label-row">
-                    <span>Number of Concentric Circles</span>
-                    <span className="art-slider-val">{circleRings} rings</span>
-                  </div>
-                  <input
-                    type="range"
-                    className="art-slider"
-                    min={2}
-                    max={5}
-                    step={1}
-                    value={circleRings}
-                    onChange={(e) => setCircleRings(Number(e.target.value))}
-                  />
-                </div>
-                <div className="art-slider-group">
-                  <div className="art-slider-label-row">
-                    <span>Ring Spacing (Δr)</span>
-                    <span className="art-slider-val">{formatCoord(circleSpacing)}</span>
-                  </div>
-                  <input
-                    type="range"
-                    className="art-slider"
-                    min={0.6}
-                    max={1.4}
-                    step={0.1}
-                    value={circleSpacing}
-                    onChange={(e) => setCircleSpacing(Number(e.target.value))}
-                  />
-                </div>
+                <ArtSlider
+                  label="Number of Concentric Circles"
+                  valueDisplay={`${circleRings} rings`}
+                  min={2}
+                  max={5}
+                  step={1}
+                  value={circleRings}
+                  onChange={setCircleRings}
+                  ariaLabel="Number of Concentric Circles"
+                />
+                <ArtSlider
+                  label="Ring Spacing (Δr)"
+                  valueDisplay={formatCoord(circleSpacing)}
+                  min={0.6}
+                  max={1.4}
+                  step={0.1}
+                  value={circleSpacing}
+                  onChange={setCircleSpacing}
+                  ariaLabel="Ring Spacing"
+                />
               </>
             )}
           </section>
@@ -694,14 +647,14 @@ export default function Module1BasicShapes({ level: controlledLevel }) {
           <section className="art-card" aria-label="Matrix Representation">
             <div className="art-card-header">
               <span className="art-card-title">
-                <Palette size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+                <Palette size={16} className="art-accent-icon" />
                 <span>Coordinate Matrix Representation</span>
               </span>
               <span className="badge-tag-mini">2 × {points.length} Matrix</span>
             </div>
 
             <div className="art-matrix-formula-box">
-              <MathView formula={matrixLatex} block />
+              <MathView math={matrixLatex} displayMode={true} />
             </div>
 
             <div className="art-matrix-table-wrap">

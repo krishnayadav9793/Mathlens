@@ -2,15 +2,14 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
 import {
-  VISIBLE_CATEGORIES,
   VISIBLE_FEATURES,
   TOTAL_VISIBLE_LABS,
   getVisibleFeaturesByLens,
   getVisibleCategoriesByLens
 } from '../config/features';
-import { VISIBLE_LENSES, ALL_LENS_TAB, isLensVisible } from '../config/lenses';
+import { VISIBLE_LENSES, ALL_LENS_TAB } from '../config/lenses';
 
-export default function CurriculumScreen({ onSelectStep, onSelectFeature, onOpenArtLens }) {
+export default function CurriculumScreen({ onSelectStep, onSelectFeature }) {
   const [selectedLens, setSelectedLens] = useState('all');
 
   const showMultipleLenses = VISIBLE_LENSES.length > 1;
@@ -90,98 +89,55 @@ export default function CurriculumScreen({ onSelectStep, onSelectFeature, onOpen
         </div>
       </header>
 
-      {/* Chapters / Sections List */}
-      <div className="curriculum-chapters-list">
-        {activeCategories.map((cat, idx) => {
-          const catFeatures = activeFeatures.filter((f) => f.category === cat.id);
-
+      {/* Unified Experiment Cards Grid */}
+      <div className="chapter-steps-grid curriculum-unified-grid">
+        {activeFeatures.map((feat) => {
+          const Icon = feat.icon;
           return (
-            <section key={cat.id} className="curriculum-chapter-section">
-              <div className="chapter-header-row">
-                <div className="chapter-header-left">
-                  <span className="chapter-index-pill">{String(idx + 1).padStart(2, '0')}</span>
-                  <div className="chapter-header-info">
-                    <div className="chapter-title-group">
-                      <h2 className="chapter-headline">{cat.label}</h2>
-                      <span className="chapter-count-pill">{catFeatures.length} Experiments</span>
-                    </div>
-                    <p className="chapter-desc">{cat.description}</p>
-                  </div>
+            <motion.div
+              key={feat.id}
+              className="chapter-step-item"
+              whileHover={{ y: -2 }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              onClick={() => handleOpen(feat)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  handleOpen(feat);
+                }
+              }}
+              aria-label={`Open experiment ${feat.code}: ${feat.title}`}
+            >
+              <div className="step-item-header">
+                <div className="step-item-tag">
+                  <span className="step-icon-bubble">
+                    <Icon size={14} />
+                  </span>
+                  <span className="step-code-text">{feat.code}</span>
+                  {feat.categoryLabel && (
+                    <span className="step-category-pill" title={feat.categoryLabel}>
+                      {feat.categoryLabel}
+                    </span>
+                  )}
                 </div>
+                <span className="step-item-arrow-wrap" aria-hidden="true">
+                  <ArrowUpRight size={15} className="step-arrow-icon" />
+                </span>
               </div>
 
-              <div className="chapter-steps-grid">
-                {catFeatures.map((feat) => {
-                  const Icon = feat.icon;
-                  return (
-                    <motion.div
-                      key={feat.id}
-                      className="chapter-step-item"
-                      whileHover={{ y: -3 }}
-                      transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                      onClick={() => handleOpen(feat)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          handleOpen(feat);
-                        }
-                      }}
-                      aria-label={`Open experiment ${feat.code}: ${feat.title}`}
-                    >
-                      <div className="step-item-header">
-                        <div className="step-item-tag">
-                          <span className="step-icon-bubble">
-                            <Icon size={14} />
-                          </span>
-                          <span className="step-code-text">{feat.code}</span>
-                        </div>
-                        <ArrowUpRight size={15} className="step-arrow-icon" />
-                      </div>
-
-                      <h3 className="step-item-title">{feat.title}</h3>
-                      <p className="step-item-summary">{feat.summary}</p>
-
-                      <div className="step-item-footer">
-                        <code className="step-item-formula">{feat.formula}</code>
-                      </div>
-                    </motion.div>
-                  );
-                })}
+              <div className="step-item-body">
+                <h3 className="step-item-title">{feat.title}</h3>
+                <p className="step-item-summary">{feat.summary}</p>
               </div>
-            </section>
+
+              <div className="step-item-footer">
+                <code className="step-item-formula">{feat.formula}</code>
+              </div>
+            </motion.div>
           );
         })}
-
-        {isLensVisible('art') && (selectedLens === 'all' || selectedLens === 'art') && (
-          <section className="curriculum-chapter-section">
-            <div className="chapter-header-row">
-              <div className="chapter-header-left">
-                <span className="chapter-index-pill">Art</span>
-                <div className="chapter-header-info">
-                  <div className="chapter-title-group">
-                    <h2 className="chapter-headline">ArtLens Roadmap (Art 04+)</h2>
-                    <span className="chapter-count-pill">Upcoming</span>
-                  </div>
-                  <p className="chapter-desc">
-                    Upcoming ArtLens modules (Art 04, Art 05, ...) exploring symmetry tessellations, color mixing spaces, and Fourier line art.
-                  </p>
-                </div>
-              </div>
-              {onOpenArtLens && (
-                <button
-                  type="button"
-                  className="hero-tag-pill active"
-                  onClick={onOpenArtLens}
-                >
-                  <span>Open Art 01</span>
-                  <ArrowUpRight size={14} />
-                </button>
-              )}
-            </div>
-          </section>
-        )}
       </div>
     </div>
   );
