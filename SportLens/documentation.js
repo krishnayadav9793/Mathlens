@@ -41,6 +41,20 @@ export const CARROM_DOCUMENTATION = {
         'The rotation matrix R(θ) rotates the initial displacement d₀ counterclockwise by angle θ. The rotated displacement dθ = R(θ)d₀ is then added at each step, giving Cₙ = C₀ + n dθ. Positions outside the board are reported, not placed or bounced.',
       formula:
         'R(\\theta) = \\begin{bmatrix} \\cos\\theta & -\\sin\\theta \\\\ \\sin\\theta & \\cos\\theta \\end{bmatrix}, \\quad d_\\theta = R(\\theta)d_0, \\quad C_n = C_0 + n d_\\theta'
+    },
+    {
+      title: 'Pocket Direction Vectors & Angles',
+      content:
+        'From any coin position C = [x, y], each pocket Pᵢ defines a displacement dᵢ = Pᵢ − C, distance Dᵢ = ‖dᵢ‖₂, unit direction d̂ᵢ = dᵢ / ‖dᵢ‖₂, and quadrant-accurate direction angle θᵢ = atan2(dᵢy, dᵢx).',
+      formula:
+        '\\mathbf{d}_i = P_i - C, \\quad D_i = \\|\\mathbf{d}_i\\|_2, \\quad \\hat{\\mathbf{d}}_i = \\frac{\\mathbf{d}_i}{\\|\\mathbf{d}_i\\|_2}, \\quad \\theta_i = \\operatorname{atan2}(d_{iy}, d_{ix})'
+    },
+    {
+      title: 'Best-Aligned Pocket via Dot Product',
+      content:
+        'Comparing a unit movement direction d_θ = [cos θ, sin θ] against each pocket unit vector d̂ᵢ gives cos φᵢ = d̂ᵢ · d_θ and angular separation φᵢ = cos⁻¹(d̂ᵢ · d_θ). The pocket(s) with the largest dot product (smallest φᵢ) align best with the shot.',
+      formula:
+        '\\cos\\phi_i = \\hat{\\mathbf{d}}_i \\cdot \\mathbf{d}_\\theta, \\quad \\phi_i = \\cos^{-1}(\\operatorname{clamp}(\\hat{\\mathbf{d}}_i \\cdot \\mathbf{d}_\\theta, -1, 1))'
     }
   ],
   howItWorks: [
@@ -66,6 +80,18 @@ export const CARROM_DOCUMENTATION = {
       title: 'Rotate the Direction of Motion',
       description:
         'Rotate d₀ with R(θ), then add dθ at each step. An out-of-board position is reported without rebound physics.'
+    },
+    {
+      step: 5,
+      title: 'Analyze All Four Pocket Directions',
+      description:
+        'Move the coin with sliders and select any pocket to compare its displacement vector, distance, unit vector, and angle θᵢ.'
+    },
+    {
+      step: 6,
+      title: 'Find the Best-Aligned Pocket via Dot Product',
+      description:
+        'Sweep movement angle θ and coin coordinates to maximize d̂ᵢ · d_θ and minimize angular gap φᵢ.'
     }
   ],
   symbols: [
@@ -76,7 +102,9 @@ export const CARROM_DOCUMENTATION = {
     { symbol: 'd̂', name: 'Unit Direction Vector', meaning: 'A length-one vector pointing in the direction from striker to coin.' },
     { symbol: 'Δr', name: 'Movement Displacement', meaning: 'The vector added to the coin position for each Step 3 movement.' },
     { symbol: 'R(θ)', name: 'Rotation Matrix', meaning: 'The 2 × 2 matrix that rotates a direction counterclockwise by angle θ.' },
-    { symbol: 'dθ', name: 'Rotated Displacement', meaning: 'The displacement R(θ)d₀ added to the coin at each Step 4 movement.' }
+    { symbol: 'dθ', name: 'Rotated Displacement', meaning: 'The displacement R(θ)d₀ added to the coin at each Step 4 movement.' },
+    { symbol: 'θᵢ = atan2(dᵢy, dᵢx)', name: 'Pocket Direction Angle', meaning: 'Quadrant-accurate angle from the coin toward pocket Pᵢ relative to +x.' },
+    { symbol: 'φᵢ = cos⁻¹(d̂ᵢ · d_θ)', name: 'Alignment Angle', meaning: 'Angle between the coin’s movement direction d_θ and pocket direction d̂ᵢ.' }
   ],
   workedExample: {
     title: 'Finding the Aim Direction',
@@ -108,7 +136,8 @@ export const CARROM_DOCUMENTATION = {
     'Subtracting two position vectors gives the direction and distance between them.',
     'Normalizing a nonzero displacement creates a unit direction vector.',
     'Vector addition updates position at each step.',
-    'A rotation matrix changes the displacement direction; out-of-board positions are reported without rebound physics.'
+    'A rotation matrix changes the displacement direction; out-of-board positions are reported without rebound physics.',
+    'Dot products between unit direction vectors rank pocket alignment by minimizing angle φᵢ.'
   ]
 };
 
