@@ -1,3 +1,4 @@
+
 import React from "react";
 
 export default function Board({ board, onCellClick, size }) {
@@ -8,15 +9,14 @@ export default function Board({ board, onCellClick, size }) {
       role="grid"
       aria-label={`${size} by ${size} TicTacLens board`}
     >
-      {board.flatMap((row, r) =>
+      {board.map((row, r) =>
         row.map((cell, c) => (
           <button
+            key={`${r}-${c}`}
+            type="button"
             className={`tictaclens-cell ${
               cell ? `is-${cell.toLowerCase()}` : ""
             }`}
-            key={`${r}-${c}`}
-            type="button"
-            role="gridcell"
             aria-label={`Row ${r + 1}, column ${c + 1}: ${
               cell || "empty"
             }`}
