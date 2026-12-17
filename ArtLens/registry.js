@@ -80,8 +80,6 @@ export const ART_FEATURES = [
       'Commutative Property Through Art (A + B = B + A)',
       'Parametric Vector Addition & Linear Combinations',
       'Repositioning Shapes via Translation Matrix A′ = A + T'
-      'Parametric Vector Addition & Linear Combinations',
-      'Reposition Shapes via Matrix Translation A′ = A + T'
     ],
     keywords: [
       'art',
@@ -166,29 +164,6 @@ export const ART_FEATURES = [
       'rotation',
       'translation'
     ]
-  },
-  {
-    id: 'fractal-tree',
-    lens: 'art',
-    labId: 'fractal-tree',
-    code: 'Art 04',
-    slug: 'fractal-tree',
-    title: 'Module 4: From Simple Shapes to Fractal Art (Fractal Tree)',
-    shortTitle: 'Fractal Tree Recursion',
-    category: 'art-fractals',
-    categoryLabel: 'ArtLens • Module 4',
-    iconName: 'Split',
-    formula: 'A_1 = R(\\theta) S A + T, \\quad A_2 = R(-\\theta) S A + T',
-    rawFormula: 'A_1 = R(\\theta) S A + T, \\quad A_2 = R(-\\theta) S A + T',
-    summary:
-      'Represent a trunk as a 2 × 2 matrix, scale and rotate branches by ±θ, translate back to origin before branching, and recurse to grow self-similar fractal trees.',
-    concepts: [
-      'Branch Matrix Representation [0, 0; 0, L]',
-      '4-Step Conjugate Branching (Translate to Origin → Scale → Rotate → Shift)',
-      'Symmetric vs. Asymmetric Branching Angles & Scales',
-      'Exponential Growth (2ᵏ New Segments) & Self-Similarity'
-    ],
-    keywords: ['art', 'artlens', 'fractal', 'tree', 'recursion', 'branch', 'self-similar', 'translation']
   },
   {
     id: 'koch-snowflake',

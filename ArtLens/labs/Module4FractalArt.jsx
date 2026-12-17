@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import {
   Split,
   GitBranch,
@@ -214,18 +214,18 @@ export default function Module4FractalArt({ level: controlledLevel }) {
     });
   }, [activeStep, trunkLength, scaleFactor, treeData.segments, walkthrough]);
 
-  const [stableViewport, setStableViewport] = useState(() =>
+  const viewportRef = useRef(
     computeFractalViewport({ trunkLength: 4, bounds: { minX: -3, maxX: 3, minY: 0, maxY: 8 } })
   );
 
-  const viewport = useMemo(
-    () => stabilizeFractalViewport(stableViewport, { trunkLength, bounds: measuredBounds }),
-    [stableViewport, trunkLength, measuredBounds]
-  );
-
-  if (viewport !== stableViewport) {
-    setStableViewport(viewport);
-  }
+  const viewport = useMemo(() => {
+    const next = stabilizeFractalViewport(viewportRef.current, {
+      trunkLength,
+      bounds: measuredBounds
+    });
+    viewportRef.current = next;
+    return next;
+  }, [trunkLength, measuredBounds]);
 
   const {
     minX: viewMinX,
@@ -265,7 +265,7 @@ export default function Module4FractalArt({ level: controlledLevel }) {
       rightScale: preset.rightScale,
       translateToOrigin
     });
-    setStableViewport(computeFractalViewport({ trunkLength: preset.trunkLength, segments: preview.segments }));
+    viewportRef.current = computeFractalViewport({ trunkLength: preset.trunkLength, segments: preview.segments });
   };
 
   const handleReset = () => {
@@ -281,7 +281,7 @@ export default function Module4FractalArt({ level: controlledLevel }) {
     setLeftScale(0.72);
     setRightScale(0.58);
     setActivePresetId('pdf-classic');
-    setStableViewport(computeFractalViewport({ trunkLength: 4, bounds: { minX: -3, maxX: 3, minY: 0, maxY: 8 } }));
+    viewportRef.current = computeFractalViewport({ trunkLength: 4, bounds: { minX: -3, maxX: 3, minY: 0, maxY: 8 } });
   };
 
   const stepMeta = MODULE4_STEPS[activeStep - 1];
@@ -970,7 +970,7 @@ export default function Module4FractalArt({ level: controlledLevel }) {
                         <td>+{effectiveLeftAngle}°</td>
                         <td>{formatCoord(effectiveLeftScale)}</td>
                         <td rowSpan={2} className="selected-col">
-                          2^{iterations} = {treeData.newSegmentsLastLevel}
+                          2<sup>{iterations}</sup> = {treeData.newSegmentsLastLevel}
                         </td>
                       </tr>
                       <tr>
