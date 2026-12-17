@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback, useRef } from 'react';
 import {
   Sparkles,
   Sliders,
@@ -13,6 +13,9 @@ import {
 } from 'lucide-react';
 import { MathView } from '../../shared/ui/MathView.jsx';
 import { useLearnerLevel } from '../../shared/hooks/useLearnerLevel.js';
+import ArtSlider from '../components/ArtSlider.jsx';
+import ArtCoordinateGrid from '../components/ArtCoordinateGrid.jsx';
+import { stabilizeSquareGridViewport } from '../utils/gridViewport.js';
 import { formatCoord, formatCoordinateMatrixLatex } from '../math/shapes.js';
 import {
   CUSTOM_SHAPE_STORAGE_KEY,
@@ -71,7 +74,7 @@ const SHAPE_OPTIONS = [
 ];
 
 const SVG_SIZE = 500;
-const PAD = 34;
+const PAD = 42;
 const PLOT = SVG_SIZE - PAD * 2;
 
 function loadSavedCustomPoints() {
@@ -99,6 +102,8 @@ export default function Module9CustomFractal({ level: controlledLevel }) {
   const [retainParent, setRetainParent] = useState(true);
   const [iterations, setIterations] = useState(3);
   const [inspectedShapeIdx, setInspectedShapeIdx] = useState(0);
+  const [showGrid, setShowGrid] = useState(true);
+  const [activePresetId, setActivePresetId] = useState(null);
 
   const baseShape = useMemo(
     () => getFractalBaseShape(shapeId, customPoints),
@@ -118,29 +123,47 @@ export default function Module9CustomFractal({ level: controlledLevel }) {
     [baseShape.points, activeRules, iterations, retainParent, activeStep]
   );
 
-  const updateRule = (idx, patch) => {
+  const updateRule = useCallback((idx, patch) => {
+    setActivePresetId(null);
     setRules((prev) => prev.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
-  };
+  }, []);
 
   const applyPreset = (preset) => {
+    setActivePresetId(preset.id);
     setShapeId(preset.shapeId);
     setRetainParent(preset.retainParent);
     setCopyCount(preset.copyCount);
-    setRules((prev) =>
-      prev.map((r, i) => (preset.rules[i] ? { ...r, ...preset.rules[i] } : r))
+    setRules(() =>
+      DEFAULT_FRACTAL_RULES.map((defRule, i) =>
+        preset.rules[i] ? { ...defRule, ...preset.rules[i] } : { ...defRule }
+      )
     );
     setActiveRuleTab(0);
     setIterations(3);
   };
 
-  const bounds = fractal.bounds;
-  const spanX = Math.max(4, bounds.maxX - bounds.minX + 1.2);
-  const spanY = Math.max(4, bounds.maxY - bounds.minY + 1.2);
-  const span = Math.max(spanX, spanY);
-  const cx = (bounds.minX + bounds.maxX) / 2;
-  const cy = (bounds.minY + bounds.maxY) / 2;
-  const toSvgX = (x) => PAD + ((x - (cx - span / 2)) / span) * PLOT;
-  const toSvgY = (y) => PAD + ((cy + span / 2 - y) / span) * PLOT;
+  const handleResetAll = useCallback(() => {
+    setActivePresetId(null);
+    setShapeId('triangle');
+    setRetainParent(true);
+    setCopyCount(2);
+    setRules(DEFAULT_FRACTAL_RULES);
+    setActiveRuleTab(0);
+    setIterations(3);
+    setInspectedShapeIdx(0);
+  }, []);
+
+  const viewportRef = useRef(null);
+  const viewport = useMemo(() => {
+    const next = stabilizeSquareGridViewport(viewportRef.current, fractal.bounds, {
+      minSpan: 8,
+      marginRatio: 0.14
+    });
+    viewportRef.current = next;
+    return next;
+  }, [fractal.bounds]);
+  const toSvgX = (x) => PAD + ((x - viewport.minX) / viewport.span) * PLOT;
+  const toSvgY = (y) => PAD + ((viewport.maxY - y) / viewport.span) * PLOT;
 
   const buildPath = (pts) => {
     if (!pts || pts.length < 2) return '';
@@ -155,7 +178,6 @@ export default function Module9CustomFractal({ level: controlledLevel }) {
   const currentRule = activeRules[Math.min(activeRuleTab, activeRules.length - 1)];
 
   const stepMeta = MODULE9_STEPS[activeStep - 1];
-  const progressPct = (activeStep / MODULE9_STEPS.length) * 100;
 
   return (
     <div className="math-step-view art-lab-root">
@@ -212,10 +234,6 @@ export default function Module9CustomFractal({ level: controlledLevel }) {
           ))}
         </div>
 
-        <div className="art2-progress-track" aria-hidden="true">
-          <div className="art2-progress-fill" style={{ width: `${progressPct}%` }} />
-        </div>
-
         <div className="art2-step-banner">
           <h2 className="art2-step-title">{stepMeta.title}</h2>
           <p className="step-description art-header-desc">
@@ -225,10 +243,10 @@ export default function Module9CustomFractal({ level: controlledLevel }) {
       </div>
 
       {/* Personalized Fractal Presets Strip */}
-      <div className="art2-presets-card glass-level-2">
+      <div className="art2-presets-card">
         <div className="art2-presets-header">
           <span className="art-card-title">
-            <Sparkles size={15} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+            <Sparkles size={15} className="art-accent-icon" />
             <span>Starter Fractal Presets &amp; Initiator Shape</span>
           </span>
           <span className="art2-preset-hint">
@@ -241,7 +259,7 @@ export default function Module9CustomFractal({ level: controlledLevel }) {
             <button
               key={preset.id}
               type="button"
-              className="art-btn"
+              className={`art-shape-pill ${activePresetId === preset.id ? 'active' : ''}`}
               onClick={() => applyPreset(preset)}
             >
               <span>{preset.label}</span>
@@ -255,7 +273,10 @@ export default function Module9CustomFractal({ level: controlledLevel }) {
               key={opt.id}
               type="button"
               className={`art-shape-pill ${shapeId === opt.id ? 'active' : ''}`}
-              onClick={() => setShapeId(opt.id)}
+              onClick={() => {
+                setActivePresetId(null);
+                setShapeId(opt.id);
+              }}
             >
               <span>{opt.label}{opt.id === 'custom' && customPoints ? ' (Imported)' : ''}</span>
             </button>
@@ -269,32 +290,44 @@ export default function Module9CustomFractal({ level: controlledLevel }) {
         <section className="art-card" aria-label="Custom Fractal Canvas">
           <div className="art-card-header">
             <span className="art-card-title">
-              <Layers size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+              <Layers size={16} className="art-accent-icon" />
               <span>Custom Fractal (Iteration {fractal.iterationsCompleted})</span>
             </span>
-            <span className="badge-tag-mini">
-              {fractal.totalShapeCount} visible • {fractal.latestShapeCount} new
-            </span>
+            <div className="art-toggle-row">
+              <span className="badge-tag-mini">
+                {fractal.totalShapeCount} visible • {fractal.latestShapeCount} new
+              </span>
+              <button
+                type="button"
+                className={`art-mini-toggle ${showGrid ? 'active' : ''}`}
+                onClick={() => setShowGrid((v) => !v)}
+              >
+                Grid
+              </button>
+            </div>
           </div>
 
-          <div className="art-board-wrap">
+          <div className="art-board-wrapper">
             <svg viewBox={`0 0 ${SVG_SIZE} ${SVG_SIZE}`} className="art-board-svg" role="img" aria-label="User-defined fractal canvas">
-              <rect x={PAD} y={PAD} width={PLOT} height={PLOT} rx={10} fill="var(--bg-secondary)" stroke="var(--border-color)" />
-              <line x1={toSvgX(0)} y1={PAD} x2={toSvgX(0)} y2={SVG_SIZE - PAD} stroke="var(--border-color)" strokeOpacity="0.4" />
-              <line x1={PAD} y1={toSvgY(0)} x2={SVG_SIZE - PAD} y2={toSvgY(0)} stroke="var(--border-color)" strokeOpacity="0.4" />
-
-              {fractal.visibleShapes.map((sh) => (
-                <path
-                  key={sh.id}
-                  d={buildPath(sh.points)}
-                  fill={baseShape.closed ? sh.color : 'none'}
-                  fillOpacity={baseShape.closed ? 0.16 : 0}
-                  stroke={sh.color}
-                  strokeWidth={fractal.iterationsCompleted >= 4 ? 1.3 : 2.1}
-                  strokeLinejoin="round"
-                  strokeLinecap="round"
-                />
-              ))}
+              <ArtCoordinateGrid
+                svgSize={SVG_SIZE}
+                pad={PAD}
+                viewport={viewport}
+                showGrid={showGrid}
+              >
+                {fractal.visibleShapes.map((sh) => (
+                  <path
+                    key={sh.id}
+                    d={buildPath(sh.points)}
+                    fill={baseShape.closed ? sh.color : 'none'}
+                    fillOpacity={baseShape.closed ? 0.18 : 0}
+                    stroke={sh.color}
+                    strokeWidth={fractal.iterationsCompleted >= 4 ? 1.35 : 2.15}
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                  />
+                ))}
+              </ArtCoordinateGrid>
             </svg>
           </div>
 
@@ -331,7 +364,7 @@ export default function Module9CustomFractal({ level: controlledLevel }) {
           </div>
 
           {fractal.truncated && (
-            <div className="art-info-callout">
+            <div className="art-insight-box is-info">
               Display capped at 600 shapes to keep real-time matrix updates smooth. Reduce copies or iterations to view every branch cleanly.
             </div>
           )}
@@ -343,10 +376,16 @@ export default function Module9CustomFractal({ level: controlledLevel }) {
           <section className="art-card" aria-label="Fractal Rules Builder">
             <div className="art-card-header">
               <span className="art-card-title">
-                <Sliders size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+                <Sliders size={16} className="art-accent-icon" />
                 <span>Transformation Rules &amp; Recursion</span>
               </span>
-              <span className="badge-tag-mini">{retainParent ? 'Retain Parent' : 'Replace Parent'}</span>
+              <div className="art-toggle-row">
+                <span className="badge-tag-mini">{retainParent ? 'Retain Parent' : 'Replace Parent'}</span>
+                <button type="button" className="art-btn" onClick={handleResetAll}>
+                  <RotateCcw size={13} />
+                  <span>Reset</span>
+                </button>
+              </div>
             </div>
 
             {/* Step 3: Retain vs Replace toggle */}
@@ -367,25 +406,21 @@ export default function Module9CustomFractal({ level: controlledLevel }) {
               </button>
             </div>
 
-            <div className="art-slider-group">
-              <div className="art-slider-label-row">
-                <span>Number of Transformed Copies (k)</span>
-                <span className="art-slider-val">{copyCount}</span>
-              </div>
-              <input
-                type="range"
-                className="art-slider"
-                min={1}
-                max={4}
-                step={1}
-                value={copyCount}
-                onChange={(e) => {
-                  const val = parseInt(e.target.value, 10);
-                  setCopyCount(val);
-                  setActiveRuleTab((t) => Math.min(t, val - 1));
-                }}
-              />
-            </div>
+            <ArtSlider
+              label="Number of Transformed Copies (k)"
+              valueDisplay={copyCount}
+              min={1}
+              max={4}
+              step={1}
+              value={copyCount}
+              onChange={(v) => {
+                const val = Math.round(v);
+                setActivePresetId(null);
+                setCopyCount(val);
+                setActiveRuleTab((t) => Math.min(t, val - 1));
+              }}
+              ariaLabel="Number of transformed copies"
+            />
 
             {/* Rule Tabs */}
             <div className="art-shape-tabs" style={{ marginTop: '0.25rem' }}>
@@ -405,107 +440,98 @@ export default function Module9CustomFractal({ level: controlledLevel }) {
             {currentRule && (
               <>
                 <div className="art2-two-sliders">
-                  <div className="art-slider-group">
-                    <div className="art-slider-label-row">
-                      <span>Scale (s_{activeRuleTab + 1})</span>
-                      <span className="art-slider-val">{formatCoord(currentRule.scale, 2)}</span>
-                    </div>
-                    <input
-                      type="range"
-                      className="art-slider"
-                      min={0.25}
-                      max={0.9}
-                      step={0.05}
-                      value={currentRule.scale}
-                      onChange={(e) => updateRule(activeRuleTab, { scale: parseFloat(e.target.value) })}
-                    />
-                  </div>
+                  <ArtSlider
+                    label={`Scale (s_${activeRuleTab + 1})`}
+                    valueDisplay={formatCoord(currentRule.scale, 2)}
+                    min={0.25}
+                    max={0.9}
+                    step={0.05}
+                    value={currentRule.scale}
+                    onChange={(v) => updateRule(activeRuleTab, { scale: v })}
+                    ariaLabel={`Copy ${activeRuleTab + 1} scale`}
+                  />
 
-                  <div className="art-slider-group">
-                    <div className="art-slider-label-row">
-                      <span>Rotation (θ_{activeRuleTab + 1})</span>
-                      <span className="art-slider-val">{currentRule.angleDeg}°</span>
-                    </div>
-                    <input
-                      type="range"
-                      className="art-slider"
-                      min={-180}
-                      max={180}
-                      step={2}
-                      value={currentRule.angleDeg}
-                      onChange={(e) => updateRule(activeRuleTab, { angleDeg: parseInt(e.target.value, 10) })}
-                    />
-                  </div>
+                  <ArtSlider
+                    label={`Rotation (θ_${activeRuleTab + 1})`}
+                    valueDisplay={`${currentRule.angleDeg}°`}
+                    min={-180}
+                    max={180}
+                    step={2}
+                    value={currentRule.angleDeg}
+                    onChange={(v) => updateRule(activeRuleTab, { angleDeg: Math.round(v) })}
+                    ariaLabel={`Copy ${activeRuleTab + 1} rotation`}
+                  />
                 </div>
 
                 <div className="art2-two-sliders">
-                  <div className="art-slider-group">
-                    <div className="art-slider-label-row">
-                      <span>Translate X (tₓ)</span>
-                      <span className="art-slider-val">{formatCoord(currentRule.tx, 2)}</span>
-                    </div>
-                    <input
-                      type="range"
-                      className="art-slider"
-                      min={-3}
-                      max={3}
-                      step={0.1}
-                      value={currentRule.tx}
-                      onChange={(e) => updateRule(activeRuleTab, { tx: parseFloat(e.target.value) })}
-                    />
-                  </div>
+                  <ArtSlider
+                    label="Translate X (tₓ)"
+                    valueDisplay={formatCoord(currentRule.tx, 2)}
+                    min={-3}
+                    max={3}
+                    step={0.1}
+                    value={currentRule.tx}
+                    onChange={(v) => updateRule(activeRuleTab, { tx: v })}
+                    ariaLabel={`Copy ${activeRuleTab + 1} translate X`}
+                  />
 
-                  <div className="art-slider-group">
-                    <div className="art-slider-label-row">
-                      <span>Translate Y (tᵧ)</span>
-                      <span className="art-slider-val">{formatCoord(currentRule.ty, 2)}</span>
-                    </div>
-                    <input
-                      type="range"
-                      className="art-slider"
-                      min={-3}
-                      max={3}
-                      step={0.1}
-                      value={currentRule.ty}
-                      onChange={(e) => updateRule(activeRuleTab, { ty: parseFloat(e.target.value) })}
-                    />
-                  </div>
+                  <ArtSlider
+                    label="Translate Y (tᵧ)"
+                    valueDisplay={formatCoord(currentRule.ty, 2)}
+                    min={-3}
+                    max={3}
+                    step={0.1}
+                    value={currentRule.ty}
+                    onChange={(v) => updateRule(activeRuleTab, { ty: v })}
+                    ariaLabel={`Copy ${activeRuleTab + 1} translate Y`}
+                  />
                 </div>
 
                 <div className="art2-two-sliders">
-                  <div className="art-slider-group">
-                    <div className="art-slider-label-row">
-                      <span>Shear X (hₓ)</span>
-                      <span className="art-slider-val">{formatCoord(currentRule.hx || 0, 2)}</span>
-                    </div>
-                    <input
-                      type="range"
-                      className="art-slider"
-                      min={-0.6}
-                      max={0.6}
-                      step={0.05}
-                      value={currentRule.hx || 0}
-                      onChange={(e) => updateRule(activeRuleTab, { hx: parseFloat(e.target.value) })}
-                    />
-                  </div>
+                  <ArtSlider
+                    label="Shear X (hₓ)"
+                    valueDisplay={formatCoord(currentRule.hx || 0, 2)}
+                    min={-0.6}
+                    max={0.6}
+                    step={0.05}
+                    value={currentRule.hx || 0}
+                    onChange={(v) => updateRule(activeRuleTab, { hx: v })}
+                    ariaLabel={`Copy ${activeRuleTab + 1} shear X`}
+                  />
 
-                  <div className="art-slider-group">
-                    <div className="art-slider-label-row">
-                      <span>Reflection (M_{activeRuleTab + 1})</span>
-                      <span className="art-slider-val">{currentRule.reflection || 'none'}</span>
-                    </div>
-                    <div className="art-toggle-row">
-                      {['none', 'x', 'y'].map((ref) => (
-                        <button
-                          key={ref}
-                          type="button"
-                          className={`art-mini-toggle ${(currentRule.reflection || 'none') === ref ? 'active' : ''}`}
-                          onClick={() => updateRule(activeRuleTab, { reflection: ref })}
-                        >
-                          {ref === 'none' ? 'I' : `M_${ref}`}
-                        </button>
-                      ))}
-                    </div>
+                  <ArtSlider
+                    label="Shear Y (hᵧ)"
+                    valueDisplay={formatCoord(currentRule.hy || 0, 2)}
+                    min={-0.6}
+                    max={0.6}
+                    step={0.05}
+                    value={currentRule.hy || 0}
+                    onChange={(v) => updateRule(activeRuleTab, { hy: v })}
+                    ariaLabel={`Copy ${activeRuleTab + 1} shear Y`}
+                  />
+                </div>
+
+                <div className="art-slider-group">
+                  <div className="art-slider-label-row">
+                    <span>Reflection (M_{activeRuleTab + 1})</span>
+                    <span className="art-slider-val">{currentRule.reflection || 'none'}</span>
+                  </div>
+                  <div className="art-toggle-row">
+                    {[
+                      { id: 'none', label: 'I (None)' },
+                      { id: 'x', label: 'M_x' },
+                      { id: 'y', label: 'M_y' },
+                      { id: 'diag', label: 'M_{y=x}' }
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        className={`art-mini-toggle ${(currentRule.reflection || 'none') === opt.id ? 'active' : ''}`}
+                        onClick={() => updateRule(activeRuleTab, { reflection: opt.id })}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
                   </div>
                 </div>
               </>

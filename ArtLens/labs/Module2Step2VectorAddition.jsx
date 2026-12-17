@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useId } from 'react';
+import React, { useState, useMemo, useEffect, useId, useRef } from 'react';
 import {
   Play,
   Pause,
@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { MathView } from '../../shared/ui/MathView.jsx';
 import ArtSlider from '../components/ArtSlider.jsx';
+import { stabilizeSymmetricBound } from '../utils/gridViewport.js';
 import { formatCoord } from '../math/shapes.js';
 import {
   VECTOR_ADDITION_PRESETS,
@@ -69,8 +70,11 @@ export default function Module2Step2VectorAddition({ isAdvanced = false }) {
     [tRad, R, r, n, a, b]
   );
 
+  const boundRef = useRef(5);
   const bound = useMemo(() => {
-    return Math.max(4.5, Math.ceil(curveData.maxExtent * 1.12));
+    const next = stabilizeSymmetricBound(boundRef.current, curveData.maxExtent, 4.5);
+    boundRef.current = next;
+    return next;
   }, [curveData.maxExtent]);
 
   const toSvgX = (x) => PAD + ((x + bound) / (2 * bound)) * PLOT_SIZE;

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback, useRef } from 'react';
 import {
   Snowflake,
   Sliders,
@@ -10,6 +10,9 @@ import {
 } from 'lucide-react';
 import { MathView } from '../../shared/ui/MathView.jsx';
 import { useLearnerLevel } from '../../shared/hooks/useLearnerLevel.js';
+import ArtSlider from '../components/ArtSlider.jsx';
+import ArtCoordinateGrid from '../components/ArtCoordinateGrid.jsx';
+import { stabilizeSquareGridViewport } from '../utils/gridViewport.js';
 import { formatCoord } from '../math/shapes.js';
 import { generateKochFractal, formatSmallMatrixLatex } from '../math/fractals.js';
 import '../ArtLens.css';
@@ -63,7 +66,7 @@ const MODULE5_STEPS = [
 ];
 
 const SVG_SIZE = 500;
-const PAD = 36;
+const PAD = 42;
 const PLOT = SVG_SIZE - PAD * 2;
 
 export default function Module5KochSnowflake({ level: controlledLevel }) {
@@ -73,6 +76,9 @@ export default function Module5KochSnowflake({ level: controlledLevel }) {
   const [activeStep, setActiveStep] = useState(5);
   const [iterations, setIterations] = useState(3);
   const [mode, setMode] = useState('snowflake'); // 'curve' | 'snowflake'
+  const [showGrid, setShowGrid] = useState(true);
+
+  const handleIterationsChange = useCallback((v) => setIterations(Math.round(v)), []);
 
   const effectiveMode = activeStep <= 4 ? 'curve' : mode;
   const effectiveIter = activeStep === 1 ? 0 : activeStep === 2 ? 0 : activeStep === 3 ? 1 : iterations;
@@ -86,27 +92,35 @@ export default function Module5KochSnowflake({ level: controlledLevel }) {
     [effectiveMode, effectiveIter]
   );
 
-  const bounds = fractal.bounds;
-  const spanX = Math.max(2, bounds.maxX - bounds.minX);
-  const spanY = Math.max(2, bounds.maxY - bounds.minY);
-  const span = Math.max(spanX, spanY);
-  const cx = (bounds.minX + bounds.maxX) / 2;
-  const cy = (bounds.minY + bounds.maxY) / 2;
-  const toSvgX = (x) => PAD + ((x - (cx - span / 2)) / span) * PLOT;
-  const toSvgY = (y) => PAD + ((cy + span / 2 - y) / span) * PLOT;
+  const viewportRef = useRef(null);
+  const viewport = useMemo(() => {
+    const next = stabilizeSquareGridViewport(viewportRef.current, fractal.bounds, {
+      minSpan: effectiveMode === 'curve' ? 3.8 : 4.6,
+      marginRatio: 0.14,
+      resetKey: effectiveMode
+    });
+    viewportRef.current = next;
+    return next;
+  }, [fractal.bounds, effectiveMode]);
+  const toSvgX = (x) => PAD + ((x - viewport.minX) / viewport.span) * PLOT;
+  const toSvgY = (y) => PAD + ((viewport.maxY - y) / viewport.span) * PLOT;
 
   const stepMeta = MODULE5_STEPS[activeStep - 1];
-  const progressPct = (activeStep / MODULE5_STEPS.length) * 100;
 
   const sqrt3Over2 = formatCoord(Math.sqrt(3) / 2, 3);
   const pathD = useMemo(() => {
     if (!fractal.segments.length) return '';
-    const parts = fractal.segments.map(
-      ([p0, p1], idx) =>
-        `${idx === 0 ? `M ${toSvgX(p0[0]).toFixed(2)} ${toSvgY(p0[1]).toFixed(2)}` : ''} L ${toSvgX(p1[0]).toFixed(2)} ${toSvgY(p1[1]).toFixed(2)}`
-    );
+    const x0 = PAD + ((fractal.segments[0][0][0] - viewport.minX) / viewport.span) * PLOT;
+    const y0 = PAD + ((viewport.maxY - fractal.segments[0][0][1]) / viewport.span) * PLOT;
+    const parts = [`M ${x0.toFixed(2)} ${y0.toFixed(2)}`];
+    for (let i = 0; i < fractal.segments.length; i++) {
+      const p1 = fractal.segments[i][1];
+      const x1 = PAD + ((p1[0] - viewport.minX) / viewport.span) * PLOT;
+      const y1 = PAD + ((viewport.maxY - p1[1]) / viewport.span) * PLOT;
+      parts.push(`L ${x1.toFixed(2)} ${y1.toFixed(2)}`);
+    }
     return effectiveMode === 'snowflake' ? `${parts.join(' ')} Z` : parts.join(' ');
-  }, [fractal, effectiveMode, span, cx, cy]);
+  }, [fractal.segments, effectiveMode, viewport]);
 
   return (
     <div className="math-step-view art-lab-root">
@@ -163,10 +177,6 @@ export default function Module5KochSnowflake({ level: controlledLevel }) {
           ))}
         </div>
 
-        <div className="art2-progress-track" aria-hidden="true">
-          <div className="art2-progress-fill" style={{ width: `${progressPct}%` }} />
-        </div>
-
         <div className="art2-step-banner">
           <h2 className="art2-step-title">{stepMeta.title}</h2>
           <p className="step-description art-header-desc">
@@ -181,7 +191,7 @@ export default function Module5KochSnowflake({ level: controlledLevel }) {
         <section className="art-card" aria-label="Koch Fractal Canvas">
           <div className="art-card-header">
             <span className="art-card-title">
-              <Snowflake size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+              <Snowflake size={16} className="art-accent-icon" />
               <span>
                 {activeStep === 2
                   ? 'Trisection: B₁, B₂, B₃'
@@ -192,105 +202,118 @@ export default function Module5KochSnowflake({ level: controlledLevel }) {
                       : `Koch Curve (Iteration ${effectiveIter})`}
               </span>
             </span>
-            <span className="badge-tag-mini">{fractal.segmentCount} segments</span>
+            <div className="art-toggle-row">
+              <span className="badge-tag-mini">{fractal.segmentCount} segments</span>
+              <button
+                type="button"
+                className={`art-mini-toggle ${showGrid ? 'active' : ''}`}
+                onClick={() => setShowGrid((v) => !v)}
+              >
+                Grid
+              </button>
+            </div>
           </div>
 
-          <div className="art-board-wrap">
+          <div className="art-board-wrapper">
             <svg viewBox={`0 0 ${SVG_SIZE} ${SVG_SIZE}`} className="art-board-svg" role="img" aria-label="Koch fractal geometry">
-              <rect x={PAD} y={PAD} width={PLOT} height={PLOT} rx={10} fill="var(--bg-secondary)" stroke="var(--border-color)" />
+              <ArtCoordinateGrid
+                svgSize={SVG_SIZE}
+                pad={PAD}
+                viewport={viewport}
+                showGrid={showGrid}
+              >
+                {activeStep === 2 ? (
+                  <g>
+                    {[
+                      { p0: [0, 0], p1: [1, 0], color: 'var(--art-shape-blue)', label: 'B₁' },
+                      { p0: [1, 0], p1: [2, 0], color: 'var(--art-shape-amber)', label: 'B₂' },
+                      { p0: [2, 0], p1: [3, 0], color: 'var(--art-shape-green)', label: 'B₃' }
+                    ].map((seg, i) => (
+                      <g key={`tri-${i}`}>
+                        <line
+                          x1={toSvgX(seg.p0[0])}
+                          y1={toSvgY(seg.p0[1])}
+                          x2={toSvgX(seg.p1[0])}
+                          y2={toSvgY(seg.p1[1])}
+                          stroke={seg.color}
+                          strokeWidth="5"
+                          strokeLinecap="round"
+                        />
+                        <text
+                          x={toSvgX((seg.p0[0] + seg.p1[0]) / 2)}
+                          y={toSvgY(0) - 16}
+                          textAnchor="middle"
+                          fontSize="13"
+                          fontWeight="700"
+                          fill={seg.color}
+                        >
+                          {seg.label}
+                        </text>
+                      </g>
+                    ))}
+                    {[0, 1, 2, 3].map((x) => (
+                      <g key={`tick-${x}`}>
+                        <circle cx={toSvgX(x)} cy={toSvgY(0)} r="4.5" fill="var(--art-point-default)" stroke="var(--art-point-stroke)" strokeWidth="1.4" />
+                        <text x={toSvgX(x)} y={toSvgY(0) + 22} textAnchor="middle" className="art-point-label">
+                          ({x}, 0)
+                        </text>
+                      </g>
+                    ))}
+                  </g>
+                ) : activeStep === 3 ? (
+                  <g>
+                    <line
+                      x1={toSvgX(1)}
+                      y1={toSvgY(0)}
+                      x2={toSvgX(2)}
+                      y2={toSvgY(0)}
+                      stroke="var(--art-text-muted)"
+                      strokeWidth="2.4"
+                      strokeDasharray="6 5"
+                    />
+                    <text x={toSvgX(1.5)} y={toSvgY(0) + 36} textAnchor="middle" className="art-point-label" style={{ fill: 'var(--art-text-secondary)' }}>
+                      Removed middle segment B₂
+                    </text>
+                    <line x1={toSvgX(0)} y1={toSvgY(0)} x2={toSvgX(1)} y2={toSvgY(0)} stroke="var(--art-shape-blue)" strokeWidth="4" strokeLinecap="round" />
+                    <line x1={toSvgX(1)} y1={toSvgY(0)} x2={toSvgX(1.5)} y2={toSvgY(Math.sqrt(3) / 2)} stroke="var(--art-shape-amber)" strokeWidth="4" strokeLinecap="round" />
+                    <line x1={toSvgX(1.5)} y1={toSvgY(Math.sqrt(3) / 2)} x2={toSvgX(2)} y2={toSvgY(0)} stroke="var(--art-shape-amber)" strokeWidth="4" strokeLinecap="round" />
+                    <line x1={toSvgX(2)} y1={toSvgY(0)} x2={toSvgX(3)} y2={toSvgY(0)} stroke="var(--art-shape-blue)" strokeWidth="4" strokeLinecap="round" />
 
-              {activeStep === 2 ? (
-                <g>
-                  {[
-                    { p0: [0, 0], p1: [1, 0], color: '#3B82F6', label: 'B₁' },
-                    { p0: [1, 0], p1: [2, 0], color: '#F59E0B', label: 'B₂' },
-                    { p0: [2, 0], p1: [3, 0], color: '#10B981', label: 'B₃' }
-                  ].map((seg, i) => (
-                    <g key={`tri-${i}`}>
-                      <line
-                        x1={toSvgX(seg.p0[0])}
-                        y1={toSvgY(seg.p0[1])}
-                        x2={toSvgX(seg.p1[0])}
-                        y2={toSvgY(seg.p1[1])}
-                        stroke={seg.color}
-                        strokeWidth="5"
-                        strokeLinecap="round"
-                      />
-                      <text
-                        x={toSvgX((seg.p0[0] + seg.p1[0]) / 2)}
-                        y={toSvgY(0) - 14}
-                        textAnchor="middle"
-                        fontSize="13"
-                        fontWeight="700"
-                        fill={seg.color}
-                      >
-                        {seg.label}
-                      </text>
-                    </g>
-                  ))}
-                  {[0, 1, 2, 3].map((x) => (
-                    <g key={`tick-${x}`}>
-                      <circle cx={toSvgX(x)} cy={toSvgY(0)} r="4.5" fill="var(--text-primary)" />
-                      <text x={toSvgX(x)} y={toSvgY(0) + 20} textAnchor="middle" fontSize="11" fill="var(--text-secondary)">
-                        ({x}, 0)
-                      </text>
-                    </g>
-                  ))}
-                </g>
-              ) : activeStep === 3 ? (
-                <g>
-                  {/* Removed middle segment dashed */}
-                  <line
-                    x1={toSvgX(1)}
-                    y1={toSvgY(0)}
-                    x2={toSvgX(2)}
-                    y2={toSvgY(0)}
-                    stroke="var(--text-secondary)"
-                    strokeWidth="2.5"
-                    strokeDasharray="6 5"
+                    <text x={toSvgX(1.22)} y={toSvgY(0.14)} fontSize="11" fontWeight="700" fill="var(--art-text-primary)">60°</text>
+                    <text x={toSvgX(1.66)} y={toSvgY(0.14)} fontSize="11" fontWeight="700" fill="var(--art-text-primary)">60°</text>
+                    <text x={toSvgX(1.5)} y={toSvgY(Math.sqrt(3) / 2) - 12} textAnchor="middle" className="art-point-label" style={{ fill: 'var(--art-shape-amber)' }}>
+                      (1.5, √3/2 ≈ {sqrt3Over2})
+                    </text>
+                    {[
+                      [0, 0],
+                      [1, 0],
+                      [2, 0],
+                      [3, 0]
+                    ].map(([x, y], idx) => (
+                      <g key={`p-${idx}`}>
+                        <circle cx={toSvgX(x)} cy={toSvgY(y)} r="4.2" fill="var(--art-point-default)" stroke="var(--art-point-stroke)" strokeWidth="1.4" />
+                        <text x={toSvgX(x)} y={toSvgY(y) + 20} textAnchor="middle" className="art-point-label">
+                          ({x}, {y})
+                        </text>
+                      </g>
+                    ))}
+                  </g>
+                ) : (
+                  <path
+                    d={pathD}
+                    fill={effectiveMode === 'snowflake' ? 'var(--art-shape-blue)' : 'none'}
+                    fillOpacity={effectiveMode === 'snowflake' ? 0.16 : 0}
+                    stroke="var(--art-shape-blue)"
+                    strokeWidth={effectiveIter >= 4 ? 1.45 : 2.25}
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
                   />
-                  <text x={toSvgX(1.5)} y={toSvgY(0) + 34} textAnchor="middle" fontSize="11" fill="var(--text-secondary)">
-                    Removed middle segment B₂
-                  </text>
-                  <line x1={toSvgX(0)} y1={toSvgY(0)} x2={toSvgX(1)} y2={toSvgY(0)} stroke="#3B82F6" strokeWidth="4" strokeLinecap="round" />
-                  <line x1={toSvgX(1)} y1={toSvgY(0)} x2={toSvgX(1.5)} y2={toSvgY(Math.sqrt(3) / 2)} stroke="#D97706" strokeWidth="4" strokeLinecap="round" />
-                  <line x1={toSvgX(1.5)} y1={toSvgY(Math.sqrt(3) / 2)} x2={toSvgX(2)} y2={toSvgY(0)} stroke="#D97706" strokeWidth="4" strokeLinecap="round" />
-                  <line x1={toSvgX(2)} y1={toSvgY(0)} x2={toSvgX(3)} y2={toSvgY(0)} stroke="#3B82F6" strokeWidth="4" strokeLinecap="round" />
-
-                  <text x={toSvgX(1.22)} y={toSvgY(0.14)} fontSize="11" fontWeight="700" fill="var(--text-primary)">60°</text>
-                  <text x={toSvgX(1.66)} y={toSvgY(0.14)} fontSize="11" fontWeight="700" fill="var(--text-primary)">60°</text>
-                  <text x={toSvgX(1.5)} y={toSvgY(Math.sqrt(3) / 2) - 12} textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#D97706">
-                    (1.5, √3/2 ≈ {sqrt3Over2})
-                  </text>
-                  {[
-                    [0, 0],
-                    [1, 0],
-                    [2, 0],
-                    [3, 0]
-                  ].map(([x, y], idx) => (
-                    <g key={`p-${idx}`}>
-                      <circle cx={toSvgX(x)} cy={toSvgY(y)} r="4.2" fill="var(--text-primary)" />
-                      <text x={toSvgX(x)} y={toSvgY(y) + 18} textAnchor="middle" fontSize="11" fill="var(--text-secondary)">
-                        ({x}, {y})
-                      </text>
-                    </g>
-                  ))}
-                </g>
-              ) : (
-                <path
-                  d={pathD}
-                  fill={effectiveMode === 'snowflake' ? '#3B82F6' : 'none'}
-                  fillOpacity={effectiveMode === 'snowflake' ? 0.14 : 0}
-                  stroke="#3B82F6"
-                  strokeWidth={effectiveIter >= 4 ? 1.4 : 2.2}
-                  strokeLinejoin="round"
-                  strokeLinecap="round"
-                />
-              )}
+                )}
+              </ArtCoordinateGrid>
             </svg>
           </div>
 
-          <div className="art-info-callout">
+          <div className="art-insight-box">
             <strong>Key Distinction from Fractal Tree:</strong> Unlike the fractal tree (which keeps every trunk/branch), the Koch construction <em>replaces</em> each segment with 4 smaller segments scaled by 1/3.
           </div>
         </section>
@@ -300,7 +323,7 @@ export default function Module5KochSnowflake({ level: controlledLevel }) {
           <section className="art-card" aria-label="Koch Iteration Controls">
             <div className="art-card-header">
               <span className="art-card-title">
-                <Sliders size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+                <Sliders size={16} className="art-accent-icon" />
                 <span>Koch Curve &amp; Snowflake Controls</span>
               </span>
               <button
@@ -336,22 +359,16 @@ export default function Module5KochSnowflake({ level: controlledLevel }) {
             )}
 
             {activeStep >= 4 && (
-              <div className="art-slider-group">
-                <div className="art-slider-label-row">
-                  <span>Iterations (k)</span>
-                  <span className="art-slider-val">{iterations}</span>
-                </div>
-                <input
-                  type="range"
-                  className="art-slider"
-                  min={0}
-                  max={5}
-                  step={1}
-                  value={iterations}
-                  onChange={(e) => setIterations(parseInt(e.target.value, 10))}
-                  aria-label="Koch fractal iterations"
-                />
-              </div>
+              <ArtSlider
+                label="Iterations (k)"
+                valueDisplay={iterations}
+                min={0}
+                max={5}
+                step={1}
+                value={iterations}
+                onChange={handleIterationsChange}
+                ariaLabel="Koch fractal iterations"
+              />
             )}
 
             <div className="art-matrix-table-wrap">

@@ -1,13 +1,10 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import {
   GitBranch,
   Sliders,
   RotateCcw,
   GraduationCap,
   Binary,
-  HelpCircle,
-  ChevronDown,
-  ChevronUp,
   ChevronLeft,
   ChevronRight,
   Sparkles,
@@ -15,6 +12,9 @@ import {
 } from 'lucide-react';
 import { MathView } from '../../shared/ui/MathView.jsx';
 import { useLearnerLevel } from '../../shared/hooks/useLearnerLevel.js';
+import ArtSlider from '../components/ArtSlider.jsx';
+import ArtCoordinateGrid from '../components/ArtCoordinateGrid.jsx';
+import { stabilizeSquareGridViewport } from '../utils/gridViewport.js';
 import { formatCoord } from '../math/shapes.js';
 import {
   generateFractalTree,
@@ -62,7 +62,7 @@ const MODULE4_STEPS = [
 ];
 
 const SVG_SIZE = 500;
-const PAD = 34;
+const PAD = 42;
 const PLOT = SVG_SIZE - PAD * 2;
 
 function MiniOperationPanel({ title, subtitle, segments, bounds }) {
@@ -75,21 +75,11 @@ function MiniOperationPanel({ title, subtitle, segments, bounds }) {
   const toY = (y) => 10 + ((cy + span / 2 - y) / span) * 140;
 
   return (
-    <div
-      style={{
-        padding: '0.6rem',
-        borderRadius: '12px',
-        border: '1px solid var(--border-color)',
-        background: 'var(--bg-secondary)',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '0.35rem'
-      }}
-    >
-      <div style={{ fontSize: '0.73rem', fontWeight: 700, color: 'var(--text-primary)' }}>{title}</div>
-      <svg viewBox="0 0 160 160" style={{ width: '100%', height: 'auto', borderRadius: '8px', background: 'var(--bg-card)' }}>
-        <line x1={toX(0)} y1={8} x2={toX(0)} y2={152} stroke="var(--border-color)" strokeWidth="0.9" strokeOpacity="0.6" />
-        <line x1={8} y1={toY(0)} x2={152} y2={toY(0)} stroke="var(--border-color)" strokeWidth="0.9" strokeOpacity="0.6" />
+    <div className="art-mini-panel">
+      <div className="art-mini-panel-title">{title}</div>
+      <svg viewBox="0 0 160 160" style={{ width: '100%', height: 'auto', borderRadius: '8px', background: 'var(--art-surface-board)', border: '1px solid var(--art-border-subtle)' }}>
+        <line x1={toX(0)} y1={8} x2={toX(0)} y2={152} stroke="var(--art-border)" strokeWidth="0.9" strokeOpacity="0.7" />
+        <line x1={8} y1={toY(0)} x2={152} y2={toY(0)} stroke="var(--art-border)" strokeWidth="0.9" strokeOpacity="0.7" />
         {segments.map((seg, i) => (
           <line
             key={`mini-seg-${i}`}
@@ -104,7 +94,7 @@ function MiniOperationPanel({ title, subtitle, segments, bounds }) {
           />
         ))}
       </svg>
-      <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', lineHeight: 1.35 }}>{subtitle}</div>
+      <div className="art-mini-panel-sub">{subtitle}</div>
     </div>
   );
 }
@@ -125,7 +115,7 @@ export default function Module4FractalTree({ level: controlledLevel }) {
   const [leftScale, setLeftScale] = useState(0.65);
   const [rightScale, setRightScale] = useState(0.5);
   const [highlightSubtree, setHighlightSubtree] = useState(false);
-  const [openQaIdx, setOpenQaIdx] = useState(null);
+  const [showGrid, setShowGrid] = useState(true);
 
   const effectiveIter = activeStep === 1 ? 0 : activeStep === 2 ? 1 : activeStep === 3 ? 2 : iterations;
   const effLeftAngle = asymmetric ? leftAngleDeg : angleDeg;
@@ -177,44 +167,20 @@ export default function Module4FractalTree({ level: controlledLevel }) {
     setHighlightSubtree(false);
   };
 
-  const bounds = tree.bounds;
-  const spanX = Math.max(4, bounds.maxX - bounds.minX + 1.4);
-  const spanY = Math.max(4, bounds.maxY - bounds.minY + 1.4);
-  const span = Math.max(spanX, spanY);
-  const cx = (bounds.minX + bounds.maxX) / 2;
-  const cy = (bounds.minY + bounds.maxY) / 2;
-  const toSvgX = (x) => PAD + ((x - (cx - span / 2)) / span) * PLOT;
-  const toSvgY = (y) => PAD + ((cy + span / 2 - y) / span) * PLOT;
+  const viewportRef = useRef(null);
+  const viewport = useMemo(() => {
+    const next = stabilizeSquareGridViewport(viewportRef.current, tree.bounds, {
+      minSpan: 8,
+      marginRatio: 0.12,
+      centerOrigin: false
+    });
+    viewportRef.current = next;
+    return next;
+  }, [tree.bounds]);
+  const toSvgX = (x) => PAD + ((x - viewport.minX) / viewport.span) * PLOT;
+  const toSvgY = (y) => PAD + ((viewport.maxY - y) / viewport.span) * PLOT;
 
   const stepMeta = MODULE4_STEPS[activeStep - 1];
-  const progressPct = (activeStep / MODULE4_STEPS.length) * 100;
-
-  const studentQuestions = [
-    {
-      q: 'How does the tree change with the rotation angle θ?',
-      a: 'Small angles (10°–25°) produce tall, narrow cypress-like trees; medium angles (30°–45°) give balanced canopies; large angles (60°–90°) spread wide and cause outer branches to curl back.'
-    },
-    {
-      q: 'What happens when the scaling factor s approaches 1?',
-      a: 'Branches stop shrinking, so child segments remain nearly as long as the trunk, rapidly expanding and overlapping into dense canopy tangles.'
-    },
-    {
-      q: 'How does the number of branches increase with each iteration?',
-      a: `Each branch splits into 2 child branches, so iteration k adds 2^k new segments (at iteration ${effectiveIter}: ${tree.newSegmentsAtLastIter} new segments, ${tree.totalSegments} total segments).`
-    },
-    {
-      q: 'What happens when the rotation angle is zero (θ = 0°)?',
-      a: 'Both R(+0°) and R(−0°) equal the identity matrix I, so all branches overlap straight upward along the y-axis like a vertical pole.'
-    },
-    {
-      q: 'Can you generate an asymmetric tree using different left/right angles and scaling factors?',
-      a: 'Yes! Toggle "Asymmetric Branches" in the controls to set independent θ_L, θ_R, s_L, and s_R—creating wind-swept or natural botanical silhouettes.'
-    },
-    {
-      q: 'Can you identify a smaller part of the tree that resembles the entire tree?',
-      a: 'Turn on "Highlight Subtree" to see how the left branch (0L) and all its descendants form a scaled, rotated miniature copy of the entire tree!'
-    }
-  ];
 
   return (
     <div className="math-step-view art-lab-root">
@@ -271,10 +237,6 @@ export default function Module4FractalTree({ level: controlledLevel }) {
           ))}
         </div>
 
-        <div className="art2-progress-track" aria-hidden="true">
-          <div className="art2-progress-fill" style={{ width: `${progressPct}%` }} />
-        </div>
-
         <div className="art2-step-banner">
           <h2 className="art2-step-title">{stepMeta.title}</h2>
           <p className="step-description art-header-desc">
@@ -289,56 +251,65 @@ export default function Module4FractalTree({ level: controlledLevel }) {
         <section className="art-card" aria-label="Fractal Tree Coordinate Canvas">
           <div className="art-card-header">
             <span className="art-card-title">
-              <GitBranch size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+              <GitBranch size={16} className="art-accent-icon" />
               <span>Fractal Tree (Iteration {effectiveIter})</span>
             </span>
-            <span className="badge-tag-mini">
-              {tree.newSegmentsAtLastIter} new • {tree.totalSegments} total
-            </span>
+            <div className="art-toggle-row">
+              <span className="badge-tag-mini">
+                {tree.newSegmentsAtLastIter} new • {tree.totalSegments} total
+              </span>
+              <button
+                type="button"
+                className={`art-mini-toggle ${showGrid ? 'active' : ''}`}
+                onClick={() => setShowGrid((v) => !v)}
+              >
+                Grid
+              </button>
+            </div>
           </div>
 
-          <div className="art-board-wrap">
+          <div className="art-board-wrapper">
             <svg viewBox={`0 0 ${SVG_SIZE} ${SVG_SIZE}`} className="art-board-svg" role="img" aria-label="Fractal tree visualization">
-              <rect x={PAD} y={PAD} width={PLOT} height={PLOT} rx={10} fill="var(--bg-secondary)" stroke="var(--border-color)" />
-              <line x1={toSvgX(0)} y1={PAD} x2={toSvgX(0)} y2={SVG_SIZE - PAD} stroke="var(--border-color)" strokeOpacity="0.45" />
-              <line x1={PAD} y1={toSvgY(0)} x2={SVG_SIZE - PAD} y2={toSvgY(0)} stroke="var(--border-color)" strokeOpacity="0.45" />
+              <ArtCoordinateGrid
+                svgSize={SVG_SIZE}
+                pad={PAD}
+                viewport={viewport}
+                showGrid={showGrid}
+              >
+                {tree.segments.map((seg) => {
+                  const isInSubtree = highlightSubtree && seg.id.startsWith('0L');
+                  const strokeWidth = Math.max(1.1, 5.5 - seg.depth * 0.55);
+                  return (
+                    <line
+                      key={seg.id}
+                      x1={toSvgX(seg.p0[0])}
+                      y1={toSvgY(seg.p0[1])}
+                      x2={toSvgX(seg.p1[0])}
+                      y2={toSvgY(seg.p1[1])}
+                      stroke={isInSubtree ? '#F59E0B' : seg.color}
+                      strokeOpacity={highlightSubtree && !isInSubtree ? 0.3 : 0.95}
+                      strokeWidth={isInSubtree ? strokeWidth + 0.8 : strokeWidth}
+                      strokeLinecap="round"
+                    />
+                  );
+                })}
 
-              {tree.segments.map((seg) => {
-                const isInSubtree = highlightSubtree && seg.id.startsWith('0L');
-                const strokeWidth = Math.max(1.1, 5.5 - seg.depth * 0.55);
-                return (
-                  <line
-                    key={seg.id}
-                    x1={toSvgX(seg.p0[0])}
-                    y1={toSvgY(seg.p0[1])}
-                    x2={toSvgX(seg.p1[0])}
-                    y2={toSvgY(seg.p1[1])}
-                    stroke={isInSubtree ? '#F59E0B' : seg.color}
-                    strokeOpacity={highlightSubtree && !isInSubtree ? 0.3 : 0.95}
-                    strokeWidth={isInSubtree ? strokeWidth + 0.8 : strokeWidth}
-                    strokeLinecap="round"
-                  />
-                );
-              })}
-
-              {/* Highlight root & trunk tip */}
-              <circle cx={toSvgX(0)} cy={toSvgY(0)} r="4" fill="#8B5E3C" />
-              <circle cx={toSvgX(0)} cy={toSvgY(trunkLength)} r="4.5" fill="#10B981" />
+                {/* Highlight root & trunk tip */}
+                <circle cx={toSvgX(0)} cy={toSvgY(0)} r="4" fill="var(--art-trunk-color)" />
+                <circle cx={toSvgX(0)} cy={toSvgY(trunkLength)} r="4.5" fill="var(--art-success)" />
+              </ArtCoordinateGrid>
             </svg>
           </div>
 
           {!translateToOriginFirst && (
-            <div
-              className="art-info-callout"
-              style={{ borderColor: 'rgba(239, 68, 68, 0.45)', background: 'rgba(239, 68, 68, 0.08)' }}
-            >
+            <div className="art-insight-box is-warning">
               <strong>Disconnected branches!</strong> Because Operation 1 (A₁ − T_start) was skipped, scaling and rotation happen about the world origin (0, 0) instead of the branch base, detaching child segments from parent tips.
             </div>
           )}
 
           {/* Step 3 4-Panel Breakdown */}
           {activeStep === 3 && demoTree.firstBranchDemo && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.55rem' }}>
+            <div className="art-mini-ops-grid">
               <MiniOperationPanel
                 title="1. Original Branch"
                 subtitle="Parent A₁ starts at (0, L)"
@@ -405,12 +376,12 @@ export default function Module4FractalTree({ level: controlledLevel }) {
           )}
         </section>
 
-        {/* RIGHT: Sliders + Matrix Equations + Questions */}
+        {/* RIGHT: Sliders + Matrix Equations */}
         <div className="art-right-col">
           <section className="art-card" aria-label="Fractal Tree Parameters">
             <div className="art-card-header">
               <span className="art-card-title">
-                <Sliders size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+                <Sliders size={16} className="art-accent-icon" />
                 <span>Branching &amp; Recursion Controls</span>
               </span>
               <button type="button" className="art-btn" onClick={handleReset}>
@@ -419,7 +390,7 @@ export default function Module4FractalTree({ level: controlledLevel }) {
               </button>
             </div>
 
-            <div className="art-toggle-row" style={{ marginBottom: '0.25rem' }}>
+            <div className="art-toggle-row">
               <button
                 type="button"
                 className={`art-mini-toggle ${translateToOriginFirst ? 'active' : ''}`}
@@ -446,110 +417,98 @@ export default function Module4FractalTree({ level: controlledLevel }) {
             </div>
 
             {activeStep === 4 && (
-              <div className="art-slider-group">
-                <div className="art-slider-label-row">
-                  <span>Iterations (Depth k)</span>
-                  <span className="art-slider-val">{iterations}</span>
-                </div>
-                <input
-                  type="range"
-                  className="art-slider"
-                  min={0}
-                  max={9}
-                  step={1}
-                  value={iterations}
-                  onChange={(e) => setIterations(parseInt(e.target.value, 10))}
-                  aria-label="Fractal tree iterations"
-                />
-              </div>
+              <ArtSlider
+                label="Iterations (Depth k)"
+                valueDisplay={iterations}
+                min={0}
+                max={9}
+                step={1}
+                value={iterations}
+                onChange={(v) => setIterations(Math.round(v))}
+                ariaLabel="Fractal tree iterations"
+              />
             )}
 
-            <div className="art-slider-group">
-              <div className="art-slider-label-row">
-                <span>Initial Trunk Length (L)</span>
-                <span className="art-slider-val">{formatCoord(trunkLength)}</span>
-              </div>
-              <input
-                type="range"
-                className="art-slider"
-                min={2}
-                max={6}
-                step={0.5}
-                value={trunkLength}
-                onChange={(e) => setTrunkLength(parseFloat(e.target.value))}
-                aria-label="Initial trunk length"
-              />
-            </div>
+            <ArtSlider
+              label="Initial Trunk Length (L)"
+              valueDisplay={formatCoord(trunkLength)}
+              min={2}
+              max={6}
+              step={0.5}
+              value={trunkLength}
+              onChange={setTrunkLength}
+              ariaLabel="Initial trunk length"
+            />
 
             {!asymmetric ? (
               <div className="art2-two-sliders">
-                <div className="art-slider-group">
-                  <div className="art-slider-label-row">
-                    <span>Branching Angle (θ)</span>
-                    <span className="art-slider-val">{angleDeg}°</span>
-                  </div>
-                  <input
-                    type="range"
-                    className="art-slider"
-                    min={0}
-                    max={85}
-                    step={1}
-                    value={angleDeg}
-                    onChange={(e) => setAngleDeg(parseInt(e.target.value, 10))}
-                    aria-label="Branching angle"
-                  />
-                </div>
+                <ArtSlider
+                  label="Branching Angle (θ)"
+                  valueDisplay={`${angleDeg}°`}
+                  min={0}
+                  max={85}
+                  step={1}
+                  value={angleDeg}
+                  onChange={(v) => setAngleDeg(Math.round(v))}
+                  ariaLabel="Branching angle"
+                />
 
-                <div className="art-slider-group">
-                  <div className="art-slider-label-row">
-                    <span>Scaling Factor (s)</span>
-                    <span className="art-slider-val">{formatCoord(scaleFactor, 2)}</span>
-                  </div>
-                  <input
-                    type="range"
-                    className="art-slider"
-                    min={0.3}
-                    max={0.95}
-                    step={0.02}
-                    value={scaleFactor}
-                    onChange={(e) => setScaleFactor(parseFloat(e.target.value))}
-                    aria-label="Scaling factor"
-                  />
-                </div>
+                <ArtSlider
+                  label="Scaling Factor (s)"
+                  valueDisplay={formatCoord(scaleFactor, 2)}
+                  min={0.3}
+                  max={0.95}
+                  step={0.02}
+                  value={scaleFactor}
+                  onChange={setScaleFactor}
+                  ariaLabel="Scaling factor"
+                />
               </div>
             ) : (
               <>
                 <div className="art2-two-sliders">
-                  <div className="art-slider-group">
-                    <div className="art-slider-label-row">
-                      <span>Left Angle (θ_L)</span>
-                      <span className="art-slider-val">{leftAngleDeg}°</span>
-                    </div>
-                    <input type="range" className="art-slider" min={0} max={85} step={1} value={leftAngleDeg} onChange={(e) => setLeftAngleDeg(parseInt(e.target.value, 10))} />
-                  </div>
-                  <div className="art-slider-group">
-                    <div className="art-slider-label-row">
-                      <span>Right Angle (θ_R)</span>
-                      <span className="art-slider-val">{rightAngleDeg}°</span>
-                    </div>
-                    <input type="range" className="art-slider" min={0} max={85} step={1} value={rightAngleDeg} onChange={(e) => setRightAngleDeg(parseInt(e.target.value, 10))} />
-                  </div>
+                  <ArtSlider
+                    label="Left Angle (θ_L)"
+                    valueDisplay={`${leftAngleDeg}°`}
+                    min={0}
+                    max={85}
+                    step={1}
+                    value={leftAngleDeg}
+                    onChange={(v) => setLeftAngleDeg(Math.round(v))}
+                    ariaLabel="Left branch angle"
+                  />
+                  <ArtSlider
+                    label="Right Angle (θ_R)"
+                    valueDisplay={`${rightAngleDeg}°`}
+                    min={0}
+                    max={85}
+                    step={1}
+                    value={rightAngleDeg}
+                    onChange={(v) => setRightAngleDeg(Math.round(v))}
+                    ariaLabel="Right branch angle"
+                  />
                 </div>
                 <div className="art2-two-sliders">
-                  <div className="art-slider-group">
-                    <div className="art-slider-label-row">
-                      <span>Left Scale (s_L)</span>
-                      <span className="art-slider-val">{formatCoord(leftScale, 2)}</span>
-                    </div>
-                    <input type="range" className="art-slider" min={0.3} max={0.85} step={0.02} value={leftScale} onChange={(e) => setLeftScale(parseFloat(e.target.value))} />
-                  </div>
-                  <div className="art-slider-group">
-                    <div className="art-slider-label-row">
-                      <span>Right Scale (s_R)</span>
-                      <span className="art-slider-val">{formatCoord(rightScale, 2)}</span>
-                    </div>
-                    <input type="range" className="art-slider" min={0.3} max={0.85} step={0.02} value={rightScale} onChange={(e) => setRightScale(parseFloat(e.target.value))} />
-                  </div>
+                  <ArtSlider
+                    label="Left Scale (s_L)"
+                    valueDisplay={formatCoord(leftScale, 2)}
+                    min={0.3}
+                    max={0.85}
+                    step={0.02}
+                    value={leftScale}
+                    onChange={setLeftScale}
+                    ariaLabel="Left branch scale"
+                  />
+                  <ArtSlider
+                    label="Right Scale (s_R)"
+                    valueDisplay={formatCoord(rightScale, 2)}
+                    min={0.3}
+                    max={0.85}
+                    step={0.02}
+                    value={rightScale}
+                    onChange={setRightScale}
+                    ariaLabel="Right branch scale"
+                  />
                 </div>
               </>
             )}
@@ -585,35 +544,6 @@ export default function Module4FractalTree({ level: controlledLevel }) {
                 />
               </div>
             )}
-          </section>
-
-          {/* Student Exploration Questions */}
-          <section className="art-card" aria-label="Questions for students">
-            <div className="art-card-header">
-              <span className="art-card-title">
-                <HelpCircle size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
-                <span>Questions for Students</span>
-              </span>
-            </div>
-
-            <div className="art3-qa-list">
-              {studentQuestions.map((item, idx) => {
-                const open = openQaIdx === idx;
-                return (
-                  <div key={`qa-${idx}`} className="art3-qa-item">
-                    <button
-                      type="button"
-                      className="art3-qa-trigger"
-                      onClick={() => setOpenQaIdx(open ? null : idx)}
-                    >
-                      <span>{item.q}</span>
-                      {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                    </button>
-                    {open && <p className="art3-qa-answer">{item.a}</p>}
-                  </div>
-                );
-              })}
-            </div>
           </section>
         </div>
       </div>
