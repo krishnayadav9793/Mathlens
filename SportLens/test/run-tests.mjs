@@ -129,6 +129,9 @@ console.log('\nTest Group 2: SportLens Registry, Docs & Structure');
     'CarromLens/steps/Step1CoordinateBoard.jsx',
     'CarromLens/steps/Step2DirectionVector.jsx',
     'CarromLens/steps/Step3VectorMovement.jsx',
+    'CarromLens/steps/Step4RotationMatrix.jsx',
+    'CarromLens/steps/Step5PocketDirections.jsx',
+    'CarromLens/steps/Step6DotProductAlignment.jsx',
     'TicTacLens/TicTacLensModule.jsx',
     'TicTacLens/components/Board.jsx',
     'TicTacLens/math/matrix.js'
