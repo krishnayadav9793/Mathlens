@@ -1078,3 +1078,252 @@
 [data-theme="light"] .carrom-traj-pill.oob {
   color: #B91C1C;
 }
+
+/* =========================================
+   STEPS 5 & 6: POCKET DIRECTIONS & DOT PRODUCT ALIGNMENT
+   ========================================= */
+
+.carrom-pocket-clickable {
+  cursor: pointer;
+}
+
+.carrom-pocket-highlight-ring {
+  fill: rgba(16, 185, 129, 0.14);
+  stroke: var(--accent-primary, #10B981);
+  stroke-width: 2.2;
+}
+
+.carrom-pocket-outer.highlighted {
+  stroke: var(--accent-primary, #10B981);
+  stroke-width: 2.6;
+}
+
+.carrom-pocket-label.highlighted {
+  fill: var(--accent-primary, #10B981);
+  font-weight: 800;
+}
+
+.carrom-pocket-ray-dashed {
+  stroke: var(--text-muted, #94A3B8);
+  stroke-width: 1.75;
+  stroke-dasharray: 5 4;
+  opacity: 0.72;
+}
+
+.carrom-pocket-ray-solid {
+  stroke: var(--accent-primary, #10B981);
+  stroke-width: 2.8;
+  opacity: 0.96;
+}
+
+.carrom-theta-arc {
+  fill: rgba(16, 185, 129, 0.12);
+  stroke: var(--accent-primary, #10B981);
+  stroke-width: 2;
+}
+
+.carrom-phi-arc {
+  fill: rgba(99, 102, 241, 0.12);
+  stroke: var(--accent-secondary, #6366F1);
+  stroke-width: 2;
+}
+
+.carrom-angle-label {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--text-primary, #F8FAFC);
+  paint-order: stroke;
+  stroke: var(--bg-panel, #0F172A);
+  stroke-width: 3px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.carrom-angle-label.muted {
+  fill: var(--text-muted, #94A3B8);
+}
+
+.carrom-angle-label.primary {
+  fill: var(--accent-primary, #10B981);
+}
+
+.carrom-angle-label.unit {
+  fill: var(--accent-secondary, #818CF8);
+}
+
+.carrom-angle-label.step {
+  fill: #F59E0B;
+}
+
+[data-theme="light"] .carrom-angle-label.step {
+  fill: #B45309;
+}
+
+.carrom-summary-badges-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.carrom-summary-badge {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+  background: var(--bg-secondary, rgba(15, 23, 42, 0.5));
+  font-size: 0.84rem;
+}
+
+.carrom-summary-badge.nearest {
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.carrom-summary-badge.longest {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.08);
+}
+
+.carrom-summary-lbl {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted, #94A3B8);
+}
+
+.carrom-pocket-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 640px) {
+  .carrom-summary-badges-row,
+  .carrom-pocket-cards-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.carrom-pocket-detail-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  width: 100%;
+  padding: 0.7rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+  background: var(--bg-secondary, rgba(15, 23, 42, 0.5));
+  color: var(--text-primary, #F8FAFC);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.12s ease;
+}
+
+.carrom-pocket-detail-btn:hover {
+  border-color: rgba(99, 102, 241, 0.45);
+  transform: translateY(-1px);
+}
+
+.carrom-pocket-detail-btn.static {
+  cursor: default;
+}
+
+.carrom-pocket-detail-btn.static:hover {
+  transform: none;
+}
+
+.carrom-pocket-detail-btn.selected,
+.carrom-pocket-detail-btn.best-aligned {
+  border-color: var(--accent-primary, #10B981);
+  background: rgba(16, 185, 129, 0.11);
+  box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.25);
+}
+
+.carrom-pocket-detail-btn.nearest:not(.selected):not(.best-aligned) {
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.carrom-pocket-detail-btn.longest:not(.selected):not(.best-aligned) {
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.carrom-pocket-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  width: 100%;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.carrom-pocket-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
+
+.carrom-mini-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.42rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.carrom-mini-tag.nearest,
+.carrom-mini-tag.best {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34D399;
+}
+
+.carrom-mini-tag.longest {
+  background: rgba(245, 158, 11, 0.18);
+  color: #FBBF24;
+}
+
+.carrom-mini-tag.warn {
+  background: rgba(239, 68, 68, 0.18);
+  color: #FCA5A5;
+}
+
+[data-theme="light"] .carrom-mini-tag.nearest,
+[data-theme="light"] .carrom-mini-tag.best {
+  color: #047857;
+}
+
+[data-theme="light"] .carrom-mini-tag.longest {
+  color: #B45309;
+}
+
+[data-theme="light"] .carrom-mini-tag.warn {
+  color: #B91C1C;
+}
+
+.carrom-pocket-detail-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.78rem;
+  color: var(--text-muted, #94A3B8);
+}
+
+.carrom-best-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.1);
+  color: var(--text-primary, #F8FAFC);
+  font-size: 0.86rem;
+}

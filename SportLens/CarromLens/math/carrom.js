@@ -4,7 +4,7 @@
  * Reuses vector arithmetic and norms from shared/core/math.
  */
 
-import { add, subtract, scale, normalize } from '../../../shared/core/math/qrDecomposition.js';
+import { add, subtract, scale, normalize, dot, vectorAngle } from '../../../shared/core/math/qrDecomposition.js';
 import { l2Norm } from '../../../shared/core/math/vectorNorms.js';
 import { transformPoint } from '../../../shared/core/math/transforms.js';
 import { get2DRotationMatrix } from '../../RubikLens/utils/rubikCube.js';
@@ -285,11 +285,142 @@ export function computeRotatedTrajectory(initialCoin, rotatedVector, stepCount) 
   };
 }
 
+/**
+ * Returns a human-readable quadrant or axis description for a 2D direction vector.
+ * @param {number} dx
+ * @param {number} dy
+ * @param {number} tol
+ * @returns {string}
+ */
+export function getDirectionQuadrant(dx, dy, tol = ZERO_DISTANCE_EPSILON) {
+  const zeroX = Math.abs(dx) < tol;
+  const zeroY = Math.abs(dy) < tol;
+  if (zeroX && zeroY) return 'At Pocket (0 distance)';
+  if (zeroY) return dx > 0 ? 'Positive x-axis (+x)' : 'Negative x-axis (−x)';
+  if (zeroX) return dy > 0 ? 'Positive y-axis (+y)' : 'Negative y-axis (−y)';
+  if (dx > 0 && dy > 0) return 'Quadrant I (+x, +y)';
+  if (dx < 0 && dy > 0) return 'Quadrant II (−x, +y)';
+  if (dx < 0 && dy < 0) return 'Quadrant III (−x, −y)';
+  return 'Quadrant IV (+x, −y)';
+}
+
+/**
+ * Step 5: Computes direction vectors d_i = P_i - C, L2 distances ||d_i||_2,
+ * unit direction vectors d_hat_i = d_i / ||d_i||_2, and atan2 angles for all 4 pockets.
+ * Reuses computeDirectionAnalysis (subtract, l2Norm, normalize).
+ * @param {[number, number]} coinPos
+ */
+export function computeAllPocketDirections(coinPos) {
+  const rawList = CARROM_POCKETS.map((pocket) => {
+    const analysis = computeDirectionAnalysis(pocket.position, coinPos);
+    const { displacement, distance, unitVector, isZeroDistance } = analysis;
+
+    let angleRad = null;
+    let angleDeg = null;
+    let angleCCWDeg = null;
+    if (!isZeroDistance) {
+      angleRad = Math.atan2(displacement[1], displacement[0]);
+      const deg = (angleRad * 180) / Math.PI;
+      angleDeg = Math.abs(deg) < 1e-10 ? 0 : deg;
+      const ccw = ((angleDeg % 360) + 360) % 360;
+      angleCCWDeg = Math.abs(ccw - 360) < 1e-10 || Math.abs(ccw) < 1e-10 ? 0 : ccw;
+    }
+
+    return {
+      ...pocket,
+      displacement,
+      distance,
+      unitVector,
+      isZeroDistance,
+      angleRad,
+      angleDeg,
+      angleCCWDeg,
+      quadrant: getDirectionQuadrant(displacement[0], displacement[1])
+    };
+  });
+
+  const minDistance = Math.min(...rawList.map((p) => p.distance));
+  const maxDistance = Math.max(...rawList.map((p) => p.distance));
+
+  const pockets = rawList.map((p) => ({
+    ...p,
+    isNearest: Math.abs(p.distance - minDistance) <= 1e-6,
+    isLongest: Math.abs(p.distance - maxDistance) <= 1e-6
+  }));
+
+  return {
+    pockets,
+    nearestIds: pockets.filter((p) => p.isNearest).map((p) => p.id),
+    longestIds: pockets.filter((p) => p.isLongest).map((p) => p.id),
+    minDistance,
+    maxDistance
+  };
+}
+
+/**
+ * Step 6: Identifies the best-aligned pocket(s) for movement angle theta using
+ * d_theta = [cos theta, sin theta] (via Step 4 computeRotatedDisplacement),
+ * pocket unit vectors d_hat_i (via Step 5 computeAllPocketDirections),
+ * and dot product / acos alignment (via shared dot and vectorAngle).
+ * @param {[number, number]} coinPos
+ * @param {number} angleDeg
+ */
+export function computePocketAlignments(coinPos, angleDeg) {
+  const { rotatedVector: dTheta } = computeRotatedDisplacement(INITIAL_ROTATION_VECTOR, angleDeg);
+  const { pockets: pocketDirs } = computeAllPocketDirections(coinPos);
+
+  const enriched = pocketDirs.map((pocket) => {
+    if (pocket.isZeroDistance || !pocket.unitVector) {
+      return {
+        ...pocket,
+        dotProduct: null,
+        phiRad: null,
+        phiDeg: null
+      };
+    }
+
+    const dotVal = dot(pocket.unitVector, dTheta);
+    const { rad, deg, cos } = vectorAngle(pocket.unitVector, dTheta);
+    return {
+      ...pocket,
+      dotProduct: Math.abs(dotVal) < 1e-10 ? 0 : cos,
+      phiRad: rad,
+      phiDeg: Math.abs(deg) < 1e-10 ? 0 : deg
+    };
+  });
+
+  const valid = enriched.filter((p) => !p.isZeroDistance && p.dotProduct !== null);
+  const maxDot = valid.length > 0 ? Math.max(...valid.map((p) => p.dotProduct)) : null;
+  const minPhiDeg = valid.length > 0 ? Math.min(...valid.map((p) => p.phiDeg)) : null;
+
+  const pockets = enriched.map((p) => ({
+    ...p,
+    isBestAligned:
+      !p.isZeroDistance &&
+      p.dotProduct !== null &&
+      maxDot !== null &&
+      Math.abs(p.dotProduct - maxDot) <= 1e-6
+  }));
+
+  const atPocket = pockets.find((p) => p.isZeroDistance);
+
+  return {
+    dTheta,
+    pockets,
+    bestPocketIds: pockets.filter((p) => p.isBestAligned).map((p) => p.id),
+    maxDot,
+    minPhiDeg,
+    coinAtPocketId: atPocket ? atPocket.id : null
+  };
+}
+
 export {
   add as addVectors,
   subtract as subtractVectors,
   scale as scaleVector,
   l2Norm,
   transformPoint,
-  get2DRotationMatrix
+  get2DRotationMatrix,
+  dot,
+  vectorAngle
 };

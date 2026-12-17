@@ -155,7 +155,12 @@ function parseInitialSelection() {
     };
   }
   if (lensParam === 'gps' && isLensVisible('gps')) {
-    const validGpsLabs = ['gps-position-vectors', 'gps-signal-time', 'gps-single-satellite'];
+    const validGpsLabs = [
+      'gps-position-vectors',
+      'gps-signal-time',
+      'gps-single-satellite',
+      'gps-trilateration'
+    ];
     return {
       lens: 'gps',
       step: 1,
@@ -194,7 +199,7 @@ function parseInitialSelection() {
   };
 }
 
-function syncUrlForModule(selection) {
+function syncUrlForModule(selection, push = false) {
   const url = new URL(window.location.href);
   url.searchParams.delete('view');
   if (selection.lens === 'sports') {
@@ -218,7 +223,14 @@ function syncUrlForModule(selection) {
     url.searchParams.set('step', String(selection.step || 1));
     url.searchParams.delete('lab');
   }
-  window.history.replaceState({}, '', url.toString());
+  const nextUrl = url.toString();
+  if (nextUrl !== window.location.href) {
+    if (push) {
+      window.history.pushState({}, '', nextUrl);
+    } else {
+      window.history.replaceState({}, '', nextUrl);
+    }
+  }
 }
 
 export default function App() {
@@ -291,7 +303,7 @@ export default function App() {
     } else if (nextSelection.lab) {
       localStorage.setItem('mathlens_lab', nextSelection.lab);
     }
-    syncUrlForModule(nextSelection);
+    syncUrlForModule(nextSelection, true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -354,13 +366,16 @@ export default function App() {
       setNavHistory((prev) => [...prev, { view, selection }]);
       const url = new URL(window.location.href);
       if (view === 'module') {
-        syncUrlForModule(selection);
+        syncUrlForModule(selection, true);
       } else {
         url.searchParams.set('view', view);
         url.searchParams.delete('step');
         url.searchParams.delete('lens');
         url.searchParams.delete('lab');
-        window.history.replaceState({}, '', url.toString());
+        const nextUrl = url.toString();
+        if (nextUrl !== window.location.href) {
+          window.history.pushState({}, '', nextUrl);
+        }
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
@@ -393,6 +408,27 @@ export default function App() {
       handleSelectView('home');
     }
   }, [navHistory, handleSelectView]);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      const viewParam = params.get('view');
+      if (viewParam && ['home', 'module', 'learn', 'about', 'contact'].includes(viewParam)) {
+        setCurrentView(viewParam);
+        if (viewParam === 'module') {
+          setSelection(parseInitialSelection());
+        }
+      } else if (params.get('step') || params.get('lab') || params.get('lens')) {
+        setCurrentView('module');
+        setSelection(parseInitialSelection());
+      } else {
+        setCurrentView('home');
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);

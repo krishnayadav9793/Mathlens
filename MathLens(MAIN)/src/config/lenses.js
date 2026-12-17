@@ -35,9 +35,9 @@ export const LENSES = [
     id: 'gps',
     name: 'GPSLens',
     shortName: 'GPSLens',
-    tagline: 'Vectors, Signal Time & Satellite Loci',
+    tagline: 'Vectors, Signal Time & Trilateration',
     description:
-      'Explore 2D position vectors, speed-of-light signal travel time, timing error sensitivity, and single-satellite circle loci.',
+      'Explore 2D position vectors, speed-of-light signal travel time, single-satellite circle loci, and multi-satellite trilateration.',
     icon: Compass,
     accent: 'var(--accent-primary, #C59B67)'
   }

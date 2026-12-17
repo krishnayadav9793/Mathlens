@@ -61,17 +61,19 @@ export const SPORT_FEATURES = [
     category: 'sport-games',
     categoryLabel: 'SportLens • Vector Geometry',
     iconName: 'Target',
-    formula: 'd = C - S,  d̂ = d / ‖d‖₂,  dθ = R(θ)d₀,  Cₙ = C₀ + n dθ',
-    rawFormula: '\\mathbf{d} = C - S, \\quad \\hat{\\mathbf{d}} = \\frac{\\mathbf{d}}{\\|\\mathbf{d}\\|_2}, \\quad d_\\theta = R(\\theta)d_0, \\quad C_n = C_0 + n d_\\theta',
+    formula: 'd = C - S,  d̂ = d / ‖d‖₂,  θᵢ = atan2(dᵢy, dᵢx),  cos φᵢ = d̂ᵢ · d_θ',
+    rawFormula: '\\mathbf{d}_i = P_i - C, \\quad \\hat{\\mathbf{d}}_i = \\frac{\\mathbf{d}_i}{\\|\\mathbf{d}_i\\|_2}, \\quad \\cos\\phi_i = \\hat{\\mathbf{d}}_i \\cdot \\mathbf{d}_\\theta',
     summary:
-      'Explore coordinate vectors, vector subtraction, Euclidean distance, vector addition, and rotation matrices to describe striker and coin movement on a carrom board.',
+      'Explore coordinate vectors, vector subtraction, Euclidean distance, vector addition, rotation matrices, pocket direction angles, and dot-product pocket alignment on a carrom board.',
     concepts: [
       'Carrom Board as a 10×10 Coordinate Plane',
       'Coin and Striker Position Vectors',
       'Relative Displacement d = C − S',
       'Euclidean Distance and Unit Direction Vectors',
       'Vector Addition for Coin Movement',
-      'Rotation Matrices for Direction of Motion'
+      'Rotation Matrices for Direction of Motion',
+      'Pocket Direction Vectors & Quadrant Angles (atan2)',
+      'Dot-Product Alignment & Best Pocket Selection'
     ],
     keywords: [
       'carrom',

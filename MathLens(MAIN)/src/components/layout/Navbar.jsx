@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  GraduationCap,
-  Binary,
   Sun,
   Moon,
   PanelRight,
@@ -13,9 +11,9 @@ import { getFeatureByStep, FEATURES, TOTAL_VISIBLE_LABS } from '../../config/fea
 
 /**
  * Navbar — Elegant Single-Row Top Navigation Bar
- * Left: MathLens + LAB badge (no standalone logo icon, no ModulesB17 text)
- * Center: Overview, Curriculum, Workspace, About
- * Right: Track Switcher, Search (⌘K), Theme Toggle, Modules Rail Trigger
+ * Left: MathLens
+ * Center: Overview, Curriculum, Workspace, About, Contact
+ * Right: Theme Toggle, Modules Rail Trigger
  */
 export default function Navbar({
   currentView,
@@ -24,17 +22,12 @@ export default function Navbar({
   activeFeature: activeFeatureProp,
   onSelectStep,
   onSelectFeature,
-  currentLevel = 'basic',
-  onSelectLevel,
-  onOpenLevelModal,
   theme = 'light',
   onToggleTheme,
-  onOpenCommandPalette,
   onToggleRightRail,
   isRightRailOpen
 }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const isAdvanced = currentLevel === 'advanced';
   const activeFeature = activeFeatureProp || getFeatureByStep(currentStep) || FEATURES[0];
 
   const handleNavClick = (viewAction) => {
@@ -107,29 +100,8 @@ export default function Navbar({
 
         
 
-        {/* 3. RIGHT SECTION: Track Selector, Theme, Right Rail Toggle */}
+        {/* 3. RIGHT SECTION: Theme, Right Rail Toggle */}
         <div className="navbar-actions-group">
-          {/* Mathematical Track Toggle Button (Hides inactive, toggles on click) */}
-          <button
-            type="button"
-            className="navbar-action-btn navbar-track-toggle-btn"
-            onClick={() => onSelectLevel && onSelectLevel(isAdvanced ? 'basic' : 'advanced')}
-            title={`Active Track: ${isAdvanced ? 'Advanced' : 'Basic'} — Click to switch to ${isAdvanced ? 'Basic' : 'Advanced'}`}
-            aria-label={`Active track: ${isAdvanced ? 'Advanced' : 'Basic'}. Click to switch.`}
-          >
-            {isAdvanced ? (
-              <>
-                <Binary size={13} className="navbar-action-icon" aria-hidden="true" />
-                <span className="navbar-track-label">Advanced</span>
-              </>
-            ) : (
-              <>
-                <GraduationCap size={13} className="navbar-action-icon" aria-hidden="true" />
-                <span className="navbar-track-label">Basic</span>
-              </>
-            )}
-          </button>
-
           {/* Theme Toggle (Light / Dark) */}
           <button
             type="button"
@@ -230,27 +202,6 @@ export default function Navbar({
               <div className="navbar-mobile-divider" />
 
               <div className="navbar-mobile-actions">
-                <button
-                  type="button"
-                  className="navbar-mobile-track-toggle-btn"
-                  onClick={() => {
-                    onSelectLevel && onSelectLevel(isAdvanced ? 'basic' : 'advanced');
-                    setIsMobileMenuOpen(false);
-                  }}
-                  title="Tap to switch track"
-                >
-                  {isAdvanced ? (
-                    <>
-                      <Binary size={15} />
-                      <span>Track: <strong>Advanced</strong> (Tap to switch to Basic)</span>
-                    </>
-                  ) : (
-                    <>
-                      <GraduationCap size={15} />
-                      <span>Track: <strong>Basic</strong> (Tap to switch to Advanced)</span>
-                    </>
-                  )}
-                </button>
                 {onToggleRightRail && (
                   <button
                     type="button"

@@ -113,6 +113,42 @@ export const GPS_DOCUMENTATION = {
       { symbol: 'r', name: 'Measured Distance', meaning: 'Circle radius (default 3 abstract units).' },
       { symbol: '\\theta', name: 'Angle Parameter', meaning: 'Parametric angle in radians along the circle circumference.' }
     ]
+  },
+
+  'gps-trilateration': {
+    code: 'GPS 04',
+    title: 'Multiple Satellites & Trilateration',
+    category: 'GPSLens • Circle Intersection',
+    oneLiner:
+      'Determine a unique 2D receiver position by intersecting distance circles from multiple satellites using simultaneous equations.',
+    formula:
+      '(x - x_1)^2 + (y - y_1)^2 = r_1^2, \\quad (x - x_2)^2 + (y - y_2)^2 = r_2^2, \\quad (x - x_3)^2 + (y - y_3)^2 = r_3^2',
+    whatIsThis:
+      'Trilateration determines a receiver position from known satellite coordinates and measured distances. Adding satellites one by one reduces the solution set from infinitely many points on one circle, to two intersection points for two satellites, and finally to one unique common point when a third non-collinear satellite is added.',
+    whyNeedIt:
+      'In the PDF reference configuration S1 = (0, 0), S2 = (6, 0), S3 = (0, 8) with distance 5 units from each, two satellites leave two candidates (3, 4) and (3, -4). A third satellite eliminates the false candidate (3, -4) and isolates (3, 4).',
+    howItWorks: [
+      {
+        step: 1,
+        title: 'Start with Satellite S1',
+        description: 'One distance r1 = 5 from S1 = (0, 0) forms a single circle of infinitely many valid positions.'
+      },
+      {
+        step: 2,
+        title: 'Add Satellite S2',
+        description: 'Intersecting (x - 0)^2 + y^2 = 25 and (x - 6)^2 + y^2 = 25 yields two candidate points: (3, 4) and (3, -4).'
+      },
+      {
+        step: 3,
+        title: 'Add Satellite S3',
+        description: 'Adding (x - 0)^2 + (y - 8)^2 = 25 selects the unique common intersection (3, 4).'
+      }
+    ],
+    symbols: [
+      { symbol: 'S_1, S_2, S_3', name: 'Satellite Positions', meaning: 'Known 2D satellite coordinates (0,0), (6,0), and (0,8) in the default example.' },
+      { symbol: 'r_i', name: 'Measured Distances', meaning: 'Euclidean distance from satellite S_i to the receiver.' },
+      { symbol: '(x, y)', name: 'Common Solution', meaning: 'Receiver coordinate satisfying all active circle equations simultaneously.' }
+    ]
   }
 };
 

@@ -4,6 +4,8 @@ import {
   Navigation,
   MoveRight,
   RotateCw,
+  Target,
+  Sparkles,
   ChevronLeft,
   ChevronRight,
   GraduationCap,
@@ -13,6 +15,8 @@ import Step1CoordinateBoard from './steps/Step1CoordinateBoard';
 import Step2DirectionVector from './steps/Step2DirectionVector';
 import Step3VectorMovement from './steps/Step3VectorMovement';
 import Step4RotationMatrix from './steps/Step4RotationMatrix';
+import Step5PocketDirections from './steps/Step5PocketDirections';
+import Step6DotProductAlignment from './steps/Step6DotProductAlignment';
 import './CarromLens.css';
 
 const CARROM_STEPS = [
@@ -55,6 +59,26 @@ const CARROM_STEPS = [
       'Turn the initial movement vector [1, 0] or [0, 1] by any angle θ using a 2×2 rotation matrix R(θ), and watch the coin step along the rotated direction.',
     advancedSummary:
       'Compute d_θ = R(θ)d₀ with R(θ) = [[cos θ, −sin θ], [sin θ, cos θ]] and trace successive positions Cₙ = C₀ + n d_θ within [0, 10]².'
+  },
+  {
+    id: 5,
+    shortTitle: '5. Pocket Directions',
+    title: 'Step 5: In Which Pocket Can the Coin Go?',
+    icon: Target,
+    basicSummary:
+      'Compute the direction vector, Euclidean distance, unit direction, and angle from the coin to all four corner pockets, and compare the nearest and farthest targets.',
+    advancedSummary:
+      'For each corner pocket Pᵢ, compute dᵢ = Pᵢ − C, Dᵢ = ‖dᵢ‖₂, unit vector d̂ᵢ = dᵢ / ‖dᵢ‖₂, and quadrant-accurate direction angle θᵢ = atan2(dᵢy, dᵢx).'
+  },
+  {
+    id: 6,
+    shortTitle: '6. Dot Product Alignment',
+    title: 'Step 6: Identify the Best-Aligned Pocket Using Dot Product',
+    icon: Sparkles,
+    basicSummary:
+      'Pick a movement angle θ and use the dot product between the rotated direction d_θ and each pocket direction d̂ᵢ to find which pocket aligns best.',
+    advancedSummary:
+      'Evaluate cos φᵢ = d̂ᵢ · d_θ and φᵢ = cos⁻¹(d̂ᵢ · d_θ) across all pockets, highlighting the pocket(s) maximizing alignment d̂ᵢ · d_θ.'
   }
 ];
 
@@ -141,11 +165,11 @@ export default function CarromLensModule({ level: controlledLevel, isAdvanced: p
 
         <p className="step-description carrom-header-desc">
           Explore how position vectors, vector subtraction, Euclidean norms, unit direction vectors, vector
-          addition, and rotation matrices describe coin and striker motion on a 10 × 10 carrom board.
+          addition, rotation matrices, pocket directions, and dot-product alignment describe coin and striker motion on a 10 × 10 carrom board.
         </p>
 
-        {/* 4-Step Interactive Tab Bar */}
-        <div className="carrom-stepper-bar" role="tablist" aria-label="CarromLens 4-step lesson sequence">
+        {/* 6-Step Interactive Tab Bar */}
+        <div className="carrom-stepper-bar" role="tablist" aria-label="CarromLens 6-step lesson sequence">
           {CARROM_STEPS.map((st) => {
             const Icon = st.icon;
             const isActive = lessonStep === st.id;
@@ -209,6 +233,8 @@ export default function CarromLensModule({ level: controlledLevel, isAdvanced: p
         {lessonStep === 2 && <Step2DirectionVector isAdvanced={isAdvanced} />}
         {lessonStep === 3 && <Step3VectorMovement isAdvanced={isAdvanced} />}
         {lessonStep === 4 && <Step4RotationMatrix isAdvanced={isAdvanced} />}
+        {lessonStep === 5 && <Step5PocketDirections isAdvanced={isAdvanced} />}
+        {lessonStep === 6 && <Step6DotProductAlignment isAdvanced={isAdvanced} />}
       </div>
 
       {/* Bottom Internal Lesson Step Navigation */}
