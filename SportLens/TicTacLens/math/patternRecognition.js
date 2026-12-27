@@ -397,3 +397,106 @@ export function computeSlidingMaskScores(largeMatrix, mask) {
     maskTargetSum,
   };
 }
+
+// Four directional kernels
+export const DIRECTIONAL_KERNELS = [
+  {
+    id: "horizontal",
+    name: "Horizontal",
+    matrix: [[1, 1, 1]],
+  },
+  {
+    id: "vertical",
+    name: "Vertical",
+    matrix: [[1], [1], [1]],
+  },
+  {
+    id: "principal-diagonal",
+    name: "Principal diagonal",
+    matrix: [
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, 0, 1],
+    ],
+  },
+  {
+    id: "opposite-diagonal",
+    name: "Opposite diagonal",
+    matrix: [
+      [0, 0, 1],
+      [0, 1, 0],
+      [1, 0, 0],
+    ],
+  },
+];
+
+// Build the Toeplitz window matrix
+export function buildToeplitzWindowMatrix(inputLength, kernel) {
+  const kernelLength = kernel?.length || 0;
+
+  if (
+    !Number.isInteger(inputLength) ||
+    !Array.isArray(kernel) ||
+    inputLength < 0 ||
+    kernelLength < 1
+  ) {
+    throw new Error(
+      "Input length must be non-negative and kernel must be non-empty."
+    );
+  }
+
+  if (kernelLength > inputLength) return [];
+
+  return Array.from(
+    { length: inputLength - kernelLength + 1 },
+    (_, start) =>
+      Array.from({ length: inputLength }, (_, i) =>
+        i >= start && i < start + kernelLength
+          ? kernel[i - start]
+          : 0
+      )
+  );
+}
+
+// One-dimensional sliding kernel
+export function computeSlidingVectorScores(input, kernel) {
+  if (
+    !Array.isArray(input) ||
+    !Array.isArray(kernel) ||
+    kernel.length === 0
+  ) {
+    throw new Error("Input and kernel must be non-empty arrays.");
+  }
+
+  if (kernel.length > input.length) return [];
+
+  return Array.from(
+    { length: input.length - kernel.length + 1 },
+    (_, start) =>
+      kernel.reduce(
+        (sum, value, offset) =>
+          sum + value * (input[start + offset] ?? 0),
+        0
+      )
+  );
+}
+
+// Two-dimensional cross-correlation.
+// The kernel is NOT flipped.
+export function crossCorrelate2D(input, kernel) {
+  return computeSlidingMaskScores(input, kernel);
+}
+
+// Return all complete X/O pattern matches
+export function getCompletePatternMatches(scan) {
+  const activeCells =
+    scan?.maskTargetSum > 0 ? scan.maskTargetSum : 0;
+
+  if (!activeCells) return [];
+
+  return (scan.positions || []).filter(
+    (position) =>
+      Math.abs(position.score) === activeCells
+  );
+}
+

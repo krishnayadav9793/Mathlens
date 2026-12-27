@@ -17,6 +17,11 @@ import {
   buildCombinedPatternMatrix,
   multiplyMatrixVector,
   computeSlidingMaskScores,
+  DIRECTIONAL_KERNELS,
+  buildToeplitzWindowMatrix,
+  computeSlidingVectorScores,
+  crossCorrelate2D,
+  getCompletePatternMatches,
 } from "../math/patternRecognition.js";
 
 test("Module II generates exact 8 ordered 3x3 pattern masks P1..P8", () => {
