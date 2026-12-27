@@ -19,6 +19,7 @@ import StepThreeMaskBuilder from "./steps/StepThreeMaskBuilder";
 import StepFourPatternMethods from "./steps/StepFourPatternMethods";
 import StepFiveMatrixVector from "./steps/StepFiveMatrixVector";
 import StepSixSlidingMask from "./steps/StepSixSlidingMask";
+import StepSevenCustomPatterns from "./steps/StepSevenCustomPatterns";
 import {
   PLACEMENT_MODES,
   TICTAC_STEPS,
@@ -532,7 +533,10 @@ export default function TicTacLensModule({ level: controlledLevel }) {
           <StepFiveMatrixVector isAdvanced={isAdvanced} />
         )}
         {lessonStep === 6 && (
-          <StepSixSlidingMask isAdvanced={isAdvanced} />
+          <StepSixSlidingMask isAdvanced={isAdvanced} /> 
+        )}
+        {lessonStep === 7 && (
+          <StepSevenCustomPatterns isAdvanced={isAdvanced} />
         )}
       </div>
     </div>
