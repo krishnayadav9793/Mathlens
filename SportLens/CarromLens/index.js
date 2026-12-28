@@ -10,4 +10,7 @@ export { default as Step7PocketEntry } from './steps/Step7PocketEntry.jsx';
 export { default as Module2Step1Reflection } from './steps/Module2Step1Reflection.jsx';
 export { default as Module2Step2BoundaryStrike } from './steps/Module2Step2BoundaryStrike.jsx';
 export { default as Module2Step3MultipleRebounds } from './steps/Module2Step3MultipleRebounds.jsx';
+export { default as Module3Step1ReflectionPatterns } from './steps/Module3Step1ReflectionPatterns.jsx';
+export { default as Module3Step2TrajectoryPatterns } from './steps/Module3Step2TrajectoryPatterns.jsx';
+export { default as Module3Step3UnfoldedBoard } from './steps/Module3Step3UnfoldedBoard.jsx';
 export * from './math/carrom.js';
