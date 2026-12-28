@@ -1,0 +1,8 @@
+{
+  "name": "@mathlens/logo-lens",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test/run-tests.mjs"
+  }
+}

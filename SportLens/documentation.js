@@ -3,7 +3,7 @@ import { RUBRICS_DOCUMENTATION } from './RubikLens/constants/documentation.js';
 export const CARROM_DOCUMENTATION = {
   code: 'Sport 02',
   title: 'CarromLens — Exploring Linear Algebra Through Carrom',
-  category: 'SportLens • Vector Geometry',
+  category: 'GameLens • Vector Geometry',
   oneLiner:
     'Use coordinate, displacement, and rotation vectors to describe a striker’s aim and a coin’s movement on a carrom board.',
   formula:
@@ -115,7 +115,7 @@ export const CARROM_DOCUMENTATION = {
 export const TICTAC_DOCUMENTATION = {
   code: 'Sport 03',
   title: 'TicTacLens — Matrix Representation & Addition on a Game Board',
-  category: 'SportLens • Board & Pattern Matrix',
+  category: 'GameLens • Board & Pattern Matrix',
   oneLiner:
     'Encode Tic-Tac-Toe moves as matrices and track the live board state through matrix addition.',
   formula: 'A_n = A_0 + M_1 + M_2 + \\dots + M_n, \\quad X = 1, \\; O = -1, \\; \\text{Empty} = 0',

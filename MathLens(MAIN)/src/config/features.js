@@ -28,6 +28,13 @@ import {
   GPS_VISIBLE_CATEGORIES,
   GPS_COMING_SOON
 } from '../../../GPSLens/registry.js';
+import {
+  LOGO_CATEGORIES,
+  LOGO_FEATURES,
+  LOGO_VISIBLE_FEATURES,
+  LOGO_VISIBLE_CATEGORIES,
+  LOGO_COMING_SOON
+} from '../../../LogoLens/registry.js';
 import { resolveIcon } from '../../../shared/ui/iconMap.js';
 import { isLensVisible } from './lenses.js';
 
@@ -47,14 +54,16 @@ export const CATEGORIES = [
   ...MATRIX_CATEGORIES.map(hydrateCategory),
   ...SPORT_CATEGORIES.map(hydrateCategory),
   ...ART_CATEGORIES.map(hydrateCategory),
-  ...GPS_CATEGORIES.map(hydrateCategory)
+  ...GPS_CATEGORIES.map(hydrateCategory),
+  ...LOGO_CATEGORIES.map(hydrateCategory)
 ];
 
 export const FEATURES = [
   ...MATRIX_FEATURES.map(hydrateFeature),
   ...SPORT_FEATURES.map(hydrateFeature),
   ...ART_FEATURES.map(hydrateFeature),
-  ...GPS_FEATURES.map(hydrateFeature)
+  ...GPS_FEATURES.map(hydrateFeature),
+  ...LOGO_FEATURES.map(hydrateFeature)
 ];
 
 export const MAX_VISIBLE_STEP = MATRIX_MAX_VISIBLE_STEP;
@@ -63,14 +72,16 @@ export const VISIBLE_FEATURES = [
   ...(isLensVisible('matrix') ? MATRIX_VISIBLE_FEATURES.map(hydrateFeature) : []),
   ...(isLensVisible('sports') ? SPORT_VISIBLE_FEATURES.map(hydrateFeature) : []),
   ...(isLensVisible('art') ? ART_VISIBLE_FEATURES.map(hydrateFeature) : []),
-  ...(isLensVisible('gps') ? GPS_VISIBLE_FEATURES.map(hydrateFeature) : [])
+  ...(isLensVisible('gps') ? GPS_VISIBLE_FEATURES.map(hydrateFeature) : []),
+  ...(isLensVisible('logo') ? LOGO_VISIBLE_FEATURES.map(hydrateFeature) : [])
 ];
 
 export const VISIBLE_CATEGORIES = [
   ...(isLensVisible('matrix') ? MATRIX_VISIBLE_CATEGORIES.map(hydrateCategory) : []),
   ...(isLensVisible('sports') ? SPORT_VISIBLE_CATEGORIES.map(hydrateCategory) : []),
   ...(isLensVisible('art') ? ART_VISIBLE_CATEGORIES.map(hydrateCategory) : []),
-  ...(isLensVisible('gps') ? GPS_VISIBLE_CATEGORIES.map(hydrateCategory) : [])
+  ...(isLensVisible('gps') ? GPS_VISIBLE_CATEGORIES.map(hydrateCategory) : []),
+  ...(isLensVisible('logo') ? LOGO_VISIBLE_CATEGORIES.map(hydrateCategory) : [])
 ];
 
 export const TOTAL_VISIBLE_LABS = VISIBLE_FEATURES.length;
@@ -80,7 +91,8 @@ export const COMING_SOON_TOPICS = [
   ...MATRIX_COMING_SOON,
   ...SPORT_COMING_SOON,
   ...ART_COMING_SOON,
-  ...GPS_COMING_SOON
+  ...GPS_COMING_SOON,
+  ...LOGO_COMING_SOON
 ].map((item) => ({
   ...item,
   icon: resolveIcon(item.iconName, Sparkles)
@@ -141,6 +153,13 @@ export function getFeatureBySelection({ lens = 'matrix', step = 1, lab = null } 
     return (
       gpsFeatures.find((f) => f.id === lab || f.labId === lab || f.slug === lab) ||
       gpsFeatures[0]
+    );
+  }
+  if (lens === 'logo' && isLensVisible('logo')) {
+    const logoFeatures = FEATURES.filter((f) => f.lens === 'logo');
+    return (
+      logoFeatures.find((f) => f.id === lab || f.labId === lab || f.slug === lab) ||
+      logoFeatures[0]
     );
   }
   const clampedStep = Math.min(MAX_VISIBLE_STEP, Math.max(1, Number(step) || 1));
