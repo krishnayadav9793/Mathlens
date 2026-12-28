@@ -24,6 +24,9 @@ import Step7PocketEntry from './steps/Step7PocketEntry';
 import Module2Step1Reflection from './steps/Module2Step1Reflection';
 import Module2Step2BoundaryStrike from './steps/Module2Step2BoundaryStrike';
 import Module2Step3MultipleRebounds from './steps/Module2Step3MultipleRebounds';
+import Module3Step1ReflectionPatterns from './steps/Module3Step1ReflectionPatterns';
+import Module3Step2TrajectoryPatterns from './steps/Module3Step2TrajectoryPatterns';
+import Module3Step3UnfoldedBoard from './steps/Module3Step3UnfoldedBoard';
 import './CarromLens.css';
 
 const CARROM_STEPS = [
@@ -130,6 +133,39 @@ const CARROM_STEPS = [
       'Watch the coin bounce across multiple walls and see how each bounce multiplies reflection matrices together.',
     advancedSummary:
       'Compute successive forward boundary intersections, apply M₁, M₂, …, Mₖ, and inspect cumulative matrix M_cum = Mₖ⋯M₁ (e.g. M_h M_v = −I).'
+  },
+  {
+    id: 11,
+    module: 3,
+    shortTitle: 'M3.1 Reflection Patterns',
+    title: 'Module 3, Step 1: Recognize Patterns in Successive Reflection Matrices',
+    icon: Sparkles,
+    basicSummary:
+      'Build sequences of vertical and horizontal bounces to see why two identical bounces cancel out and order does not matter.',
+    advancedSummary:
+      'Discover M_v² = I, M_h² = I, M_v M_h = M_h M_v = −I, and d_final = [(−1)^m a, (−1)^n b]^T.'
+  },
+  {
+    id: 12,
+    module: 3,
+    shortTitle: 'M3.2 Trajectory Patterns',
+    title: 'Module 3, Step 2: Discover Geometrical Patterns in Trajectories',
+    icon: Repeat,
+    basicSummary:
+      'Explore symmetric, periodic, and non-periodic bounce patterns on a pocket-free board and learn what periodic motion truly means.',
+    advancedSummary:
+      'Compare trajectories across angles and starting positions; verify complete state periodicity (C = C₀ AND d = d₀).'
+  },
+  {
+    id: 13,
+    module: 3,
+    shortTitle: 'M3.3 Unfolded Prediction',
+    title: 'Module 3, Step 3: Predict Periodicity Using Unfolded Boards & Slopes',
+    icon: Target,
+    basicSummary:
+      'Unfold the carrom board like a mirror grid to predict whether a shot repeats using rational vs. irrational slopes.',
+    advancedSummary:
+      'Map trajectories onto unfolded lattice C_{p,q} = [x₀+20p, y₀+20q] with slope m = q/p and exact reflection counts 2(|p|+|q|).'
   }
 ];
 
@@ -290,6 +326,9 @@ export default function CarromLensModule({ level: controlledLevel, isAdvanced: p
         {lessonStep === 8 && <Module2Step1Reflection isAdvanced={isAdvanced} />}
         {lessonStep === 9 && <Module2Step2BoundaryStrike isAdvanced={isAdvanced} />}
         {lessonStep === 10 && <Module2Step3MultipleRebounds isAdvanced={isAdvanced} />}
+        {lessonStep === 11 && <Module3Step1ReflectionPatterns isAdvanced={isAdvanced} />}
+        {lessonStep === 12 && <Module3Step2TrajectoryPatterns isAdvanced={isAdvanced} />}
+        {lessonStep === 13 && <Module3Step3UnfoldedBoard isAdvanced={isAdvanced} />}
       </div>
 
       {/* Bottom Internal Lesson Step Navigation */}

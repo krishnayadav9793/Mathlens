@@ -18,7 +18,10 @@ import {
   computeBoundaryReflection,
   computeSingleReboundTrajectory,
   computeMultiReboundTrajectory,
-  multiplyMatrices2x2
+  multiplyMatrices2x2,
+  evaluateReflectionSequence,
+  analyzeTrajectoryPeriodicity,
+  predictUnfoldedPeriodicity
 } from '../math/carrom.js';
 
 let passed = 0;
@@ -210,6 +213,27 @@ const cornerHit = computeSingleReboundTrajectory([5, 5], 45);
 assert(cornerHit.hit.boundaryType === 'corner', 'Module 2 Step 3: [5,5] at 45 deg detects corner collision');
 const mhMv = multiplyMatrices2x2([[1, 0], [0, -1]], [[-1, 0], [0, 1]]);
 assert(mhMv[0][0] === -1 && mhMv[1][1] === -1, 'multiplyMatrices2x2 computes M_h * M_v = -I');
+
+// Module 3, Step 1: Reflection sequence parity & group laws
+const seqVV = evaluateReflectionSequence([3, 2], ['V', 'V']);
+assert(seqVV.isIdentity && seqVV.finalVector[0] === 3 && seqVV.finalVector[1] === 2, 'Module 3 Step 1: V->V = I');
+const seqVH = evaluateReflectionSequence([3, 2], ['V', 'H']);
+const seqHV = evaluateReflectionSequence([3, 2], ['H', 'V']);
+assert(seqVH.isNegativeIdentity && seqHV.isNegativeIdentity && seqVH.finalVector[0] === -3 && seqVH.finalVector[1] === -2, 'Module 3 Step 1: V->H == H->V == -I');
+
+// Module 3, Step 2: Periodicity check (C=[5,5], theta=0 deg)
+const perHoriz = analyzeTrajectoryPeriodicity([5, 5], 0, 4);
+assert(perHoriz.isPeriodicWithinWindow && perHoriz.periodicAtStep === 2, 'Module 3 Step 2: horizontal (5,5) repeats complete state at step 2');
+
+// Module 3, Step 3: Unfolded lattice prediction
+const predHalf = predictUnfoldedPeriodicity([5, 5], { kind: 'rational', p: 2, q: 1 });
+assert(predHalf.classification === 'periodic' && predHalf.p === 2 && predHalf.q === 1, 'Module 3 Step 3: m=1/2 gives p=2, q=1');
+assert(predHalf.verticalReflections === 4 && predHalf.horizontalReflections === 2 && predHalf.totalReflections === 6, 'Module 3 Step 3: m=1/2 predicts 4V + 2H = 6 reflections');
+assert(predHalf.targetLatticePoint[0] === 45 && predHalf.targetLatticePoint[1] === 25, 'Module 3 Step 3: m=1/2 hits (45, 25)');
+const predIrr = predictUnfoldedPeriodicity([5, 5], { kind: 'irrational', value: Math.SQRT2, label: '√2' });
+assert(predIrr.classification === 'non-periodic', 'Module 3 Step 3: irrational sqrt(2) classified non-periodic');
+const predNum = predictUnfoldedPeriodicity([5, 5], { kind: 'numeric', value: 1.4142 });
+assert(predNum.classification === 'inconclusive', 'Module 3 Step 3: decimal approximation classified inconclusive');
 
 console.log(`\nResults: ${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

@@ -86,7 +86,8 @@ export default function CarromBoard({
   pocketCaptureRadius = null,
   projectionTarget = null,
   reboundSegments = null,
-  reflectionDemo = null
+  reflectionDemo = null,
+  hidePockets = false
 }) {
   const svgRef = useRef(null);
   const [draggingTarget, setDraggingTarget] = useState(null); // 'coin' | 'striker' | null
@@ -492,7 +493,7 @@ export default function CarromBoard({
         </text>
 
         {/* Four Corner Pockets: P1=[0,10], P2=[10,10], P3=[0,0], P4=[10,0] */}
-        {CARROM_POCKETS.map((pocket) => {
+        {!hidePockets && CARROM_POCKETS.map((pocket) => {
           const px = toSvgX(pocket.position[0]);
           const py = toSvgY(pocket.position[1]);
           const labelX = pocket.position[0] === 0 ? px + 22 : px - 22;
