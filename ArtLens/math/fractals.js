@@ -15,16 +15,16 @@ import {
 } from './patternTransforms.js';
 
 export const FRACTAL_LEVEL_COLORS = [
-  '#8B5E3C',
-  '#3B82F6',
-  '#10B981',
-  '#14B8A6',
-  '#059669',
-  '#6366F1',
-  '#8B5CF6',
-  '#EC4899',
-  '#F59E0B',
-  '#06B6D4'
+  '#C48349',
+  '#4C95F8',
+  '#34D399',
+  '#2DD4BF',
+  '#38BDF8',
+  '#A78BFA',
+  '#F472B6',
+  '#F2AC57',
+  '#0EA5E9',
+  '#10B981'
 ];
 
 export function segmentToMatrix(p0, p1) {
@@ -258,8 +258,8 @@ export function generateKochFractal({
     snowflakeArea,
     bounds:
       mode === 'curve'
-        ? { minX: -0.25, maxX: 3.25, minY: -0.35, maxY: 1.35 }
-        : { minX: -0.55, maxX: 3.55, minY: -1.15, maxY: h + 0.5 }
+        ? { minX: 0, maxX: 3, minY: 0, maxY: Math.sqrt(3) / 2 }
+        : { minX: 0, maxX: 3, minY: -Math.sqrt(3) / 2, maxY: h }
   };
 }
 

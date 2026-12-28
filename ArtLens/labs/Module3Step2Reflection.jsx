@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import {
   FlipHorizontal2,
   Sliders,
@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { MathView } from '../../shared/ui/MathView.jsx';
 import ArtSlider from '../components/ArtSlider.jsx';
+import { stabilizeSymmetricBound } from '../utils/gridViewport.js';
 import { formatCoord } from '../math/shapes.js';
 import {
   generateReflectionPattern,
@@ -116,10 +117,13 @@ export default function Module3Step2Reflection({ isAdvanced = false }) {
     return pattern.shapes;
   }, [pattern.shapes, stageView]);
 
-  const bound = useMemo(
-    () => computeSymmetricPatternBound(visibleShapes, { minBound: 3.6, marginRatio: 0.14 }),
-    [visibleShapes]
-  );
+  const boundRef = useRef(5);
+  const bound = useMemo(() => {
+    const raw = computeSymmetricPatternBound(visibleShapes, { minBound: 3.6, marginRatio: 0.02 });
+    const next = stabilizeSymmetricBound(boundRef.current, raw, 4);
+    boundRef.current = next;
+    return next;
+  }, [visibleShapes]);
   const gridTicks = useMemo(() => computeNiceGridTicks(bound), [bound]);
 
   const handleReset = () => {

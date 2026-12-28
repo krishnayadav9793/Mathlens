@@ -18,6 +18,7 @@ import {
   computeMatrixTranslation
 } from '../math/shapeAddition.js';
 import {
+  getRotationMatrix2D,
   getReflectionMatrix2D,
   multiply2x2Matrices,
   determinant2x2,
@@ -27,7 +28,7 @@ import {
   computeSymmetricPatternBound
 } from '../math/patternTransforms.js';
 import {
-  generateFractalTree,
+  generateFractalTree as generateFractalsModuleTree,
   generateKochFractal,
   generateSierpinskiFractal,
   generatePythagorasTree
@@ -49,6 +50,7 @@ import {
   getFractalGridStep
 } from '../math/fractalTree.js';
 import { snapSliderValue, getReadableTextColor } from '../utils/colorContrast.js';
+import { selectAdaptiveGridStep, computeSquareGridViewport, stabilizeSquareGridViewport, stabilizeSymmetricBound } from '../utils/gridViewport.js';
 import { ART_FEATURES, ART_VISIBLE_FEATURES } from '../registry.js';
 import { ART_DOCUMENTATION } from '../documentation.js';
 
@@ -111,13 +113,11 @@ console.log('ArtLens Verification Suite:');
   const latex = formatCoordinateMatrixLatex([[0, 0]], 'A');
   assert(latex.includes('0') && latex.includes('\\mathbb{R}^{2 \\times 1}'), 'LaTeX matrix formats 2 x 1 vector');
 
-  assert(ART_FEATURES.length === 4 && ART_VISIBLE_FEATURES.length === 4, 'Art 01, Art 02, Art 03 & Art 04 registered and visible');
   assert(ART_FEATURES.length === 9 && ART_VISIBLE_FEATURES.length === 9, 'Art 01 through Art 09 registered and visible');
   assert(ART_DOCUMENTATION['basic-shapes'] !== undefined, 'Art 01 documentation exists');
   assert(ART_DOCUMENTATION['shape-addition'] !== undefined, 'Art 02 documentation exists');
   assert(ART_DOCUMENTATION['pattern-transforms'] !== undefined, 'Art 03 documentation exists');
   assert(ART_DOCUMENTATION['fractal-art'] !== undefined, 'Art 04 documentation exists');
-  assert(ART_DOCUMENTATION['fractal-tree'] !== undefined, 'Art 04 documentation exists');
   assert(ART_DOCUMENTATION['koch-snowflake'] !== undefined, 'Art 05 documentation exists');
   assert(ART_DOCUMENTATION['sierpinski-triangle'] !== undefined, 'Art 06 documentation exists');
   assert(ART_DOCUMENTATION['pythagoras-tree'] !== undefined, 'Art 07 documentation exists');
@@ -580,7 +580,7 @@ console.log('ArtLens Verification Suite:');
   );
 
   // Module 4: Fractal Tree (PDF Pages 6-10)
-  const tree1 = generateFractalTree({
+  const tree1 = generateFractalsModuleTree({
     trunkLength: 4,
     leftAngleDeg: 30,
     rightAngleDeg: 30,
@@ -599,7 +599,7 @@ console.log('ArtLens Verification Suite:');
   );
 
   // Disconnected branch check when skipping Operation 1
-  const treeDisconnected = generateFractalTree({ iterations: 2, translateToOriginFirst: false });
+  const treeDisconnected = generateFractalsModuleTree({ iterations: 2, translateToOriginFirst: false });
   const lvl2Child = treeDisconnected.segments.find((s) => s.id === '0LL');
   assert(
     Math.hypot(lvl2Child.p0[0] - treeDisconnected.level1Left.p1[0], lvl2Child.p0[1] - treeDisconnected.level1Left.p1[1]) > 0.5,
@@ -659,6 +659,115 @@ console.log('ArtLens Verification Suite:');
   assert(
     retainRes.totalShapeCount === 7 && replaceRes.totalShapeCount === 4,
     'Module 9 Retain (1+2+4=7) vs Replace (4) construction rules work accurately'
+  );
+
+  // Module 9: 4-rule support for Copy Count slider (k = 1..4)
+  assert(
+    DEFAULT_FRACTAL_RULES.length >= 4,
+    'Module 9 DEFAULT_FRACTAL_RULES supports all 4 copies (k = 1..4)'
+  );
+  const quadRes = runCustomFractalIterations({
+    basePoints: triBase.points,
+    rules: DEFAULT_FRACTAL_RULES.slice(0, 4),
+    iterations: 2,
+    retainParent: false
+  });
+  assert(
+    quadRes.latestShapeCount === 16,
+    'Module 9 k=4 copy rules generate 4^2 = 16 copies at iteration 2'
+  );
+
+  // Adaptive 1-2-5 grid viewport & overflow fitting across Modules 5-9
+  assert(
+    selectAdaptiveGridStep(3.8) === 0.5 &&
+    selectAdaptiveGridStep(12) === 2 &&
+    selectAdaptiveGridStep(40) === 5 &&
+    selectAdaptiveGridStep(140) === 20,
+    'Adaptive 1-2-5 grid step selects clean intervals (0.5, 2, 5, 20)'
+  );
+  const pythViewport = computeSquareGridViewport(
+    generatePythagorasTree({ iterations: 5, angleDeg: 35, baseSize: 4 }).bounds,
+    { minSpan: 8, marginRatio: 0.14 }
+  );
+  assert(
+    pythViewport.xTicks.length >= 4 &&
+    pythViewport.yTicks.length >= 4 &&
+    pythViewport.maxY - pythViewport.minY === pythViewport.maxX - pythViewport.minX,
+    'Module 7 Pythagoras Tree adaptive viewport maintains 1:1 square aspect ratio with clean ticks'
+  );
+
+  const m8Transform = applyCustomAffineTransform([[-1.5, -1.5], [1.5, 2.3]], {
+    sx: 1.8,
+    sy: 1.8,
+    tx: 3.5,
+    ty: 3.5
+  });
+  const m8MaxX = Math.max(...m8Transform.transformedPoints.map((p) => p[0]));
+  const m8Viewport = computeSquareGridViewport(
+    { minX: -5, maxX: Math.max(5, m8MaxX), minY: -5, maxY: 8 },
+    { minSpan: 10.8, marginRatio: 0.08, centerOrigin: true }
+  );
+  assert(
+    m8Viewport.maxX >= m8MaxX && m8Viewport.maxY >= 8,
+    'Module 8 auto-expanding grid contains extreme scaled + translated shape without clipping'
+  );
+
+  // Rich documentation completeness & clean math formatting across Art 01 - Art 09
+  const stripInlineMath = (s) => (typeof s === 'string' ? s.replace(/\$[^$]+\$/g, '') : '');
+  for (const modId of Object.keys(ART_DOCUMENTATION)) {
+    const d = ART_DOCUMENTATION[modId];
+    const hasRichSections = Boolean(
+      d &&
+      Array.isArray(d.subsections) &&
+      d.subsections.length >= 2 &&
+      d.workedExample &&
+      Array.isArray(d.observations) &&
+      d.observations.length >= 2 &&
+      Array.isArray(d.applications) &&
+      d.applications.length >= 2
+    );
+    const proseTexts = [
+      d.oneLiner,
+      d.whatIsThis,
+      d.whyNeedIt,
+      ...(d.subsections || []).map((s) => s.content),
+      ...(d.howItWorks || []).map((h) => `${h.title} ${h.description}`),
+      ...(d.symbols || []).map((sym) => sym.meaning),
+      ...(d.observations || []),
+      ...(d.applications || []).map((a) => a.desc),
+      ...(d.keyTakeaways || []),
+      d.workedExample?.input,
+      d.workedExample?.calculation,
+      d.workedExample?.output
+    ];
+    const noRawCaretOutsideMath = proseTexts.every((t) => !stripInlineMath(t).includes('^'));
+    const plainHeaders = [
+      d.title,
+      d.oneLiner,
+      d.workedExample?.title,
+      ...(d.subsections || []).map((s) => s.title),
+      ...(d.symbols || []).map((sym) => sym.name),
+      ...(d.applications || []).map((a) => a.name)
+    ];
+    const noDollarInHeaders = plainHeaders.every((h) => typeof h !== 'string' || !h.includes('$'));
+    assert(
+      hasRichSections && noRawCaretOutsideMath && noDollarInHeaders,
+      `Documentation complete with clean headings and zero raw carets for ${modId}`
+    );
+  }
+
+  // Stabilized square & symmetric grid hysteresis checks
+  const kCurve0 = generateKochFractal({ mode: 'curve', iterations: 0 });
+  const kCurve4 = generateKochFractal({ mode: 'curve', iterations: 4 });
+  const kvp0 = stabilizeSquareGridViewport(null, kCurve0.bounds, { minSpan: 3.8, marginRatio: 0.14, resetKey: 'curve' });
+  const kvp4 = stabilizeSquareGridViewport(kvp0, kCurve4.bounds, { minSpan: 3.8, marginRatio: 0.14, resetKey: 'curve' });
+  assert(
+    kvp0 === kvp4 && kvp0.minX % kvp0.step === 0 && kvp0.minY % kvp0.step === 0,
+    'Module 5 symmetric square grid stays 100% locked across iterations and aligns cleanly to cell steps'
+  );
+  assert(
+    stabilizeSymmetricBound(6, 5.1, 4.5) === 6 && stabilizeSymmetricBound(6, 5.9, 4.5) > 6,
+    'stabilizeSymmetricBound holds steady during minor drag changes and expands smoothly near bounds'
   );
 }
 

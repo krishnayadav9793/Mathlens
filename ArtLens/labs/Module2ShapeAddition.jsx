@@ -38,16 +38,6 @@ const MODULE2_STEPS = [
   {
     id: 3,
     shortTitle: '3. Reposition via Translation',
-    title: 'Step 3: Reposition Shapes Using Translation',
-    icon: Move,
-    basicSummary:
-      'Move a triangle or polygon across the plane by adding a translation matrix T (repeating displacement [tₓ, tᵧ]ᵀ for each vertex) to its coordinate matrix A: A′ = A + T.',
-    advancedSummary:
-      'Broadcast translation vector t = [tₓ, tᵧ]ᵀ across N columns to form T ∈ ℝ^{2×N} and compute rigid coordinate translation A′ = A + T.'
-  },
-  {
-    id: 3,
-    shortTitle: '3. Reposition via Translation',
     title: 'Step 3: Reposition Shapes Using Translation (A′ = A + T)',
     icon: Move,
     basicSummary:

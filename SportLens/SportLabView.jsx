@@ -22,7 +22,7 @@ export function SportLabView({ labId = 'rubik', level, onSelectLab }) {
         </>
       ) : normalizedId === 'tictac' ? (
         <>
-          <TicTacLensModule />
+          <TicTacLensModule level={level} />
           <div style={{ marginTop: '1.25rem' }}>
             <ModuleDocumentation documentation={TICTAC_DOCUMENTATION} defaultOpen={false} />
           </div>

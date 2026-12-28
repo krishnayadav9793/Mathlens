@@ -4,7 +4,7 @@
  * Reuses vector arithmetic and norms from shared/core/math.
  */
 
-import { add, subtract, scale, normalize } from '../../../shared/core/math/qrDecomposition.js';
+import { add, subtract, scale, normalize, dot, vectorAngle } from '../../../shared/core/math/qrDecomposition.js';
 import { l2Norm } from '../../../shared/core/math/vectorNorms.js';
 import { transformPoint } from '../../../shared/core/math/transforms.js';
 import { get2DRotationMatrix } from '../../RubikLens/utils/rubikCube.js';
@@ -285,11 +285,387 @@ export function computeRotatedTrajectory(initialCoin, rotatedVector, stepCount) 
   };
 }
 
+/**
+ * Returns a human-readable quadrant or axis description for a 2D direction vector.
+ * @param {number} dx
+ * @param {number} dy
+ * @param {number} tol
+ * @returns {string}
+ */
+export function getDirectionQuadrant(dx, dy, tol = ZERO_DISTANCE_EPSILON) {
+  const zeroX = Math.abs(dx) < tol;
+  const zeroY = Math.abs(dy) < tol;
+  if (zeroX && zeroY) return 'At Pocket (0 distance)';
+  if (zeroY) return dx > 0 ? 'Positive x-axis (+x)' : 'Negative x-axis (−x)';
+  if (zeroX) return dy > 0 ? 'Positive y-axis (+y)' : 'Negative y-axis (−y)';
+  if (dx > 0 && dy > 0) return 'Quadrant I (+x, +y)';
+  if (dx < 0 && dy > 0) return 'Quadrant II (−x, +y)';
+  if (dx < 0 && dy < 0) return 'Quadrant III (−x, −y)';
+  return 'Quadrant IV (+x, −y)';
+}
+
+/**
+ * Step 5: Computes direction vectors d_i = P_i - C, L2 distances ||d_i||_2,
+ * unit direction vectors d_hat_i = d_i / ||d_i||_2, and atan2 angles for all 4 pockets.
+ * Reuses computeDirectionAnalysis (subtract, l2Norm, normalize).
+ * @param {[number, number]} coinPos
+ */
+export function computeAllPocketDirections(coinPos) {
+  const rawList = CARROM_POCKETS.map((pocket) => {
+    const analysis = computeDirectionAnalysis(pocket.position, coinPos);
+    const { displacement, distance, unitVector, isZeroDistance } = analysis;
+
+    let angleRad = null;
+    let angleDeg = null;
+    let angleCCWDeg = null;
+    if (!isZeroDistance) {
+      angleRad = Math.atan2(displacement[1], displacement[0]);
+      const deg = (angleRad * 180) / Math.PI;
+      angleDeg = Math.abs(deg) < 1e-10 ? 0 : deg;
+      const ccw = ((angleDeg % 360) + 360) % 360;
+      angleCCWDeg = Math.abs(ccw - 360) < 1e-10 || Math.abs(ccw) < 1e-10 ? 0 : ccw;
+    }
+
+    return {
+      ...pocket,
+      displacement,
+      distance,
+      unitVector,
+      isZeroDistance,
+      angleRad,
+      angleDeg,
+      angleCCWDeg,
+      quadrant: getDirectionQuadrant(displacement[0], displacement[1])
+    };
+  });
+
+  const minDistance = Math.min(...rawList.map((p) => p.distance));
+  const maxDistance = Math.max(...rawList.map((p) => p.distance));
+
+  const pockets = rawList.map((p) => ({
+    ...p,
+    isNearest: Math.abs(p.distance - minDistance) <= 1e-6,
+    isLongest: Math.abs(p.distance - maxDistance) <= 1e-6
+  }));
+
+  return {
+    pockets,
+    nearestIds: pockets.filter((p) => p.isNearest).map((p) => p.id),
+    longestIds: pockets.filter((p) => p.isLongest).map((p) => p.id),
+    minDistance,
+    maxDistance
+  };
+}
+
+/**
+ * Step 6: Identifies the best-aligned pocket(s) for movement angle theta using
+ * d_theta = [cos theta, sin theta] (via Step 4 computeRotatedDisplacement),
+ * pocket unit vectors d_hat_i (via Step 5 computeAllPocketDirections),
+ * and dot product / acos alignment (via shared dot and vectorAngle).
+ * @param {[number, number]} coinPos
+ * @param {number} angleDeg
+ */
+export function computePocketAlignments(coinPos, angleDeg) {
+  const { rotatedVector: dTheta } = computeRotatedDisplacement(INITIAL_ROTATION_VECTOR, angleDeg);
+  const { pockets: pocketDirs } = computeAllPocketDirections(coinPos);
+
+  const enriched = pocketDirs.map((pocket) => {
+    if (pocket.isZeroDistance || !pocket.unitVector) {
+      return {
+        ...pocket,
+        dotProduct: null,
+        phiRad: null,
+        phiDeg: null
+      };
+    }
+
+    const dotVal = dot(pocket.unitVector, dTheta);
+    const { rad, deg, cos } = vectorAngle(pocket.unitVector, dTheta);
+    return {
+      ...pocket,
+      dotProduct: Math.abs(dotVal) < 1e-10 ? 0 : cos,
+      phiRad: rad,
+      phiDeg: Math.abs(deg) < 1e-10 ? 0 : deg
+    };
+  });
+
+  const valid = enriched.filter((p) => !p.isZeroDistance && p.dotProduct !== null);
+  const maxDot = valid.length > 0 ? Math.max(...valid.map((p) => p.dotProduct)) : null;
+  const minPhiDeg = valid.length > 0 ? Math.min(...valid.map((p) => p.phiDeg)) : null;
+
+  const pockets = enriched.map((p) => ({
+    ...p,
+    isBestAligned:
+      !p.isZeroDistance &&
+      p.dotProduct !== null &&
+      maxDot !== null &&
+      Math.abs(p.dotProduct - maxDot) <= 1e-6
+  }));
+
+  const atPocket = pockets.find((p) => p.isZeroDistance);
+
+  return {
+    dTheta,
+    pockets,
+    bestPocketIds: pockets.filter((p) => p.isBestAligned).map((p) => p.id),
+    maxDot,
+    minPhiDeg,
+    coinAtPocketId: atPocket ? atPocket.id : null
+  };
+}
+
+/**
+ * Step 7: Evaluates whether a coin at `coinPos` moving along `d_theta`
+ * will enter each pocket given effective capture radius `captureRadius`.
+ * Computes:
+ * - d_i = P_i - C
+ * - d_parallel_i = (d_i . d_theta) d_theta
+ * - d_perp_i = d_i - d_parallel_i
+ * - h_i = ||d_perp_i||_2
+ * - Entry requires h_i <= r AND d_i . d_theta > 0 (ahead of coin), or C = P_i.
+ * @param {[number, number]} coinPos
+ * @param {number} angleDeg
+ * @param {number} captureRadius
+ */
+export function computePocketEntryAnalysis(coinPos, angleDeg, captureRadius = 0.6) {
+  const { rotatedVector: dTheta } = computeRotatedDisplacement(INITIAL_ROTATION_VECTOR, angleDeg);
+  const { pockets: pocketDirs } = computeAllPocketDirections(coinPos);
+  const safeRadius = Math.max(0, Number.isFinite(captureRadius) ? captureRadius : 0);
+
+  const pockets = pocketDirs.map((pocket) => {
+    const d = pocket.displacement;
+    const projScalar = dot(d, dTheta);
+    const dParallel = scale(dTheta, projScalar);
+    const dPerp = subtract(d, dParallel);
+    const perpDistance = l2Norm(dPerp);
+    const closestPointOnRay = add(coinPos, dParallel);
+    const isAhead = projScalar > ZERO_DISTANCE_EPSILON;
+    const withinRadius = perpDistance <= safeRadius + 1e-9;
+
+    let status = 'misses';
+    if (pocket.isZeroDistance) {
+      status = 'at-pocket';
+    } else if (isAhead && withinRadius) {
+      status = 'enters';
+    } else if (!isAhead && withinRadius) {
+      status = 'misses-behind';
+    }
+
+    return {
+      ...pocket,
+      projScalar,
+      dParallel,
+      dPerp,
+      perpDistance,
+      closestPointOnRay,
+      isAhead,
+      withinRadius,
+      canEnter: pocket.isZeroDistance || (isAhead && withinRadius),
+      status
+    };
+  });
+
+  return {
+    dTheta,
+    captureRadius: safeRadius,
+    pockets,
+    enteringPocketIds: pockets.filter((p) => p.canEnter).map((p) => p.id)
+  };
+}
+
+export const REFLECTION_MATRICES = {
+  vertical: [
+    [-1, 0],
+    [0, 1]
+  ],
+  horizontal: [
+    [1, 0],
+    [0, -1]
+  ],
+  corner: [
+    [-1, 0],
+    [0, -1]
+  ]
+};
+
+/**
+ * Multiplies two 2x2 matrices: C = A * B.
+ * @param {number[][]} A
+ * @param {number[][]} B
+ * @returns {number[][]}
+ */
+export function multiplyMatrices2x2(A, B) {
+  const clean = (v) => (Math.abs(v) < 1e-10 ? 0 : v);
+  return [
+    [clean(A[0][0] * B[0][0] + A[0][1] * B[1][0]), clean(A[0][0] * B[0][1] + A[0][1] * B[1][1])],
+    [clean(A[1][0] * B[0][0] + A[1][1] * B[1][0]), clean(A[1][0] * B[0][1] + A[1][1] * B[1][1])]
+  ];
+}
+
+/**
+ * Module 2, Step 1: Reflects unit direction d_theta across a vertical or horizontal boundary.
+ * @param {number} angleDeg
+ * @param {'vertical'|'horizontal'|'corner'} boundaryType
+ */
+export function computeBoundaryReflection(angleDeg, boundaryType = 'vertical') {
+  const { rotatedVector: dTheta } = computeRotatedDisplacement(INITIAL_ROTATION_VECTOR, angleDeg);
+  const matrix = REFLECTION_MATRICES[boundaryType] || REFLECTION_MATRICES.vertical;
+  const rawReflected = transformPoint(matrix, dTheta);
+  const clean = (v) => (Math.abs(v) < 1e-10 ? 0 : v);
+  const reflectedVector = [clean(rawReflected[0]), clean(rawReflected[1])];
+
+  return {
+    dTheta,
+    matrix,
+    boundaryType,
+    reflectedVector
+  };
+}
+
+/**
+ * Module 2, Step 2 helper: Finds the first forward (t > 0) intersection of
+ * ray C(t) = origin + t * dir with the [0, 10] x [0, 10] board boundaries.
+ * Handles corner collisions when x and y boundaries are reached simultaneously.
+ * @param {[number, number]} origin
+ * @param {[number, number]} dir
+ */
+export function findFirstBoundaryIntersection(origin, dir) {
+  const [x0, y0] = origin;
+  const [dx, dy] = dir;
+  const candidates = [];
+
+  if (dx < -ZERO_DISTANCE_EPSILON) {
+    candidates.push({ t: (BOARD_MIN - x0) / dx, axis: 'vertical', side: 'Left (x = 0)' });
+  } else if (dx > ZERO_DISTANCE_EPSILON) {
+    candidates.push({ t: (BOARD_MAX - x0) / dx, axis: 'vertical', side: 'Right (x = 10)' });
+  }
+
+  if (dy < -ZERO_DISTANCE_EPSILON) {
+    candidates.push({ t: (BOARD_MIN - y0) / dy, axis: 'horizontal', side: 'Bottom (y = 0)' });
+  } else if (dy > ZERO_DISTANCE_EPSILON) {
+    candidates.push({ t: (BOARD_MAX - y0) / dy, axis: 'horizontal', side: 'Top (y = 10)' });
+  }
+
+  const forward = candidates.filter((c) => c.t > 1e-7);
+  if (forward.length === 0) return null;
+
+  const tMin = Math.min(...forward.map((c) => c.t));
+  const simultaneous = forward.filter((c) => Math.abs(c.t - tMin) <= 1e-6);
+  const hitVertical = simultaneous.some((c) => c.axis === 'vertical');
+  const hitHorizontal = simultaneous.some((c) => c.axis === 'horizontal');
+
+  let boundaryType = 'vertical';
+  let reflectionMatrix = REFLECTION_MATRICES.vertical;
+  let boundaryLabel = simultaneous[0].side;
+
+  if (hitVertical && hitHorizontal) {
+    boundaryType = 'corner';
+    reflectionMatrix = REFLECTION_MATRICES.corner;
+    boundaryLabel = `Corner (${simultaneous.map((s) => s.side).join(' & ')})`;
+  } else if (hitHorizontal) {
+    boundaryType = 'horizontal';
+    reflectionMatrix = REFLECTION_MATRICES.horizontal;
+    boundaryLabel = simultaneous.find((s) => s.axis === 'horizontal').side;
+  }
+
+  const rawStrike = add(origin, scale(dir, tMin));
+  const strikePoint = clampVectorToBoard(snapNearBoundary(rawStrike));
+  const rawAfter = transformPoint(reflectionMatrix, dir);
+  const clean = (v) => (Math.abs(v) < 1e-10 ? 0 : v);
+  const reflectedDir = [clean(rawAfter[0]), clean(rawAfter[1])];
+
+  return {
+    t: tMin,
+    strikePoint,
+    boundaryType,
+    boundaryLabel,
+    reflectionMatrix,
+    reflectedDir
+  };
+}
+
+/**
+ * Module 2, Step 2: Computes the first boundary strike B and post-reflection trajectory.
+ * @param {[number, number]} origin
+ * @param {number} angleDeg
+ */
+export function computeSingleReboundTrajectory(origin, angleDeg) {
+  const { rotatedVector: dTheta } = computeRotatedDisplacement(INITIAL_ROTATION_VECTOR, angleDeg);
+  const hit = findFirstBoundaryIntersection(origin, dTheta);
+  if (!hit) {
+    return {
+      origin,
+      dTheta,
+      hit: null,
+      afterPoint: null
+    };
+  }
+  const nextHit = findFirstBoundaryIntersection(hit.strikePoint, hit.reflectedDir);
+  return {
+    origin,
+    dTheta,
+    hit,
+    afterPoint: nextHit ? nextHit.strikePoint : null
+  };
+}
+
+/**
+ * Module 2, Step 3: Computes up to `maxReflections` successive boundary intersections,
+ * tracking each strike point, direction vector, reflection matrix, and cumulative matrix.
+ * @param {[number, number]} origin
+ * @param {number} angleDeg
+ * @param {number} maxReflections
+ */
+export function computeMultiReboundTrajectory(origin, angleDeg, maxReflections = 4) {
+  const { rotatedVector: dTheta } = computeRotatedDisplacement(INITIAL_ROTATION_VECTOR, angleDeg);
+  const count = Math.max(1, Math.min(12, Math.floor(maxReflections)));
+
+  let currentPos = [...origin];
+  let currentDir = [...dTheta];
+  let cumulativeMatrix = [
+    [1, 0],
+    [0, 1]
+  ];
+  const segments = [];
+
+  for (let i = 1; i <= count; i++) {
+    const hit = findFirstBoundaryIntersection(currentPos, currentDir);
+    if (!hit) break;
+
+    cumulativeMatrix = multiplyMatrices2x2(hit.reflectionMatrix, cumulativeMatrix);
+    segments.push({
+      index: i,
+      from: currentPos,
+      to: hit.strikePoint,
+      t: hit.t,
+      boundaryType: hit.boundaryType,
+      boundaryLabel: hit.boundaryLabel,
+      reflectionMatrix: hit.reflectionMatrix,
+      dirBefore: currentDir,
+      dirAfter: hit.reflectedDir,
+      cumulativeMatrix
+    });
+
+    currentPos = hit.strikePoint;
+    currentDir = hit.reflectedDir;
+  }
+
+  return {
+    origin,
+    dTheta,
+    segments,
+    finalDirection: currentDir,
+    finalCumulativeMatrix: cumulativeMatrix
+  };
+}
+
 export {
   add as addVectors,
   subtract as subtractVectors,
   scale as scaleVector,
   l2Norm,
   transformPoint,
-  get2DRotationMatrix
+  get2DRotationMatrix,
+  dot,
+  vectorAngle
 };

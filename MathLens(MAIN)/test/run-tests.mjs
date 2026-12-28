@@ -223,7 +223,6 @@ console.log('\nTest Group 4: Segregated Lenses Registry & Documentation Complete
   assert(MATRIX_VISIBLE_FEATURES.length === 24, `All 24 visible ImageLens laboratories active (got ${MATRIX_VISIBLE_FEATURES.length})`);
   assert(MATRIX_CATEGORIES.length >= 4, `ImageLens chapters defined (got ${MATRIX_CATEGORIES.length})`);
   assert(SPORT_FEATURES.length === 3 && SPORT_VISIBLE_FEATURES.length === 3, 'GameLens registers RubikLens, CarromLens & TicTacLens');
-  assert(ART_FEATURES.length === 4 && ART_VISIBLE_FEATURES.length === 4 && ART_COMING_SOON.length >= 3, 'ArtLens Modules 1-4 (Art 01-04) & roadmap registered');
   assert(ART_FEATURES.length === 9 && ART_VISIBLE_FEATURES.length === 9, 'ArtLens Modules 1-9 (Art 01-09) registered');
 
   for (const feat of MATRIX_FEATURES) {
@@ -313,6 +312,32 @@ console.log('\nTest Group 5: Contact Channels & Email Directory');
   assert(
     contactCode.includes('https://mathlens-7fj5.vercel.app/sendMail'),
     'Integrated with https://mathlens-7fj5.vercel.app/sendMail'
+  );
+}
+
+// 6. GPSLens Deep-Link Allowlist Regression Check
+console.log('\nTest Group 6: GPSLens Deep-Link Routing');
+{
+  const appCode = fs.readFileSync('src/App.jsx', 'utf8');
+  const match = appCode.match(/const validGpsLabs = \[([\s\S]*?)\];/);
+  assert(match !== null, 'validGpsLabs allowlist exists in src/App.jsx');
+  const allowlist = match ? match[1] : '';
+  const expectedLabs = [
+    'gps-position-vectors',
+    'gps-signal-time',
+    'gps-single-satellite',
+    'gps-trilateration',
+    'gps-geometry-stability',
+    'gps-3d-spheres',
+    'gps-clock-bias',
+    'gps-least-squares'
+  ];
+  for (const id of expectedLabs) {
+    assert(allowlist.includes(`'${id}'`), `validGpsLabs includes '${id}'`);
+  }
+  assert(
+    appCode.includes("lab: validGpsLabs.includes(labParam) ? labParam : 'gps-position-vectors'"),
+    'Invalid GPS lab IDs safely fall back to gps-position-vectors'
   );
 }
 

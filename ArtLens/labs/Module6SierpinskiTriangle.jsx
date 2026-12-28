@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
   Triangle,
   Sliders,
@@ -10,6 +10,8 @@ import {
 } from 'lucide-react';
 import { MathView } from '../../shared/ui/MathView.jsx';
 import { useLearnerLevel } from '../../shared/hooks/useLearnerLevel.js';
+import ArtSlider from '../components/ArtSlider.jsx';
+import ArtCoordinateGrid, { computeSquareGridViewport } from '../components/ArtCoordinateGrid.jsx';
 import { formatCoord } from '../math/shapes.js';
 import { generateSierpinskiFractal } from '../math/fractals.js';
 import '../ArtLens.css';
@@ -63,19 +65,16 @@ const MODULE6_STEPS = [
 ];
 
 const SVG_SIZE = 500;
-const PAD = 38;
+const PAD = 42;
 const PLOT = SVG_SIZE - PAD * 2;
 const H = 2 * Math.sqrt(3);
-const MIN_X = -0.35;
-const MAX_X = 4.35;
-const MIN_Y = -0.4;
-const MAX_Y = H + 0.55;
-const SPAN = Math.max(MAX_X - MIN_X, MAX_Y - MIN_Y);
-const CX = (MIN_X + MAX_X) / 2;
-const CY = (MIN_Y + MAX_Y) / 2;
+const SIERPINSKI_VIEWPORT = computeSquareGridViewport(
+  { minX: 0, maxX: 4, minY: 0, maxY: H },
+  { minSpan: 4.5, marginRatio: 0.12 }
+);
 
-const toSvgX = (x) => PAD + ((x - (CX - SPAN / 2)) / SPAN) * PLOT;
-const toSvgY = (y) => PAD + ((CY + SPAN / 2 - y) / SPAN) * PLOT;
+const toSvgX = (x) => PAD + ((x - SIERPINSKI_VIEWPORT.minX) / SIERPINSKI_VIEWPORT.span) * PLOT;
+const toSvgY = (y) => PAD + ((SIERPINSKI_VIEWPORT.maxY - y) / SIERPINSKI_VIEWPORT.span) * PLOT;
 
 function triPointsAttr(verts) {
   return verts.map(([x, y]) => `${toSvgX(x).toFixed(2)},${toSvgY(y).toFixed(2)}`).join(' ');
@@ -89,6 +88,9 @@ export default function Module6SierpinskiTriangle({ level: controlledLevel }) {
   const [iterations, setIterations] = useState(4);
   const [scaleFactor, setScaleFactor] = useState(0.5);
   const [constructionMode, setConstructionMode] = useState('ifs'); // 'ifs' | 'removal'
+  const [showGrid, setShowGrid] = useState(true);
+
+  const handleIterationsChange = useCallback((v) => setIterations(Math.round(v)), []);
 
   const effectiveIter = activeStep === 1 ? 0 : activeStep === 2 ? 0 : activeStep === 3 ? 1 : iterations;
   const effectiveScale = activeStep === 5 && constructionMode === 'ifs' ? scaleFactor : 0.5;
@@ -112,16 +114,15 @@ export default function Module6SierpinskiTriangle({ level: controlledLevel }) {
   );
 
   const stepMeta = MODULE6_STEPS[activeStep - 1];
-  const progressPct = (activeStep / MODULE6_STEPS.length) * 100;
 
   const scaleDiagnosis =
     Math.abs(effectiveScale - 0.5) < 0.005
-      ? { label: 's = 0.50 (Exact Touching)', color: '#10B981', desc: 'Triangles touch corner-to-corner with zero gaps and zero overlap.' }
+      ? { label: 's = 0.50 (Exact Touching)', color: 'var(--art-shape-green)', desc: 'Triangles touch corner-to-corner with zero gaps and zero overlap.' }
       : effectiveScale < 0.5
-        ? { label: `s = ${formatCoord(effectiveScale, 2)} < 0.5 (Gaps)`, color: '#F59E0B', desc: 'Because s < 0.5, empty gaps open between the three scaled triangles.' }
-        : { label: `s = ${formatCoord(effectiveScale, 2)} > 0.5 (Overlap)`, color: '#8B5CF6', desc: 'Because s > 0.5, neighboring scaled triangles overlap each other.' };
+        ? { label: `s = ${formatCoord(effectiveScale, 2)} < 0.5 (Gaps)`, color: 'var(--art-shape-amber)', desc: 'Because s < 0.5, empty gaps open between the three scaled triangles.' }
+        : { label: `s = ${formatCoord(effectiveScale, 2)} > 0.5 (Overlap)`, color: 'var(--art-shape-purple)', desc: 'Because s > 0.5, neighboring scaled triangles overlap each other.' };
 
-  const step3Colors = ['#3B82F6', '#D97706', '#10B981'];
+  const step3Colors = ['var(--art-shape-blue)', 'var(--art-shape-amber)', 'var(--art-shape-green)'];
 
   return (
     <div className="math-step-view art-lab-root">
@@ -178,10 +179,6 @@ export default function Module6SierpinskiTriangle({ level: controlledLevel }) {
           ))}
         </div>
 
-        <div className="art2-progress-track" aria-hidden="true">
-          <div className="art2-progress-fill" style={{ width: `${progressPct}%` }} />
-        </div>
-
         <div className="art2-step-banner">
           <h2 className="art2-step-title">{stepMeta.title}</h2>
           <p className="step-description art-header-desc">
@@ -196,7 +193,7 @@ export default function Module6SierpinskiTriangle({ level: controlledLevel }) {
         <section className="art-card" aria-label="Sierpinski Triangle Canvas">
           <div className="art-card-header">
             <span className="art-card-title">
-              <Triangle size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+              <Triangle size={16} className="art-accent-icon" />
               <span>
                 {activeStep === 2
                   ? 'Scaled Triangle B = 0.5 A'
@@ -205,86 +202,117 @@ export default function Module6SierpinskiTriangle({ level: controlledLevel }) {
                     : `Sierpiński Triangle (Iteration ${effectiveIter})`}
               </span>
             </span>
-            <span className="badge-tag-mini">
-              {activeStep === 2 ? 'Area = 1/4' : `${fractal.triangleCount} triangles`}
-            </span>
+            <div className="art-toggle-row">
+              <span className="badge-tag-mini">
+                {activeStep === 2 ? 'Area = 1/4' : `${fractal.triangleCount} triangles`}
+              </span>
+              <button
+                type="button"
+                className={`art-mini-toggle ${showGrid ? 'active' : ''}`}
+                onClick={() => setShowGrid((v) => !v)}
+              >
+                Grid
+              </button>
+            </div>
           </div>
 
-          <div className="art-board-wrap">
+          <div className="art-board-wrapper">
             <svg viewBox={`0 0 ${SVG_SIZE} ${SVG_SIZE}`} className="art-board-svg" role="img" aria-label="Sierpinski triangle fractal">
-              <rect x={PAD} y={PAD} width={PLOT} height={PLOT} rx={10} fill="var(--bg-secondary)" stroke="var(--border-color)" />
+              <ArtCoordinateGrid
+                svgSize={SVG_SIZE}
+                pad={PAD}
+                viewport={SIERPINSKI_VIEWPORT}
+                showGrid={showGrid}
+              >
+                {/* Dashed outer boundary */}
+                <polygon
+                  points={triPointsAttr(fractal.baseTriangle)}
+                  fill="none"
+                  stroke="var(--art-text-muted)"
+                  strokeOpacity="0.65"
+                  strokeWidth="1.5"
+                  strokeDasharray="5 4"
+                />
 
-              {/* Dashed outer boundary */}
-              <polygon
-                points={triPointsAttr(fractal.baseTriangle)}
-                fill="none"
-                stroke="var(--text-secondary)"
-                strokeOpacity="0.45"
-                strokeWidth="1.5"
-                strokeDasharray="5 4"
-              />
-
-              {activeStep === 2 ? (
-                <g>
-                  <polygon
-                    points={triPointsAttr(scaledStep2Tri)}
-                    fill="#3B82F6"
-                    fillOpacity="0.45"
-                    stroke="#3B82F6"
-                    strokeWidth="2.4"
-                  />
-                  <text
-                    x={toSvgX(1)}
-                    y={toSvgY(Math.sqrt(3) / 3)}
-                    textAnchor="middle"
-                    fontSize="16"
-                    fontWeight="700"
-                    fill="var(--text-primary)"
-                  >
-                    B = SA
-                  </text>
-                </g>
-              ) : effectiveMode === 'removal' ? (
-                <g>
-                  <polygon
-                    points={triPointsAttr(fractal.baseTriangle)}
-                    fill="#3B82F6"
-                    fillOpacity="0.82"
-                    stroke="#2563EB"
-                    strokeWidth="1.5"
-                  />
-                  {fractal.removedHoles.map((hole, idx) => (
+                {activeStep === 2 ? (
+                  <g>
                     <polygon
-                      key={`hole-${idx}`}
-                      points={triPointsAttr(hole.vertices)}
-                      fill="var(--bg-secondary)"
-                      stroke="var(--border-color)"
-                      strokeWidth="0.6"
+                      points={triPointsAttr(scaledStep2Tri)}
+                      fill="var(--art-shape-blue)"
+                      fillOpacity="0.45"
+                      stroke="var(--art-shape-blue)"
+                      strokeWidth="2.4"
                     />
-                  ))}
-                </g>
-              ) : (
-                <g>
-                  {fractal.triangles.map((tri, idx) => {
-                    const color = activeStep === 3 ? step3Colors[idx % 3] : '#3B82F6';
-                    return (
+                    <text
+                      x={toSvgX(1)}
+                      y={toSvgY(Math.sqrt(3) / 3)}
+                      textAnchor="middle"
+                      fontSize="15"
+                      fontWeight="700"
+                      fill="var(--art-text-primary)"
+                    >
+                      B = SA
+                    </text>
+                  </g>
+                ) : effectiveMode === 'removal' ? (
+                  <g>
+                    <polygon
+                      points={triPointsAttr(fractal.baseTriangle)}
+                      fill="var(--art-shape-blue)"
+                      fillOpacity="0.82"
+                      stroke="var(--art-shape-blue-stroke)"
+                      strokeWidth="1.5"
+                    />
+                    {fractal.removedHoles.map((hole, idx) => (
                       <polygon
-                        key={tri.id}
-                        points={triPointsAttr(tri.vertices)}
-                        fill={color}
-                        fillOpacity={effectiveScale > 0.5 ? 0.55 : 0.82}
-                        stroke={activeStep === 3 ? color : '#1D4ED8'}
-                        strokeWidth={effectiveIter >= 5 ? 0.45 : 1.1}
+                        key={`hole-${idx}`}
+                        points={triPointsAttr(hole.vertices)}
+                        fill="var(--art-surface-board)"
+                        stroke="var(--art-border)"
+                        strokeWidth="0.6"
                       />
-                    );
-                  })}
-                </g>
-              )}
+                    ))}
+                  </g>
+                ) : (
+                  <g>
+                    {fractal.triangles.map((tri, idx) => {
+                      const color = activeStep === 3 ? step3Colors[idx % 3] : 'var(--art-shape-blue)';
+                      return (
+                        <polygon
+                          key={tri.id}
+                          points={triPointsAttr(tri.vertices)}
+                          fill={color}
+                          fillOpacity={effectiveScale > 0.5 ? 0.55 : 0.84}
+                          stroke={activeStep === 3 ? color : 'var(--art-shape-blue-stroke)'}
+                          strokeWidth={effectiveIter >= 5 ? 0.45 : 1.1}
+                        />
+                      );
+                    })}
+                  </g>
+                )}
+
+                {activeStep <= 2 && (
+                  <g>
+                    {[
+                      { pt: [0, 0], label: 'P(0,0)', dx: 6, dy: 15, anchor: 'start' },
+                      { pt: [4, 0], label: 'Q(4,0)', dx: -6, dy: 15, anchor: 'end' },
+                      { pt: [2, H], label: 'R(2, 2√3)', dx: 0, dy: -10, anchor: 'middle' }
+                    ].map((v, i) => (
+                      <g key={`vtx-${i}`}>
+                        <circle cx={toSvgX(v.pt[0])} cy={toSvgY(v.pt[1])} r="3.8" fill="var(--art-point-default)" stroke="var(--art-point-stroke)" strokeWidth="1.3" />
+                        <text x={toSvgX(v.pt[0]) + v.dx} y={toSvgY(v.pt[1]) + v.dy} textAnchor={v.anchor} className="art-point-label">
+                          {v.label}
+                        </text>
+                      </g>
+                    ))}
+                  </g>
+                )}
+              </ArtCoordinateGrid>
             </svg>
           </div>
 
           {activeStep === 5 && (
-            <div className="art-info-callout" style={{ borderColor: scaleDiagnosis.color }}>
+            <div className="art-insight-box" style={{ borderColor: scaleDiagnosis.color }}>
               <strong style={{ color: scaleDiagnosis.color }}>{scaleDiagnosis.label}:</strong> {scaleDiagnosis.desc}
             </div>
           )}
@@ -295,7 +323,7 @@ export default function Module6SierpinskiTriangle({ level: controlledLevel }) {
           <section className="art-card" aria-label="Sierpinski Controls">
             <div className="art-card-header">
               <span className="art-card-title">
-                <Sliders size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+                <Sliders size={16} className="art-accent-icon" />
                 <span>Construction &amp; Scaling Controls</span>
               </span>
               <button
@@ -332,41 +360,29 @@ export default function Module6SierpinskiTriangle({ level: controlledLevel }) {
             )}
 
             {activeStep >= 4 && (
-              <div className="art-slider-group">
-                <div className="art-slider-label-row">
-                  <span>Iterations (k)</span>
-                  <span className="art-slider-val">{iterations}</span>
-                </div>
-                <input
-                  type="range"
-                  className="art-slider"
-                  min={0}
-                  max={6}
-                  step={1}
-                  value={iterations}
-                  onChange={(e) => setIterations(parseInt(e.target.value, 10))}
-                  aria-label="Sierpinski iterations"
-                />
-              </div>
+              <ArtSlider
+                label="Iterations (k)"
+                valueDisplay={iterations}
+                min={0}
+                max={6}
+                step={1}
+                value={iterations}
+                onChange={handleIterationsChange}
+                ariaLabel="Sierpinski iterations"
+              />
             )}
 
             {activeStep === 5 && constructionMode === 'ifs' && (
-              <div className="art-slider-group">
-                <div className="art-slider-label-row">
-                  <span>Scaling Factor (s) — Try 0.4, 0.5, 0.6</span>
-                  <span className="art-slider-val">{formatCoord(scaleFactor, 2)}</span>
-                </div>
-                <input
-                  type="range"
-                  className="art-slider"
-                  min={0.25}
-                  max={0.7}
-                  step={0.01}
-                  value={scaleFactor}
-                  onChange={(e) => setScaleFactor(parseFloat(e.target.value))}
-                  aria-label="Sierpinski scaling factor"
-                />
-              </div>
+              <ArtSlider
+                label="Scaling Factor (s) — Try 0.4, 0.5, 0.6"
+                valueDisplay={formatCoord(scaleFactor, 2)}
+                min={0.25}
+                max={0.7}
+                step={0.01}
+                value={scaleFactor}
+                onChange={setScaleFactor}
+                ariaLabel="Sierpinski scaling factor"
+              />
             )}
 
             <div className="art-matrix-table-wrap">

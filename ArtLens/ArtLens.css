@@ -49,6 +49,15 @@
   --art-vec-r2: #A8BDD9;
   --art-vec-sum: #A78BFA;
 
+  --art-grid-stroke: rgba(255, 255, 255, 0.085);
+  --art-shape-blue: #5B9EFF;
+  --art-shape-blue-stroke: #8AB9FF;
+  --art-shape-amber: #F2AC57;
+  --art-shape-green: #45D09E;
+  --art-shape-purple: #B197FC;
+  --art-shape-rose: #F472B6;
+  --art-trunk-color: #C88A55;
+
   --art-cell-empty-bg: var(--bg-navbar, #0E0B09);
   --art-cell-empty-text: var(--text-muted, rgba(255, 255, 255, 0.45));
 
@@ -112,6 +121,15 @@
   --art-vec-r1: #2F66A8;
   --art-vec-r2: #9C7338;
   --art-vec-sum: #6D4EA6;
+
+  --art-grid-stroke: rgba(76, 83, 70, 0.14);
+  --art-shape-blue: #2155B5;
+  --art-shape-blue-stroke: #173F8C;
+  --art-shape-amber: #C76714;
+  --art-shape-green: #1B7A54;
+  --art-shape-purple: #6941C6;
+  --art-shape-rose: #C0266D;
+  --art-trunk-color: #8C5327;
 
   --art-cell-empty-bg: #EFF2E5;
   --art-cell-empty-text: #7A8272;
@@ -392,7 +410,8 @@
 }
 
 /* SVG Coordinate Boards */
-.art-board-wrapper {
+.art-board-wrapper,
+.art-board-wrap {
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
@@ -436,8 +455,7 @@
 }
 
 .art-grid-line {
-  stroke: var(--art-border);
-  stroke-opacity: 0.65;
+  stroke: var(--art-grid-stroke, var(--art-border));
   stroke-width: 0.85;
 }
 
@@ -861,6 +879,66 @@
 
 .art-insight-box strong {
   color: var(--art-text-primary);
+}
+
+.art-insight-box.is-warning {
+  border-color: rgba(239, 68, 68, 0.42);
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--art-text-primary);
+}
+
+.art-insight-box.is-info {
+  border-color: var(--art-accent-border);
+  background: var(--art-accent-tint);
+}
+
+.art-number-input {
+  width: 3.4rem;
+  padding: 0.2rem 0.28rem;
+  border-radius: 6px;
+  border: 1px solid var(--art-border);
+  background: var(--art-surface-card);
+  color: var(--art-text-primary);
+  font-family: var(--font-mono);
+  text-align: center;
+  font-size: 0.76rem;
+  font-weight: 600;
+  box-sizing: border-box;
+}
+
+.art-number-input:focus-visible {
+  outline: none;
+  border-color: var(--art-accent-border);
+  box-shadow: var(--art-focus-ring);
+}
+
+.art-mini-ops-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: 0.55rem;
+}
+
+.art-mini-panel {
+  padding: 0.6rem;
+  border-radius: 12px;
+  border: 1px solid var(--art-border);
+  background: var(--art-surface-inset);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.art-mini-panel-title {
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: var(--art-text-primary);
+}
+
+.art-mini-panel-sub {
+  font-size: 0.68rem;
+  color: var(--art-text-secondary);
+  line-height: 1.35;
 }
 
 /* Roadmap View */

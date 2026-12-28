@@ -3978,46 +3978,50 @@ input[type="range"]:not(.channel-slider):not(.glass-slider):not(.det-cell-slider
 
 [data-theme="dark"] .step-footer-nav-btn.next,
 :root:not([data-theme="light"]) .step-footer-nav-btn.next {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1.5px solid rgba(168, 189, 217, 0.4);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  background: #F8FAFC;
+  border: 1.5px solid #F8FAFC;
+  color: #0A0806;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
   padding: 0.55rem 1.25rem;
 }
 
 [data-theme="dark"] .step-footer-nav-btn.next span,
 :root:not([data-theme="light"]) .step-footer-nav-btn.next span {
-  background: linear-gradient(90deg, #FFFFFF 0%, #FFFFFF 22%, #8BA871 36%, #9EC5AB 50%, #A8BDD9 64%, #FFFFFF 78%, #FFFFFF 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  background: none;
+  -webkit-background-clip: initial;
+  -webkit-text-fill-color: currentColor;
+  color: #0A0806;
   font-weight: 800;
   font-size: 0.86rem;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
 }
 
 [data-theme="dark"] .step-footer-nav-btn.next svg,
 :root:not([data-theme="light"]) .step-footer-nav-btn.next svg {
-  color: #A8BDD9;
+  color: #0A0806;
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s ease;
 }
 
 [data-theme="dark"] .step-footer-nav-btn.next:hover:not(:disabled),
 :root:not([data-theme="light"]) .step-footer-nav-btn.next:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: #A8BDD9;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+  background: #E2E8F0;
+  border-color: #E2E8F0;
+  color: #0A0806;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
   transform: translateY(-1px);
 }
 
 [data-theme="dark"] .step-footer-nav-btn.next:hover:not(:disabled) span,
 :root:not([data-theme="light"]) .step-footer-nav-btn.next:hover:not(:disabled) span {
-  background: linear-gradient(90deg, #9EBD82 0%, #BCD1E8 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  background: none;
+  -webkit-background-clip: initial;
+  -webkit-text-fill-color: currentColor;
+  color: #0A0806;
 }
 
 [data-theme="dark"] .step-footer-nav-btn.next:hover:not(:disabled) svg,
 :root:not([data-theme="light"]) .step-footer-nav-btn.next:hover:not(:disabled) svg {
-  color: #FFFFFF;
+  color: #0A0806;
   transform: translateX(3px);
 }
 

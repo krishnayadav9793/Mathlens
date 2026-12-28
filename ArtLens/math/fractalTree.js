@@ -16,15 +16,15 @@ import {
 } from './patternTransforms.js';
 
 export const FRACTAL_LEVEL_COLORS = [
-  '#9A5B25', // Level 0: Trunk
-  '#3B82F6', // Level 1
-  '#14B8A6', // Level 2
-  '#10B981', // Level 3
+  '#C48349', // Level 0: Warm Chestnut Trunk (clear contrast in Dark & Light modes)
+  '#4C95F8', // Level 1
+  '#2DD4BF', // Level 2
+  '#34D399', // Level 3
   '#38BDF8', // Level 4
-  '#8B5CF6', // Level 5
-  '#EC4899', // Level 6
-  '#F59E0B', // Level 7
-  '#06B6D4'  // Level 8
+  '#A78BFA', // Level 5
+  '#F472B6', // Level 6
+  '#F2AC57', // Level 7
+  '#22D3EE'  // Level 8
 ];
 
 export function createTrunkBranch(trunkLength = 4) {

@@ -3,12 +3,16 @@ import assert from "node:assert/strict";
 
 import {
   createEmptyBoard,
+  createZeroMatrix,
   boardToMatrix,
   createMoveMatrix,
+  createDeltaMatrix,
+  validateSameDimension,
   addMatrices,
-  sumMoveMatrices
+  sumMoveMatrices,
+  evaluateLineSums,
+  getPresetMoves
 } from "../math/matrix.js";
-
 
 test("Empty board converts to a zero matrix", () => {
   assert.deepEqual(
@@ -20,7 +24,6 @@ test("Empty board converts to a zero matrix", () => {
     ]
   );
 });
-
 
 test("X maps to 1 and O maps to -1", () => {
   assert.deepEqual(
@@ -35,10 +38,8 @@ test("X maps to 1 and O maps to -1", () => {
   );
 });
 
-
-test("Move matrices add correctly", () => {
+test("Move matrices and delta matrices add correctly", () => {
   const first = createMoveMatrix(3, 0, 0, "X");
-
   const second = createMoveMatrix(3, 1, 1, "O");
 
   assert.deepEqual(
@@ -54,4 +55,62 @@ test("Move matrices add correctly", () => {
     sumMoveMatrices(3, [first, second]),
     addMatrices(first, second)
   );
+
+  // Overwriting O (-1) -> X (+1) uses delta +2
+  const flipDelta = createDeltaMatrix(3, 1, 1, 2);
+  assert.deepEqual(
+    addMatrices(addMatrices(first, second), flipDelta),
+    [
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, 0, 0]
+    ]
+  );
+});
+
+test("validateSameDimension accepts equal n×n and rejects mismatched sizes", () => {
+  const a = createZeroMatrix(3);
+  const b = createZeroMatrix(3);
+  const c = createZeroMatrix(5);
+
+  const validCheck = validateSameDimension(a, b);
+  assert.equal(validCheck.valid, true);
+  assert.equal(validCheck.error, null);
+
+  const mismatchCheck = validateSameDimension(a, c);
+  assert.equal(mismatchCheck.valid, false);
+  assert.match(mismatchCheck.error, /3×3 while B is 5×5/);
+
+  assert.throws(() => addMatrices(a, c), /same dimensions/);
+});
+
+test("evaluateLineSums computes row, column, diagonal sums and detects winner", () => {
+  const board = [
+    ["X", "X", "X"],
+    ["O", "O", ""],
+    ["", "", ""]
+  ];
+  const stats = evaluateLineSums(boardToMatrix(board));
+
+  assert.deepEqual(stats.rowSums, [3, -2, 0]);
+  assert.deepEqual(stats.colSums, [0, 0, 1]);
+  assert.equal(stats.mainDiagSum, 0);
+  assert.equal(stats.antiDiagSum, 0);
+  assert.equal(stats.winner, "X");
+  assert.equal(stats.winningLines.length, 1);
+  assert.equal(stats.winningLines[0].label, "Row 1");
+});
+
+test("getPresetMoves generates valid coordinates within requested board dimension", () => {
+  for (const dim of [3, 5, 10]) {
+    const diag = getPresetMoves(dim, "diag-x");
+    assert.equal(diag.length, dim);
+    const mat = sumMoveMatrices(
+      dim,
+      diag.map((m) => createMoveMatrix(dim, m.row, m.col, m.symbol))
+    );
+    const stats = evaluateLineSums(mat);
+    assert.equal(stats.winner, "X");
+    assert.equal(stats.mainDiagSum, dim);
+  }
 });

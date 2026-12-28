@@ -117,7 +117,7 @@ export const GPS_DOCUMENTATION = {
 
   'gps-trilateration': {
     code: 'GPS 04',
-    title: 'Multiple Satellites & Trilateration',
+    title: 'Multiple Satellites, Trilateration & Linear Algebra (Website Step 4 / PDF Steps 4–5)',
     category: 'GPSLens • Circle Intersection',
     oneLiner:
       'Determine a unique 2D receiver position by intersecting distance circles from multiple satellites using simultaneous equations.',
@@ -148,6 +148,156 @@ export const GPS_DOCUMENTATION = {
       { symbol: 'S_1, S_2, S_3', name: 'Satellite Positions', meaning: 'Known 2D satellite coordinates (0,0), (6,0), and (0,8) in the default example.' },
       { symbol: 'r_i', name: 'Measured Distances', meaning: 'Euclidean distance from satellite S_i to the receiver.' },
       { symbol: '(x, y)', name: 'Common Solution', meaning: 'Receiver coordinate satisfying all active circle equations simultaneously.' }
+    ]
+  },
+
+  'gps-geometry-stability': {
+    code: 'GPS 05',
+    title: 'Poor Satellite Geometry & Numerical Stability (Website Step 5 / PDF Step 6)',
+    category: 'GPSLens • Matrix Conditioning',
+    oneLiner:
+      'Analyze how satellite arrangement affects det(A), rank(A), matrix invertibility, and sensitivity to measurement errors.',
+    formula:
+      '\\det(A) = a_{11}a_{22} - a_{12}a_{21}, \\quad \\operatorname{rank}(A) \\in \\{0, 1, 2\\}, \\quad X = A^{-1}b',
+    whatIsThis:
+      'Subtracting three range equations yields a 2x2 linear system AX = b. Whether X can be uniquely and reliably recovered depends on det(A), rank(A), and how close the satellites are to being collinear.',
+    whyNeedIt:
+      'Three collinear satellites produce det(A) = 0 and rank(A) = 1 (no inverse), while nearly collinear satellites produce large condition numbers that amplify tiny distance errors into large position errors.',
+    howItWorks: [
+      {
+        step: 1,
+        title: 'Measure Euclidean Ranges',
+        description: 'Compute distances d_1, d_2, d_3 from fixed receiver P to satellites S_1, S_2, S_3.'
+      },
+      {
+        step: 2,
+        title: 'Form AX = b & Evaluate det(A), rank(A)',
+        description: 'Derive the 2x2 matrix A and check linear independence via scale-aware determinant and rank.'
+      },
+      {
+        step: 3,
+        title: 'Test Error Amplification',
+        description: 'Perturb d_3 by δd_3 and measure ||X_noisy - P||_2 to observe ill-conditioning near collinearity.'
+      }
+    ],
+    symbols: [
+      { symbol: '\\det(A)', name: 'Determinant', meaning: 'Zero when satellite rows are linearly dependent; 24h for S3=(3, h).' },
+      { symbol: '\\operatorname{rank}(A)', name: 'Matrix Rank', meaning: 'Number of linearly independent subtracted equations (2 for unique linear solution).' },
+      { symbol: '\\kappa(A)', name: 'Condition Number', meaning: 'Scale-invariant sensitivity measure; grows large as satellites approach collinearity.' }
+    ]
+  },
+
+  'gps-3d-spheres': {
+    code: 'GPS 06',
+    title: 'Extend Positioning from 2D to 3D (Website Step 6 / PDF Step 7)',
+    category: 'GPSLens • 3D Spheres',
+    oneLiner:
+      'Extend 2D range circles to 3D spheres around Earth and trace intersections from 1 to 4 synchronized satellites.',
+    formula:
+      '\\mathbf{r} = \\begin{bmatrix} x \\\\ y \\\\ z \\end{bmatrix}, \\quad d_i = \\sqrt{(x - x_i)^2 + (y - y_i)^2 + (z - z_i)^2}',
+    whatIsThis:
+      'In 3D space around Earth, each measured distance d_i defines a sphere centered at satellite S_i = (x_i, y_i, z_i).',
+    whyNeedIt:
+      'Under synchronized clocks, 1 satellite leaves a sphere surface, 2 spheres intersect in a circle, 3 spheres leave up to two points, and 4 suitably arranged satellites yield a unique 3D receiver position.',
+    howItWorks: [
+      {
+        step: 1,
+        title: 'Compute 3D Euclidean Ranges',
+        description: 'Evaluate d_i = ||r - S_i||_2 in ℝ³ using calculateEuclideanDistance3D.'
+      },
+      {
+        step: 2,
+        title: 'Intersect Spheres Progressively',
+        description: 'Use intersectTwoSpheres3D and intersectThreeSpheres3D to find the 3D circle and up to two candidate points.'
+      },
+      {
+        step: 3,
+        title: 'Resolve Ambiguity with a 4th Satellite',
+        description: 'Check candidate points against the 4th non-coplanar sphere via solve3DPositioning.'
+      }
+    ],
+    symbols: [
+      { symbol: '\\mathbf{r}', name: '3D Receiver Vector', meaning: 'Receiver coordinates [x, y, z]ᵀ on or near Earth.' },
+      { symbol: 'S_i', name: '3D Satellite Position', meaning: 'Orbital satellite coordinates (x_i, y_i, z_i).' },
+      { symbol: 'd_i', name: '3D Range', meaning: 'Euclidean distance from S_i to r, defining a sphere.' }
+    ]
+  },
+
+  'gps-clock-bias': {
+    code: 'GPS 07',
+    title: 'Why Does GPS Need at Least Four Satellites? (Website Step 7 / PDF Step 8)',
+    category: 'GPSLens • Clock Bias & Pseudorange',
+    oneLiner:
+      'Introduce receiver clock bias δt as a fourth unknown in X = [x, y, z, cδt]ᵀ and use a fourth satellite to estimate both 3D position and clock error.',
+    formula: '\\rho_i = \\sqrt{(x - x_i)^2 + (y - y_i)^2 + (z - z_i)^2} + c\\delta t',
+    whatIsThis:
+      'Because ordinary GPS receivers lack atomic clocks, their clock error δt shifts every measured range by cδt, turning true distances into pseudoranges ρ_i.',
+    whyNeedIt:
+      'With four unknowns X = [x, y, z, cδt]ᵀ, three satellites are underdetermined. A fourth suitably positioned satellite provides the fourth equation needed to recover both position and clock bias.',
+    howItWorks: [
+      {
+        step: 1,
+        title: 'Model Pseudorange ρ_i = d_i + cδt',
+        description: 'Convert receiver clock bias δt (μs) into a metre offset cδt and compare true ranges to pseudoranges.'
+      },
+      {
+        step: 2,
+        title: 'Compare 3 vs 4 Satellites',
+        description: 'Observe that 3 measurements leave 4 unknowns underdetermined, while 4 independent satellites enable joint estimation.'
+      },
+      {
+        step: 3,
+        title: 'Solve X = [x, y, z, cδt]ᵀ',
+        description: 'Use iterative Gauss-Newton with Jacobian conditioning and residual checks to recover (x, y, z) and δt.'
+      }
+    ],
+    symbols: [
+      { symbol: '\\delta t', name: 'Receiver Clock Bias', meaning: 'Timing offset between receiver clock and synchronized satellite clocks (μs).' },
+      { symbol: '\\rho_i', name: 'Pseudorange', meaning: 'Measured range including clock-bias distance offset cδt.' },
+      { symbol: 'X', name: '4-Unknown State', meaning: 'Vector [x, y, z, cδt]ᵀ containing 3D position and clock-bias offset.' }
+    ]
+  },
+
+  'gps-least-squares': {
+    code: 'GPS 08',
+    title: 'Measurement Errors & Least-Squares Approximation (Website Step 8 / PDF Step 9)',
+    category: 'GPSLens • Overdetermined Least Squares',
+    oneLiner:
+      'When atmospheric delays, multipath reflections, and noise prevent exact intersection, solve the overdetermined system by minimizing the sum of squared residuals.',
+    formula:
+      '\\rho_i = \\|\\mathbf{r} - \\mathbf{s}_i\\|_2 + b + \\varepsilon_i, \\qquad \\min_{\\mathbf{r}, b} \\sum_{i=1}^{m} e_i^2, \\qquad \\Delta\\mathbf{u} = J^{+}(-\\mathbf{e})',
+    whatIsThis:
+      'Real GPS pseudoranges include unmodelled errors ε_i such as atmospheric delays, signal reflections (multipath), clock errors, and noise. With more than 4 satellites (overdetermined), the range spheres usually fail to intersect at one common point.',
+    whyNeedIt:
+      'Instead of requiring zero residual on every equation, least-squares approximation finds the receiver position r and clock bias b = c·δt (in metres, distinct from δt in seconds/μs) that minimize the total squared residual Σ e_i².',
+    howItWorks: [
+      {
+        step: 1,
+        title: 'Evaluate Residuals e_i = ||r − s_i||₂ + b − ρ_i',
+        description: 'Measure how far each predicted pseudorange deviates from the noisy observation ρ_i.'
+      },
+      {
+        step: 2,
+        title: 'Linearize Around the Current Estimate',
+        description: 'Form the analytical m × 4 Jacobian J and solve the linear least-squares step min ||J Δu + e||₂².'
+      },
+      {
+        step: 3,
+        title: 'Solve via Householder QR (Pseudoinverse J⁺)',
+        description: 'Compute Δu = J⁺(−e) numerically using Householder QR rather than explicitly forming and inverting JᵀJ.'
+      },
+      {
+        step: 4,
+        title: 'Check Rank, Conditioning & Convergence',
+        description: 'Reject estimates when rank < 4, Jacobian conditioning κ(J) is too large, or iterations fail to converge.'
+      }
+    ],
+    symbols: [
+      { symbol: '\\varepsilon_i', name: 'Measurement Error', meaning: 'Simulated range error (metres) from atmosphere, multipath, or noise.' },
+      { symbol: 'e_i', name: 'Residual', meaning: 'Predicted minus measured pseudorange: ||r − s_i||₂ + b − ρ_i.' },
+      { symbol: 'b = c\\delta t', name: 'Clock Bias (Metres)', meaning: 'Range equivalent of receiver clock error δt (seconds or μs).' },
+      { symbol: 'J', name: 'Jacobian Matrix', meaning: 'm × 4 matrix of first derivatives of the pseudorange model.' },
+      { symbol: 'J^{+}', name: 'Moore–Penrose Pseudoinverse', meaning: 'Generalizes matrix inverse for full-rank overdetermined least squares.' }
     ]
   }
 };

@@ -406,3 +406,198 @@ export function computeSatelliteDistances(satellites, receiver) {
     calculateEuclideanDistance(normalizeVector2D(sat, `satellite[${i}]`), rec)
   );
 }
+
+function gcdInt(a, b) {
+  let x = Math.abs(a);
+  let y = Math.abs(b);
+  while (y !== 0) {
+    const t = y;
+    y = x % y;
+    x = t;
+  }
+  return x || 1;
+}
+
+function formatScalarLatex(value) {
+  const rounded = Number(value.toFixed(4));
+  return Object.is(rounded, -0) ? '0' : String(rounded);
+}
+
+function formatFractionLatex(numerator, denominator) {
+  const value = numerator / denominator;
+  if (Math.abs(value) < 1e-12) return '0';
+
+  const nInt = Math.round(numerator);
+  const dInt = Math.round(denominator);
+  if (
+    Math.abs(numerator - nInt) < 1e-9 &&
+    Math.abs(denominator - dInt) < 1e-9 &&
+    dInt !== 0 &&
+    Math.abs(nInt) <= 1e6 &&
+    Math.abs(dInt) <= 1e6
+  ) {
+    const sign = (nInt < 0) !== (dInt < 0) ? -1 : 1;
+    const absN = Math.abs(nInt);
+    const absD = Math.abs(dInt);
+    const g = gcdInt(absN, absD);
+    const sn = absN / g;
+    const sd = absD / g;
+    if (sd === 1) return `${sign < 0 ? '-' : ''}${sn}`;
+    return `${sign < 0 ? '-' : ''}\\frac{${sn}}{${sd}}`;
+  }
+
+  return formatScalarLatex(value);
+}
+
+function formatLinearEquation(ax, ay, rhs) {
+  const cX = Number(ax.toFixed(4));
+  const cY = Number(ay.toFixed(4));
+  const cR = Number(rhs.toFixed(4));
+  const clean = (v) => (Object.is(v, -0) ? 0 : v);
+  const fx = clean(cX);
+  const fy = clean(cY);
+  const fr = clean(cR);
+
+  const parts = [];
+  if (fx !== 0) {
+    parts.push(`${fx === 1 ? '' : fx === -1 ? '-' : fx}x`);
+  }
+  if (fy !== 0) {
+    if (parts.length === 0) {
+      parts.push(`${fy === 1 ? '' : fy === -1 ? '-' : fy}y`);
+    } else {
+      const absY = Math.abs(fy);
+      const coef = absY === 1 ? '' : absY;
+      parts.push(fy > 0 ? `+ ${coef}y` : `- ${coef}y`);
+    }
+  }
+  const lhs = parts.length > 0 ? parts.join(' ') : '0';
+  return `${lhs} = ${fr}`;
+}
+
+/**
+ * Derives the 2x2 linear system AX = b obtained by subtracting the 1st satellite
+ * distance equation from the 2nd and 3rd equations, and solves X = A^{-1} b when
+ * A is invertible.
+ *
+ * For S_i = (x_i, y_i) and distance d_i:
+ *   2(x_2 - x_1)x + 2(y_2 - y_1)y = (d_1^2 - d_2^2) + (x_2^2 + y_2^2 - x_1^2 - y_1^2)
+ *   2(x_3 - x_1)x + 2(y_3 - y_1)y = (d_1^2 - d_3^2) + (x_3^2 + y_3^2 - x_1^2 - y_1^2)
+ *
+ * @param {Array<{ x: number, y: number } | [number, number]>} satellites
+ * @param {number[]} distances
+ * @returns {{
+ *   satellites: Array<{ x: number, y: number }>,
+ *   distances: number[],
+ *   linearEquations: Array<{ label: string, ax: number, ay: number, rhs: number, latex: string, text: string }>,
+ *   A: [[number, number], [number, number]],
+ *   b: [number, number],
+ *   determinant: number,
+ *   isInvertible: boolean,
+ *   inverse: [[number, number], [number, number]] | null,
+ *   solution: { x: number, y: number } | null,
+ *   latex: { matrixEquation: string, inverse: string | null, solution: string | null }
+ * }}
+ */
+export function deriveLinearTrilaterationSystem(satellites, distances) {
+  if (!Array.isArray(satellites) || satellites.length !== 3) {
+    throw new RangeError('deriveLinearTrilaterationSystem requires exactly 3 satellites');
+  }
+  if (!Array.isArray(distances) || distances.length !== 3) {
+    throw new RangeError('deriveLinearTrilaterationSystem requires exactly 3 distances');
+  }
+
+  const sats = satellites.map((s, i) => normalizeVector2D(s, `satellite[${i}]`));
+  const radii = distances.map((d) => assertValidDistance(d));
+
+  const [s1, s2, s3] = sats;
+  const [d1, d2, d3] = radii;
+
+  const s1NormSq = s1.x * s1.x + s1.y * s1.y;
+  const s2NormSq = s2.x * s2.x + s2.y * s2.y;
+  const s3NormSq = s3.x * s3.x + s3.y * s3.y;
+
+  const a11 = 2 * (s2.x - s1.x);
+  const a12 = 2 * (s2.y - s1.y);
+  const b1 = d1 * d1 - d2 * d2 + (s2NormSq - s1NormSq);
+
+  const a21 = 2 * (s3.x - s1.x);
+  const a22 = 2 * (s3.y - s1.y);
+  const b2 = d1 * d1 - d3 * d3 + (s3NormSq - s1NormSq);
+
+  const vals = [a11, a12, a21, a22, b1, b2];
+  if (vals.some((v) => !Number.isFinite(v))) {
+    throw new RangeError('Linear system coefficients exceed finite floating-point range');
+  }
+
+  const A = [
+    [a11, a12],
+    [a21, a22]
+  ];
+  const b = [b1, b2];
+
+  const eq12Text = formatLinearEquation(a11, a12, b1);
+  const eq13Text = formatLinearEquation(a21, a22, b2);
+
+  const linearEquations = [
+    { label: 'Eq 2 − Eq 1', ax: a11, ay: a12, rhs: b1, latex: eq12Text, text: eq12Text },
+    { label: 'Eq 3 − Eq 1', ax: a21, ay: a22, rhs: b2, latex: eq13Text, text: eq13Text }
+  ];
+
+  const determinant = a11 * a22 - a12 * a21;
+  const row1Norm = Math.hypot(a11, a12);
+  const row2Norm = Math.hypot(a21, a22);
+  const detScale = row1Norm * row2Norm;
+  const isSingular =
+    !Number.isFinite(determinant) ||
+    detScale === 0 ||
+    Math.abs(determinant) <= 1e-12 * detScale;
+
+  let inverse = null;
+  let solution = null;
+  let inverseLatex = null;
+  let solutionLatex = null;
+
+  if (!isSingular) {
+    const inv00 = a22 / determinant;
+    const inv01 = -a12 / determinant;
+    const inv10 = -a21 / determinant;
+    const inv11 = a11 / determinant;
+    const solX = inv00 * b1 + inv01 * b2;
+    const solY = inv10 * b1 + inv11 * b2;
+
+    if (
+      [inv00, inv01, inv10, inv11, solX, solY].every((v) => Number.isFinite(v))
+    ) {
+      inverse = [
+        [inv00, inv01],
+        [inv10, inv11]
+      ];
+      solution = {
+        x: Object.is(solX, -0) ? 0 : solX,
+        y: Object.is(solY, -0) ? 0 : solY
+      };
+      inverseLatex = `A^{-1} = \\begin{bmatrix} ${formatFractionLatex(a22, determinant)} & ${formatFractionLatex(-a12, determinant)} \\\\ ${formatFractionLatex(-a21, determinant)} & ${formatFractionLatex(a11, determinant)} \\end{bmatrix}`;
+      solutionLatex = `X = A^{-1}b = \\begin{bmatrix} ${formatScalarLatex(solution.x)} \\\\ ${formatScalarLatex(solution.y)} \\end{bmatrix}`;
+    }
+  }
+
+  const matrixEquation = `\\begin{bmatrix} ${formatScalarLatex(a11)} & ${formatScalarLatex(a12)} \\\\ ${formatScalarLatex(a21)} & ${formatScalarLatex(a22)} \\end{bmatrix} \\begin{bmatrix} x \\\\ y \\end{bmatrix} = \\begin{bmatrix} ${formatScalarLatex(b1)} \\\\ ${formatScalarLatex(b2)} \\end{bmatrix}`;
+
+  return {
+    satellites: sats,
+    distances: radii,
+    linearEquations,
+    A,
+    b,
+    determinant,
+    isInvertible: inverse !== null && solution !== null,
+    inverse,
+    solution,
+    latex: {
+      matrixEquation,
+      inverse: inverseLatex,
+      solution: solutionLatex
+    }
+  };
+}

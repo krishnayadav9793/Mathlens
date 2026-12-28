@@ -160,7 +160,11 @@ function parseInitialSelection() {
       'gps-position-vectors',
       'gps-signal-time',
       'gps-single-satellite',
-      'gps-trilateration'
+      'gps-trilateration',
+      'gps-geometry-stability',
+      'gps-3d-spheres',
+      'gps-clock-bias',
+      'gps-least-squares'
     ];
     return {
       lens: 'gps',

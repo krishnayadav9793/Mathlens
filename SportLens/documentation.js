@@ -41,6 +41,20 @@ export const CARROM_DOCUMENTATION = {
         'The rotation matrix R(θ) rotates the initial displacement d₀ counterclockwise by angle θ. The rotated displacement dθ = R(θ)d₀ is then added at each step, giving Cₙ = C₀ + n dθ. Positions outside the board are reported, not placed or bounced.',
       formula:
         'R(\\theta) = \\begin{bmatrix} \\cos\\theta & -\\sin\\theta \\\\ \\sin\\theta & \\cos\\theta \\end{bmatrix}, \\quad d_\\theta = R(\\theta)d_0, \\quad C_n = C_0 + n d_\\theta'
+    },
+    {
+      title: 'Pocket Direction Vectors & Angles',
+      content:
+        'From any coin position C = [x, y], each pocket Pᵢ defines a displacement dᵢ = Pᵢ − C, distance Dᵢ = ‖dᵢ‖₂, unit direction d̂ᵢ = dᵢ / ‖dᵢ‖₂, and quadrant-accurate direction angle θᵢ = atan2(dᵢy, dᵢx).',
+      formula:
+        '\\mathbf{d}_i = P_i - C, \\quad D_i = \\|\\mathbf{d}_i\\|_2, \\quad \\hat{\\mathbf{d}}_i = \\frac{\\mathbf{d}_i}{\\|\\mathbf{d}_i\\|_2}, \\quad \\theta_i = \\operatorname{atan2}(d_{iy}, d_{ix})'
+    },
+    {
+      title: 'Best-Aligned Pocket via Dot Product',
+      content:
+        'Comparing a unit movement direction d_θ = [cos θ, sin θ] against each pocket unit vector d̂ᵢ gives cos φᵢ = d̂ᵢ · d_θ and angular separation φᵢ = cos⁻¹(d̂ᵢ · d_θ). The pocket(s) with the largest dot product (smallest φᵢ) align best with the shot.',
+      formula:
+        '\\cos\\phi_i = \\hat{\\mathbf{d}}_i \\cdot \\mathbf{d}_\\theta, \\quad \\phi_i = \\cos^{-1}(\\operatorname{clamp}(\\hat{\\mathbf{d}}_i \\cdot \\mathbf{d}_\\theta, -1, 1))'
     }
   ],
   howItWorks: [
@@ -66,6 +80,18 @@ export const CARROM_DOCUMENTATION = {
       title: 'Rotate the Direction of Motion',
       description:
         'Rotate d₀ with R(θ), then add dθ at each step. An out-of-board position is reported without rebound physics.'
+    },
+    {
+      step: 5,
+      title: 'Analyze All Four Pocket Directions',
+      description:
+        'Move the coin with sliders and select any pocket to compare its displacement vector, distance, unit vector, and angle θᵢ.'
+    },
+    {
+      step: 6,
+      title: 'Find the Best-Aligned Pocket via Dot Product',
+      description:
+        'Sweep movement angle θ and coin coordinates to maximize d̂ᵢ · d_θ and minimize angular gap φᵢ.'
     }
   ],
   symbols: [
@@ -76,7 +102,9 @@ export const CARROM_DOCUMENTATION = {
     { symbol: 'd̂', name: 'Unit Direction Vector', meaning: 'A length-one vector pointing in the direction from striker to coin.' },
     { symbol: 'Δr', name: 'Movement Displacement', meaning: 'The vector added to the coin position for each Step 3 movement.' },
     { symbol: 'R(θ)', name: 'Rotation Matrix', meaning: 'The 2 × 2 matrix that rotates a direction counterclockwise by angle θ.' },
-    { symbol: 'dθ', name: 'Rotated Displacement', meaning: 'The displacement R(θ)d₀ added to the coin at each Step 4 movement.' }
+    { symbol: 'dθ', name: 'Rotated Displacement', meaning: 'The displacement R(θ)d₀ added to the coin at each Step 4 movement.' },
+    { symbol: 'θᵢ = atan2(dᵢy, dᵢx)', name: 'Pocket Direction Angle', meaning: 'Quadrant-accurate angle from the coin toward pocket Pᵢ relative to +x.' },
+    { symbol: 'φᵢ = cos⁻¹(d̂ᵢ · d_θ)', name: 'Alignment Angle', meaning: 'Angle between the coin’s movement direction d_θ and pocket direction d̂ᵢ.' }
   ],
   workedExample: {
     title: 'Finding the Aim Direction',
@@ -108,84 +136,92 @@ export const CARROM_DOCUMENTATION = {
     'Subtracting two position vectors gives the direction and distance between them.',
     'Normalizing a nonzero displacement creates a unit direction vector.',
     'Vector addition updates position at each step.',
-    'A rotation matrix changes the displacement direction; out-of-board positions are reported without rebound physics.'
+    'A rotation matrix changes the displacement direction; out-of-board positions are reported without rebound physics.',
+    'Dot products between unit direction vectors rank pocket alignment by minimizing angle φᵢ.'
   ]
 };
 
 export const TICTAC_DOCUMENTATION = {
   code: 'Sport 03',
-  title: 'TicTacLens — Matrix Representation & Addition on a Game Board',
+  title: 'TicTacLens — Matrix Representation, Pattern Masks & Linear Pattern Recognition',
   category: 'GameLens • Board & Pattern Matrix',
   oneLiner:
-    'Encode Tic-Tac-Toe moves as matrices and track the live board state through matrix addition.',
-  formula: 'A_n = A_0 + M_1 + M_2 + \\dots + M_n, \\quad X = 1, \\; O = -1, \\; \\text{Empty} = 0',
-  formulaDisplay: 'Aₙ = A₀ + M₁ + M₂ + … + Mₙ',
+    'Map game symbols onto signed matrices, add sparse move matrices, construct binary winning masks, evaluate patterns via Hadamard and vector dot products, unify all checks as s = Wx, and locate hidden patterns using sliding masks.',
+  formula: 'A_n = A_0 + \\sum_{i=1}^{n} M_i, \\quad s = p^T x = \\sum_{i,j}(A \\circ P)_{ij}, \\quad s = Wx',
+  formulaDisplay: 'Aₙ = A₀ + ∑ Mᵢ   |   s = Wx',
   whatIsThis:
-    'TicTacLens maps an interactive n × n Tic-Tac-Toe board directly to an n × n numerical matrix. Empty cells store 0, X moves store +1, and O moves store −1, turning every turn into a matrix addition step.',
+    'TicTacLens uncovers the linear algebra behind Tic-Tac-Toe across three modules: encoding symbols into $n \\times n$ integer matrices ($X = +1, O = -1, \\text{Empty} = 0$), constructing binary winning pattern masks $P_1 \\dots P_8$, and unifying multi-pattern detection into matrix-vector multiplication $s = Wx$ and 2D sliding-window pattern scans.',
   whyNeedIt:
-    'Representing game boards as matrices allows computers to evaluate winning rows, columns, and diagonals algebraically, scale seamlessly from 3 × 3 to 5 × 5 or 10 × 10 grids, and update states cleanly via matrix addition.',
+    'Direct line-by-line checking only suffices for a fixed $3 \\times 3$ grid. Expressing pattern matching as Hadamard products ($A \\circ P$), Frobenius inner products ($p^T x$), combined pattern operators ($W \\in \\mathbb{R}^{8\\times 9}$ or $\\mathbb{R}^{12\\times 25}$), and sliding masks extends the exact same algebra to $5 \\times 5$ and large datasets.',
   subsections: [
     {
-      title: 'Zero Matrix & Numeric Encoding',
+      title: 'Module I — Symbols to Matrices & Move Addition',
       content:
-        'An empty n × n board starts as the zero matrix A₀. Assigning X → +1 and O → −1 gives opposite signs to competing players so row/column/diagonal sums reveal near-wins and winning lines.',
-      formula: 'A_0 = 0_{n \\times n}, \\quad A_{ij} \\in \\{-1, 0, +1\\}'
+        'An empty board starts as $A_0 = 0_{n\\times n}$ across $3\\times 3$, $5\\times 5$, and $10\\times 10$ grids. Each turn adds a sparse move matrix $M_k$ ($+1$ for $X$, $-1$ for $O$) so $A_n = A_0 + \\sum_{i=1}^n M_i$.',
+      formula: 'A_k = A_{k-1} + M_k, \\quad X = +1,\\; O = -1,\\; \\text{Empty} = 0'
     },
     {
-      title: 'Moves as Sparse Matrices & Matrix Addition',
+      title: 'Module II — Pattern Masks, Hadamard Product & Vector Dot Product',
       content:
-        'Each move at (r, c) is a matrix Mₖ with a single nonzero entry (+1 or −1) at (r, c). Summing all move matrices onto A₀ reconstructs the current board state.',
-      formula: 'A_n = A_0 + \\sum_{k=1}^{n} M_k'
+        'Eight binary masks $P_1 \\dots P_8 \\in \\{0,1\\}^{3\\times 3}$ isolate horizontal, vertical, and diagonal winning lines. For any board $A$ and mask $P$, the Frobenius inner product $s = p^T x = \\sum_{i,j} (A \\circ P)_{ij}$ gives the exact pattern score, which is interpreted alongside direct cell inspection to separate blocked lines from open single marks.',
+      formula: 'B = A \\circ P, \\quad s = p^T x = \\sum_{i,j} A_{ij} P_{ij} = \\sum_{i,j} (A \\circ P)_{ij}'
+    },
+    {
+      title: 'Module III & Step 4 — Matrix–Vector Operator Wx & Sliding Masks',
+      content:
+        'Stacking all vectorized masks as fixed rows of $W$ ($8 \\times 9$ for $3\\times 3$; $12 \\times 25$ for $5\\times 5$) computes every winning line score simultaneously via $s = Wx$. Sliding smaller masks across a larger matrix extends dot-product matching to localized spatial search.',
+      formula: 's = Wx, \\quad W_{3\\times 3} \\in \\mathbb{R}^{8\\times 9}, \\quad W_{5\\times 5} \\in \\mathbb{R}^{12\\times 25}'
     }
   ],
   howItWorks: [
     {
       step: 1,
-      title: 'Select Board Size',
-      description: 'Switch between 3 × 3, 5 × 5, and 10 × 10 grids to adjust matrix dimensions.'
+      title: 'Encode Board & Add Moves (Steps 1–2)',
+      description: 'Place X (+1), O (−1), or Empty (0) on 3×3, 5×5, or 10×10 boards and step through A_k = A_{k−1} + M_k move matrices.'
     },
     {
       step: 2,
-      title: 'Place X or O on the Board',
-      description: 'Click any cell to cycle it through X (+1), O (−1), and Empty (0).'
+      title: 'Build Masks & Compare Three Methods (Steps 3–4)',
+      description: 'Construct all eight binary masks P₁–P₈ interactively, then inspect Direct Matching, Hadamard Product (A ∘ P), and Vector Dot Product (pᵀx).'
     },
     {
       step: 3,
-      title: 'Observe the Live Board Matrix',
-      description: 'Watch the numerical matrix update immediately alongside the visual game grid.'
+      title: 'Detect All Lines via Wx & Scan with Sliding Masks (Steps 5–6)',
+      description: 'Compute s = Wx across 3×3 (8×9) and 5×5 (12×25) configurations, then sweep a smaller pattern kernel across larger editable grids.'
     }
   ],
   symbols: [
-    { symbol: 'A_0', name: 'Initial Zero Matrix', meaning: 'All-zero n × n matrix representing an empty board.' },
-    { symbol: 'M_k', name: 'k-th Move Matrix', meaning: 'Matrix containing +1 (for X) or −1 (for O) at the played cell.' },
-    { symbol: 'A_n', name: 'Current Board Matrix', meaning: 'Matrix sum of the initial board and all active moves.' }
+    { symbol: 'A_n', name: 'Board State Matrix', meaning: 'Signed n × n board matrix formed by adding move matrices onto A₀.' },
+    { symbol: 'P_k', name: 'Binary Pattern Mask', meaning: 'Binary mask matrix (3 rows, 3 columns, 2 diagonals for 3×3) selecting target winning cells.' },
+    { symbol: 'W', name: 'Combined Pattern Matrix', meaning: 'Fixed matrix stacking vectorized masks as rows (8×9 for 3×3, 12×25 for 5×5).' },
+    { symbol: 's = Wx', name: 'Pattern Score Vector', meaning: 'Simultaneous score vector where +n identifies a complete X line and −n a complete O line.' }
   ],
   workedExample: {
-    title: 'Adding Two Moves on a 3 × 3 Board',
-    input: 'X plays top-left (0, 0) and O plays center (1, 1):',
+    title: 'Simultaneous 3×3 Detection Using s = Wx',
+    input: 'Top row filled with X (+1, +1, +1) and sides of middle row filled with O (−1, 0, −1):',
     matrixDisplay: [
-      [1, 0, 0],
-      [0, -1, 0],
+      [1, 1, 1],
+      [-1, 0, -1],
       [0, 0, 0]
     ],
     calculation:
-      'M₁[0,0] = +1, M₂[1,1] = −1\n' +
-      'A₂ = A₀ + M₁ + M₂ = [[1, 0, 0], [0, -1, 0], [0, 0, 0]]',
-    output: 'Every entry reflects the exact player symbol at that coordinate.'
+      'x = [1, 1, 1, −1, 0, −1, 0, 0, 0]ᵀ\n' +
+      's = Wx = [3, −2, 0, 0, 1, 0, 1, 1]ᵀ',
+    output: 'Entry s₁ = +3 detects the complete X pattern along the first row (P₁) in one multiplication.'
   },
   observations: [
-    'An empty board always corresponds to the zero matrix of matching dimension n × n.',
-    'Because X = +1 and O = −1, a full winning line of n X’s sums to +n and n O’s sums to −n.',
-    'Matrix addition scales uniformly whether the board is 3 × 3, 5 × 5, or 10 × 10.'
+    'The Hadamard product sum ∑(A ∘ P)_{ij} and vector dot product pᵀx always produce identical Frobenius inner-product scores.',
+    'Because Blocked [1, 1, −1] and Single X [1, 0, 0] both have score +1, direct cell values determine whether a line is blocked or open.',
+    'In s = Wx, the pattern matrix W stays unchanged while only x and the output vector s respond to board edits.'
   ],
   applications: [
-    { name: 'Game AI & State Evaluation', desc: 'Evaluate board states and winning patterns using matrix sums.' },
-    { name: 'Grid Simulation & Cellular Automata', desc: 'Represent discrete spatial states inside 2D numeric arrays.' }
+    { name: '2D Convolution & Template Matching', desc: 'Sliding a pattern kernel across an array mirrors convolutional feature extraction in computer vision.' },
+    { name: 'Linear Feature Scoring', desc: 'Stacking multiple templates as rows of a fixed operator matrix W evaluates all detectors in one matrix–vector pass.' }
   ],
   keyTakeaways: [
-    'Game boards translate naturally into n × n matrices.',
-    'Discrete player symbols map to signed integers (+1, −1, 0).',
-    'Sequential turns correspond to matrix addition over sparse move matrices.'
+    'Every board state reduces to signed matrix addition Aₙ = A₀ + ∑ Mᵢ.',
+    'Binary masks turn pattern checks into Hadamard products A ∘ P and dot products pᵀx.',
+    'Stacking masks yields Wx = s, and sliding kernels generalize detection across larger grids.'
   ]
 };
 

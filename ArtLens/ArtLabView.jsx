@@ -97,9 +97,9 @@ export function ArtLabView({ labId = 'basic-shapes', level, onSelectLab, onBackT
 
   if (normalizedId === 'fractal-tree') {
     return (
-      <>
+      <div className="art-lens-shell">
         <Module4FractalTree level={level} />
-        <div style={{ marginTop: '1.25rem' }}>
+        <div className="art-docs-wrap">
           <ModuleDocumentation documentation={FRACTAL_TREE_DOCUMENTATION} defaultOpen={false} />
         </div>
         <StepFooter
@@ -107,15 +107,15 @@ export function ArtLabView({ labId = 'basic-shapes', level, onSelectLab, onBackT
           currentId="fractal-tree"
           onSelectFeature={(feat) => onSelectLab && onSelectLab(feat.id)}
         />
-      </>
+      </div>
     );
   }
 
   if (normalizedId === 'koch-snowflake') {
     return (
-      <>
+      <div className="art-lens-shell">
         <Module5KochSnowflake level={level} />
-        <div style={{ marginTop: '1.25rem' }}>
+        <div className="art-docs-wrap">
           <ModuleDocumentation documentation={KOCH_SNOWFLAKE_DOCUMENTATION} defaultOpen={false} />
         </div>
         <StepFooter
@@ -123,15 +123,15 @@ export function ArtLabView({ labId = 'basic-shapes', level, onSelectLab, onBackT
           currentId="koch-snowflake"
           onSelectFeature={(feat) => onSelectLab && onSelectLab(feat.id)}
         />
-      </>
+      </div>
     );
   }
 
   if (normalizedId === 'sierpinski-triangle') {
     return (
-      <>
+      <div className="art-lens-shell">
         <Module6SierpinskiTriangle level={level} />
-        <div style={{ marginTop: '1.25rem' }}>
+        <div className="art-docs-wrap">
           <ModuleDocumentation documentation={SIERPINSKI_TRIANGLE_DOCUMENTATION} defaultOpen={false} />
         </div>
         <StepFooter
@@ -139,15 +139,15 @@ export function ArtLabView({ labId = 'basic-shapes', level, onSelectLab, onBackT
           currentId="sierpinski-triangle"
           onSelectFeature={(feat) => onSelectLab && onSelectLab(feat.id)}
         />
-      </>
+      </div>
     );
   }
 
   if (normalizedId === 'pythagoras-tree') {
     return (
-      <>
+      <div className="art-lens-shell">
         <Module7PythagorasTree level={level} />
-        <div style={{ marginTop: '1.25rem' }}>
+        <div className="art-docs-wrap">
           <ModuleDocumentation documentation={PYTHAGORAS_TREE_DOCUMENTATION} defaultOpen={false} />
         </div>
         <StepFooter
@@ -155,15 +155,15 @@ export function ArtLabView({ labId = 'basic-shapes', level, onSelectLab, onBackT
           currentId="pythagoras-tree"
           onSelectFeature={(feat) => onSelectLab && onSelectLab(feat.id)}
         />
-      </>
+      </div>
     );
   }
 
   if (normalizedId === 'custom-shape') {
     return (
-      <>
+      <div className="art-lens-shell">
         <Module8CustomShape level={level} onSelectLab={onSelectLab} />
-        <div style={{ marginTop: '1.25rem' }}>
+        <div className="art-docs-wrap">
           <ModuleDocumentation documentation={CUSTOM_SHAPE_DOCUMENTATION} defaultOpen={false} />
         </div>
         <StepFooter
@@ -171,15 +171,15 @@ export function ArtLabView({ labId = 'basic-shapes', level, onSelectLab, onBackT
           currentId="custom-shape"
           onSelectFeature={(feat) => onSelectLab && onSelectLab(feat.id)}
         />
-      </>
+      </div>
     );
   }
 
   if (normalizedId === 'custom-fractal') {
     return (
-      <>
+      <div className="art-lens-shell">
         <Module9CustomFractal level={level} />
-        <div style={{ marginTop: '1.25rem' }}>
+        <div className="art-docs-wrap">
           <ModuleDocumentation documentation={CUSTOM_FRACTAL_DOCUMENTATION} defaultOpen={false} />
         </div>
         <StepFooter
@@ -187,7 +187,7 @@ export function ArtLabView({ labId = 'basic-shapes', level, onSelectLab, onBackT
           currentId="custom-fractal"
           onSelectFeature={(feat) => onSelectLab && onSelectLab(feat.id)}
         />
-      </>
+      </div>
     );
   }
 

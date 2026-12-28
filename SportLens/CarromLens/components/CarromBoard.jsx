@@ -4,7 +4,8 @@ import {
   CARROM_POCKETS,
   clampBoardCoord,
   roundCoord,
-  formatBoardNumber
+  formatBoardNumber,
+  getBoardExitPoint
 } from '../math/carrom';
 
 const VIEW_SIZE = 500;
@@ -24,6 +25,22 @@ function toSvgX(x) {
 
 function toSvgY(y) {
   return BOARD_BOTTOM - (y / 10) * BOARD_PX;
+}
+
+function buildSvgArcPath(cx, cy, radius, startRad, deltaRad) {
+  if (!Number.isFinite(startRad) || !Number.isFinite(deltaRad)) return null;
+  if (Math.abs(deltaRad) < 1e-3 || Math.abs(deltaRad) >= 2 * Math.PI - 1e-3) return null;
+  const endRad = startRad + deltaRad;
+  const x1 = cx + radius * Math.cos(startRad);
+  const y1 = cy - radius * Math.sin(startRad);
+  const x2 = cx + radius * Math.cos(endRad);
+  const y2 = cy - radius * Math.sin(endRad);
+  const largeArc = Math.abs(deltaRad) > Math.PI ? 1 : 0;
+  const sweep = deltaRad > 0 ? 0 : 1;
+  return {
+    path: `M ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} ${sweep} ${x2} ${y2}`,
+    midRad: startRad + deltaRad / 2
+  };
 }
 
 /**
@@ -56,7 +73,20 @@ export default function CarromBoard({
   referenceVector = null,
   rotatedDirectionVector = null,
   rotationAngleDeg = 0,
-  boundaryStopPoint = null
+  boundaryStopPoint = null,
+  pocketLines = null,
+  highlightedPocketIds = [],
+  solidPocketIds = [],
+  onPocketClick = null,
+  showPositiveXAxisRef = false,
+  pocketAngleArcTarget = null,
+  movementVector = null,
+  movementAngleDeg = null,
+  alignmentArcs = null,
+  pocketCaptureRadius = null,
+  projectionTarget = null,
+  reboundSegments = null,
+  reflectionDemo = null
 }) {
   const svgRef = useRef(null);
   const [draggingTarget, setDraggingTarget] = useState(null); // 'coin' | 'striker' | null
@@ -219,6 +249,58 @@ export default function CarromBoard({
     // SVG y is flipped so CCW math angle corresponds to sweep-flag = 0
     angleArcPath = `M ${x1} ${y1} A ${arcR} ${arcR} 0 ${largeArcFlag} 0 ${x2} ${y2}`;
   }
+
+  // Step 5/6: Optional +x reference ray from coin
+  const xRefEndX = showPositiveXAxisRef
+    ? toSvgX(Math.min(10, coinPos[0] + 2.4))
+    : coinSvgX;
+
+  // Step 5: Angle arc theta_i for selected pocket
+  const selectedPocketArc =
+    pocketAngleArcTarget && Number.isFinite(pocketAngleArcTarget.angleRad)
+      ? buildSvgArcPath(coinSvgX, coinSvgY, 26, 0, pocketAngleArcTarget.angleRad)
+      : null;
+
+  // Step 6: Movement direction d_theta ray (scaled 2.4 units, clipped cleanly to board [0, 10])
+  let movementTipSvg = null;
+  if (
+    movementVector &&
+    (Math.abs(movementVector[0]) > 1e-6 || Math.abs(movementVector[1]) > 1e-6)
+  ) {
+    const scaled = [movementVector[0] * 2.4, movementVector[1] * 2.4];
+    const exit = getBoardExitPoint(coinPos, scaled);
+    const tipBoard = exit || [coinPos[0] + scaled[0], coinPos[1] + scaled[1]];
+    const tx = toSvgX(tipBoard[0]);
+    const ty = toSvgY(tipBoard[1]);
+    if (Math.hypot(tx - coinSvgX, ty - coinSvgY) > 6) {
+      movementTipSvg = { x: tx, y: ty };
+    }
+  }
+
+  // Step 6: Movement angle theta arc from +x to d_theta
+  const movementThetaArc =
+    movementAngleDeg !== null && Number.isFinite(movementAngleDeg)
+      ? buildSvgArcPath(coinSvgX, coinSvgY, 22, 0, (movementAngleDeg * Math.PI) / 180)
+      : null;
+
+  // Step 6: Alignment angle phi arcs between d_theta and best-aligned pocket(s)
+  const movementRad =
+    movementAngleDeg !== null && Number.isFinite(movementAngleDeg)
+      ? (movementAngleDeg * Math.PI) / 180
+      : null;
+  const computedAlignmentArcs =
+    Array.isArray(alignmentArcs) && movementRad !== null
+      ? alignmentArcs
+          .map((item) => {
+            if (!Number.isFinite(item.targetRad)) return null;
+            let delta = item.targetRad - movementRad;
+            while (delta > Math.PI) delta -= 2 * Math.PI;
+            while (delta <= -Math.PI) delta += 2 * Math.PI;
+            const arc = buildSvgArcPath(coinSvgX, coinSvgY, 36, movementRad, delta);
+            return arc ? { ...item, ...arc } : null;
+          })
+          .filter(Boolean)
+      : [];
 
   return (
     <div className="carrom-board-frame">
@@ -415,15 +497,46 @@ export default function CarromBoard({
           const py = toSvgY(pocket.position[1]);
           const labelX = pocket.position[0] === 0 ? px + 22 : px - 22;
           const labelY = pocket.position[1] === 10 ? py + 24 : py - 15;
+          const isHighlighted = highlightedPocketIds.includes(pocket.id);
           return (
-            <g key={pocket.id}>
-              <circle cx={px} cy={py} r={14} className="carrom-pocket-outer" />
-              <circle cx={px} cy={py} r={10.5} className="carrom-pocket-inner" />
+            <g
+              key={pocket.id}
+              className={onPocketClick ? 'carrom-pocket-clickable' : undefined}
+              onClick={onPocketClick ? () => onPocketClick(pocket.id) : undefined}
+              role={onPocketClick ? 'button' : undefined}
+              tabIndex={onPocketClick ? 0 : undefined}
+              aria-label={onPocketClick ? `Select ${pocket.label}` : undefined}
+              onKeyDown={
+                onPocketClick
+                  ? (e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onPocketClick(pocket.id);
+                      }
+                    }
+                  : undefined
+              }
+            >
+              {isHighlighted && (
+                <circle cx={px} cy={py} r={19} className="carrom-pocket-highlight-ring" />
+              )}
+              <circle
+                cx={px}
+                cy={py}
+                r={14}
+                className={`carrom-pocket-outer ${isHighlighted ? 'highlighted' : ''}`}
+              />
+              <circle
+                cx={px}
+                cy={py}
+                r={10.5}
+                className={`carrom-pocket-inner ${isHighlighted ? 'highlighted' : ''}`}
+              />
               <text
                 x={labelX}
                 y={labelY}
                 textAnchor="middle"
-                className="carrom-pocket-label"
+                className={`carrom-pocket-label ${isHighlighted ? 'highlighted' : ''}`}
               >
                 {pocket.label}
               </text>
@@ -585,6 +698,284 @@ export default function CarromBoard({
               r={5.5}
               className="carrom-boundary-stop-dot"
             />
+          </g>
+        )}
+
+        {/* Step 5 & 6: Coin-to-Pocket Direction Lines, +x Reference, & Angle Arcs */}
+        {Array.isArray(pocketLines) && pocketLines.length > 0 && (
+          <g>
+            {/* +x reference ray from Coin */}
+            {showPositiveXAxisRef && xRefEndX > coinSvgX + 10 && (
+              <g>
+                <line
+                  x1={coinSvgX}
+                  y1={coinSvgY}
+                  x2={xRefEndX}
+                  y2={coinSvgY}
+                  className="carrom-ref-direction"
+                />
+                <text
+                  x={xRefEndX - 6}
+                  y={coinSvgY + 14}
+                  textAnchor="end"
+                  className="carrom-angle-label muted"
+                >
+                  +x
+                </text>
+              </g>
+            )}
+
+            {/* Dotted lines for non-solid pockets first */}
+            {pocketLines.map((pocket) => {
+              if (pocket.isZeroDistance) return null;
+              const isSolid = solidPocketIds.includes(pocket.id);
+              if (isSolid) return null;
+              const px = toSvgX(pocket.position[0]);
+              const py = toSvgY(pocket.position[1]);
+              return (
+                <line
+                  key={`pocket-dash-${pocket.id}`}
+                  x1={coinSvgX}
+                  y1={coinSvgY}
+                  x2={px}
+                  y2={py}
+                  className="carrom-pocket-ray-dashed"
+                />
+              );
+            })}
+
+            {/* Solid highlighted arrow(s) for selected / best-aligned pocket(s) */}
+            {pocketLines.map((pocket) => {
+              if (pocket.isZeroDistance) return null;
+              const isSolid = solidPocketIds.includes(pocket.id);
+              if (!isSolid) return null;
+              const px = toSvgX(pocket.position[0]);
+              const py = toSvgY(pocket.position[1]);
+              const segDx = px - coinSvgX;
+              const segDy = py - coinSvgY;
+              const segLen = Math.hypot(segDx, segDy);
+              if (segLen < 16) return null;
+              const endX = px - (segDx / segLen) * 14;
+              const endY = py - (segDy / segLen) * 14;
+              const midX = (coinSvgX + endX) / 2;
+              const midY = (coinSvgY + endY) / 2;
+              const labelText = `d${pocket.id.slice(1)}`;
+              return (
+                <g key={`pocket-solid-${pocket.id}`}>
+                  <line
+                    x1={coinSvgX}
+                    y1={coinSvgY}
+                    x2={endX}
+                    y2={endY}
+                    className="carrom-pocket-ray-solid"
+                    markerEnd={`url(#arrow-unit-${uid})`}
+                  />
+                  <text
+                    x={midX + (segDy >= 0 ? 12 : -12)}
+                    y={midY - 8}
+                    textAnchor="middle"
+                    className="carrom-angle-label unit"
+                  >
+                    {labelText}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Step 5 selected pocket angle theta_i arc */}
+            {selectedPocketArc && (
+              <g>
+                <path d={selectedPocketArc.path} className="carrom-angle-arc" />
+                <text
+                  x={coinSvgX + 38 * Math.cos(selectedPocketArc.midRad)}
+                  y={coinSvgY - 38 * Math.sin(selectedPocketArc.midRad) + 4}
+                  textAnchor="middle"
+                  className="carrom-angle-label unit"
+                >
+                  {pocketAngleArcTarget.label || 'θ'}
+                </text>
+              </g>
+            )}
+
+            {/* Step 6 movement direction arrow d_theta */}
+            {movementTipSvg && (
+              <g>
+                <line
+                  x1={coinSvgX}
+                  y1={coinSvgY}
+                  x2={movementTipSvg.x}
+                  y2={movementTipSvg.y}
+                  className="carrom-direction-arrow"
+                  markerEnd={`url(#arrow-dir-${uid})`}
+                />
+                <text
+                  x={movementTipSvg.x + (movementTipSvg.x >= coinSvgX ? 8 : -8)}
+                  y={movementTipSvg.y + (movementTipSvg.y <= coinSvgY ? -8 : 14)}
+                  textAnchor={movementTipSvg.x >= coinSvgX ? 'start' : 'end'}
+                  className="carrom-angle-label primary"
+                >
+                  dθ
+                </text>
+              </g>
+            )}
+
+            {/* Step 6 theta arc from +x to d_theta */}
+            {movementThetaArc && (
+              <g>
+                <path d={movementThetaArc.path} className="carrom-theta-arc" />
+                <text
+                  x={coinSvgX + 31 * Math.cos(movementThetaArc.midRad)}
+                  y={coinSvgY - 31 * Math.sin(movementThetaArc.midRad) + 4}
+                  textAnchor="middle"
+                  className="carrom-angle-label primary"
+                >
+                  θ
+                </text>
+              </g>
+            )}
+
+            {/* Step 6 phi alignment arc(s) between d_theta and best pocket(s) */}
+            {computedAlignmentArcs.map((arcItem) => (
+              <g key={`phi-${arcItem.pocketId}`}>
+                <path d={arcItem.path} className="carrom-phi-arc" />
+                <text
+                  x={coinSvgX + 47 * Math.cos(arcItem.midRad)}
+                  y={coinSvgY - 47 * Math.sin(arcItem.midRad) + 4}
+                  textAnchor="middle"
+                  className="carrom-angle-label step"
+                >
+                  φ
+                </text>
+              </g>
+            ))}
+          </g>
+        )}
+
+        {/* Step 7: Effective pocket capture radius circles & perpendicular distance visualization */}
+        {typeof pocketCaptureRadius === 'number' && pocketCaptureRadius > 0 && (
+          <g className="carrom-capture-radii">
+            {CARROM_POCKETS.map((p) => (
+              <circle
+                key={`cap-${p.id}`}
+                cx={toSvgX(p.position[0])}
+                cy={toSvgY(p.position[1])}
+                r={(pocketCaptureRadius / BOARD_SIZE) * BOARD_PX}
+                className={`carrom-capture-circle ${
+                  highlightedPocketIds.includes(p.id) ? 'active' : ''
+                }`}
+              />
+            ))}
+          </g>
+        )}
+
+        {projectionTarget && (
+          <g className="carrom-projection-layer">
+            <line
+              x1={toSvgX(projectionTarget.closestPointOnRay[0])}
+              y1={toSvgY(projectionTarget.closestPointOnRay[1])}
+              x2={toSvgX(projectionTarget.pocketPos[0])}
+              y2={toSvgY(projectionTarget.pocketPos[1])}
+              className={`carrom-perp-line ${projectionTarget.canEnter ? 'enters' : 'misses'}`}
+            />
+            <circle
+              cx={toSvgX(projectionTarget.closestPointOnRay[0])}
+              cy={toSvgY(projectionTarget.closestPointOnRay[1])}
+              r={4.2}
+              className="carrom-proj-dot"
+            />
+            <text
+              x={(toSvgX(projectionTarget.closestPointOnRay[0]) + toSvgX(projectionTarget.pocketPos[0])) / 2 + 6}
+              y={(toSvgY(projectionTarget.closestPointOnRay[1]) + toSvgY(projectionTarget.pocketPos[1])) / 2 - 4}
+              className={`carrom-angle-label ${projectionTarget.canEnter ? 'primary' : 'step'}`}
+            >
+              {projectionTarget.label}
+            </text>
+          </g>
+        )}
+
+        {/* Module 2, Step 1: Boundary reflection diagram */}
+        {reflectionDemo && (
+          <g className="carrom-reflection-demo">
+            {reflectionDemo.boundaryType === 'vertical' ? (
+              <line
+                x1={toSvgX(reflectionDemo.strikePoint[0])}
+                y1={BOARD_TOP}
+                x2={toSvgX(reflectionDemo.strikePoint[0])}
+                y2={BOARD_BOTTOM}
+                className="carrom-boundary-highlight"
+              />
+            ) : (
+              <line
+                x1={BOARD_LEFT}
+                y1={toSvgY(reflectionDemo.strikePoint[1])}
+                x2={BOARD_RIGHT}
+                y2={toSvgY(reflectionDemo.strikePoint[1])}
+                className="carrom-boundary-highlight"
+              />
+            )}
+            <line
+              x1={toSvgX(coinPos[0])}
+              y1={toSvgY(coinPos[1])}
+              x2={toSvgX(reflectionDemo.strikePoint[0])}
+              y2={toSvgY(reflectionDemo.strikePoint[1])}
+              className="carrom-direction-arrow"
+              markerEnd={`url(#arrow-dir-${uid})`}
+            />
+            <line
+              x1={toSvgX(reflectionDemo.strikePoint[0])}
+              y1={toSvgY(reflectionDemo.strikePoint[1])}
+              x2={toSvgX(reflectionDemo.reflectedEnd[0])}
+              y2={toSvgY(reflectionDemo.reflectedEnd[1])}
+              className="carrom-pocket-ray-solid"
+              markerEnd={`url(#arrow-unit-${uid})`}
+            />
+            <circle
+              cx={toSvgX(reflectionDemo.strikePoint[0])}
+              cy={toSvgY(reflectionDemo.strikePoint[1])}
+              r={5.5}
+              className="carrom-strike-dot"
+            />
+          </g>
+        )}
+
+        {/* Module 2, Steps 2 & 3: Rebound trajectory segments */}
+        {reboundSegments && reboundSegments.length > 0 && (
+          <g className="carrom-rebound-segments">
+            {reboundSegments.map((seg, idx) => {
+              const colors = ['#3B82F6', '#10B981', '#F59E0B', '#A855F7', '#EC4899', '#14B8A6'];
+              const color = seg.color || colors[idx % colors.length];
+              const x1 = toSvgX(seg.from[0]);
+              const y1 = toSvgY(seg.from[1]);
+              const x2 = toSvgX(seg.to[0]);
+              const y2 = toSvgY(seg.to[1]);
+              return (
+                <g key={`reb-${idx}`}>
+                  <line
+                    x1={x1}
+                    y1={y1}
+                    x2={x2}
+                    y2={y2}
+                    stroke={color}
+                    strokeWidth={2.5}
+                    strokeDasharray={seg.dashed ? '6 4' : undefined}
+                    markerEnd={`url(#arrow-dir-${uid})`}
+                  />
+                  {seg.strikeLabel && (
+                    <>
+                      <circle cx={x2} cy={y2} r={4.8} fill={color} stroke="#FFFFFF" strokeWidth={1.5} />
+                      <text
+                        x={seg.to[0] >= 8.5 ? x2 - 10 : x2 + 10}
+                        y={seg.to[1] >= 9.0 ? y2 + 16 : y2 - 8}
+                        textAnchor={seg.to[0] >= 8.5 ? 'end' : 'start'}
+                        className="carrom-angle-label"
+                      >
+                        {seg.strikeLabel}
+                      </text>
+                    </>
+                  )}
+                </g>
+              );
+            })}
           </g>
         )}
 

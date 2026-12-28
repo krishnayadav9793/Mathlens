@@ -10,7 +10,15 @@ import {
   computeNthPosition,
   stepCoinPosition,
   computeRotatedDisplacement,
-  computeRotatedTrajectory
+  computeRotatedTrajectory,
+  getDirectionQuadrant,
+  computeAllPocketDirections,
+  computePocketAlignments,
+  computePocketEntryAnalysis,
+  computeBoundaryReflection,
+  computeSingleReboundTrajectory,
+  computeMultiReboundTrajectory,
+  multiplyMatrices2x2
 } from '../math/carrom.js';
 
 let passed = 0;
@@ -110,6 +118,98 @@ assert(
   t180Oob.firstOutOfBoundsStep.position[0] === -1,
   '180 deg 5 steps stops valid placement at [0,4] and flags C5=[-1,4] out of bounds'
 );
+
+// Step 5: Pocket directions from C = [4, 4]
+const pocketDirs = computeAllPocketDirections([4, 4]);
+assert(pocketDirs.pockets.length === 4, 'computes all four pockets');
+assert(pocketDirs.nearestIds.includes('P3') && pocketDirs.nearestIds.length === 1, 'nearest pocket from [4,4] is P3 [0,0]');
+assert(pocketDirs.longestIds.includes('P2') && pocketDirs.longestIds.length === 1, 'longest pocket from [4,4] is P2 [10,10]');
+const p1Dir = pocketDirs.pockets.find((p) => p.id === 'P1');
+const p2Dir = pocketDirs.pockets.find((p) => p.id === 'P2');
+const p3Dir = pocketDirs.pockets.find((p) => p.id === 'P3');
+const p4Dir = pocketDirs.pockets.find((p) => p.id === 'P4');
+assert(p1Dir.displacement[0] === -4 && p1Dir.displacement[1] === 6, 'P1 vector from [4,4] is [-4,6]');
+assertClose(p1Dir.angleDeg, Math.atan2(6, -4) * (180 / Math.PI), 'P1 atan2 angle matches Quadrant II', 1e-4);
+assert(p1Dir.quadrant === 'Quadrant II (−x, +y)', 'P1 direction lies in Quadrant II');
+assertClose(p2Dir.distance, Math.sqrt(72), 'P2 distance from [4,4] is sqrt(72)', 1e-4);
+assertClose(p3Dir.distance, Math.sqrt(32), 'P3 distance from [4,4] is sqrt(32)', 1e-4);
+assertClose(p3Dir.angleDeg, -135, 'P3 direction angle from [4,4] is -135 deg', 1e-4);
+assert(p4Dir.quadrant === 'Quadrant IV (+x, −y)', 'P4 direction from [4,4] lies in Quadrant IV');
+assert(getDirectionQuadrant(1, 0) === 'Positive x-axis (+x)', 'axis quadrant classification works');
+
+// Step 5 edge case: coin exactly at pocket P3 = [0, 0]
+const atPocket = computeAllPocketDirections([0, 0]);
+const atP3 = atPocket.pockets.find((p) => p.id === 'P3');
+assert(atP3.isZeroDistance && atP3.distance === 0, 'zero distance detected safely at P3 [0,0]');
+assert(
+  atP3.unitVector === null && atP3.angleDeg === null && atP3.quadrant === 'At Pocket (0 distance)',
+  'no NaN/Infinity when coin overlaps pocket'
+);
+
+// Step 6: Dot-product alignment across angles 0, 45, 90, 180, 270
+const align45 = computePocketAlignments([4, 4], 45);
+assert(align45.bestPocketIds.includes('P2') && align45.bestPocketIds.length === 1, 'at [4,4] and 45 deg, P2 is uniquely best aligned');
+const alignP2At45 = align45.pockets.find((p) => p.id === 'P2');
+assertClose(alignP2At45.dotProduct, 1, 'P2 dot product is 1 at 45 deg', 1e-4);
+assertClose(alignP2At45.phiDeg, 0, 'P2 aligns at phi=0 deg when theta=45 deg', 1e-3);
+
+const align0 = computePocketAlignments([4, 4], 0);
+assert(align0.bestPocketIds.includes('P4'), 'at [4,4] and 0 deg, P4 ([6,-4]) beats P2 ([6,6]) by smaller |atan2|');
+
+const align90 = computePocketAlignments([4, 4], 90);
+assert(align90.bestPocketIds.includes('P1'), 'at [4,4] and 90 deg, P1 ([-4,6]) is best aligned');
+
+const align180 = computePocketAlignments([4, 4], 180);
+assert(align180.bestPocketIds.includes('P3'), 'at [4,4] and 180 deg, P3 ([-4,-4]) is best aligned');
+
+const align270 = computePocketAlignments([4, 4], 270);
+assert(align270.bestPocketIds.includes('P3'), 'at [4,4] and 270 deg, P3 ([-4,-4]) is best aligned');
+
+// Step 6 tie case: coin at center [5,5], theta = 0 deg -> P2 [5,5] and P4 [5,-5] tie
+const tieCase = computePocketAlignments([5, 5], 0);
+assert(
+  tieCase.bestPocketIds.length === 2 &&
+    tieCase.bestPocketIds.includes('P2') && tieCase.bestPocketIds.includes('P4'),
+  'at [5,5] and 0 deg, P2 and P4 tie for maximum dot product'
+);
+
+// Step 6 edge case: coin at pocket P3 = [0, 0] should exclude zero-distance pocket safely without NaN
+const alignAtPocket = computePocketAlignments([0, 0], 45);
+const p3Align = alignAtPocket.pockets.find((p) => p.id === 'P3');
+assert(p3Align.isZeroDistance && p3Align.phiDeg === null && !alignAtPocket.bestPocketIds.includes('P3'), 'zero-distance pocket excluded cleanly in Step 6');
+
+// Step 7: Pocket entry projection & capture radius
+const entryHit = computePocketEntryAnalysis([4, 4], 45, 0.5);
+const p2Entry = entryHit.pockets.find((p) => p.id === 'P2');
+assert(p2Entry.canEnter && p2Entry.status === 'enters' && p2Entry.perpDistance < 1e-6, 'Step 7: [4,4] at 45 deg enters P2');
+const p3Behind = entryHit.pockets.find((p) => p.id === 'P3');
+assert(!p3Behind.canEnter && p3Behind.status === 'misses-behind', 'Step 7: P3 is behind coin at 45 deg (d.d_theta <= 0)');
+
+// Module 2, Step 1: Boundary reflections
+const refV = computeBoundaryReflection(36.87, 'vertical');
+assert(refV.reflectedVector[0] < 0 && refV.reflectedVector[1] > 0, 'Module 2 Step 1: vertical reflection flips x');
+const refH = computeBoundaryReflection(36.87, 'horizontal');
+assert(refH.reflectedVector[0] > 0 && refH.reflectedVector[1] < 0, 'Module 2 Step 1: horizontal reflection flips y');
+
+// Module 2, Step 2: PDF example C0=[4,3], d=[0.8, 0.6] -> t=7.5, B=[10,7.5], d'=[-0.8,0.6]
+const pdfAngle = Math.atan2(0.6, 0.8) * (180 / Math.PI);
+const singleHit = computeSingleReboundTrajectory([4, 3], pdfAngle);
+assertClose(singleHit.hit.t, 7.5, 'Module 2 Step 2: PDF example t = 7.5', 1e-3);
+assertClose(singleHit.hit.strikePoint[0], 10, 'Module 2 Step 2: PDF example B_x = 10', 1e-3);
+assertClose(singleHit.hit.strikePoint[1], 7.5, 'Module 2 Step 2: PDF example B_y = 7.5', 1e-3);
+assertClose(singleHit.hit.reflectedDir[0], -0.8, 'Module 2 Step 2: reflected dx = -0.8', 1e-3);
+assertClose(singleHit.hit.reflectedDir[1], 0.6, 'Module 2 Step 2: reflected dy = 0.6', 1e-3);
+
+// Module 2, Step 3: Multiple rebounds & corner collision
+const multi = computeMultiReboundTrajectory([4, 3], pdfAngle, 2);
+assert(multi.segments.length === 2, 'Module 2 Step 3: computes 2 rebound segments');
+assertClose(multi.finalCumulativeMatrix[0][0], -1, 'M_h M_v [0][0] = -1', 1e-6);
+assertClose(multi.finalCumulativeMatrix[1][1], -1, 'M_h M_v [1][1] = -1', 1e-6);
+
+const cornerHit = computeSingleReboundTrajectory([5, 5], 45);
+assert(cornerHit.hit.boundaryType === 'corner', 'Module 2 Step 3: [5,5] at 45 deg detects corner collision');
+const mhMv = multiplyMatrices2x2([[1, 0], [0, -1]], [[-1, 0], [0, 1]]);
+assert(mhMv[0][0] === -1 && mhMv[1][1] === -1, 'multiplyMatrices2x2 computes M_h * M_v = -I');
 
 console.log(`\nResults: ${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

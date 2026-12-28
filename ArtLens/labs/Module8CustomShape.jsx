@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useCallback } from 'react';
 import {
   PenTool,
   Sliders,
@@ -14,6 +14,9 @@ import {
 } from 'lucide-react';
 import { MathView } from '../../shared/ui/MathView.jsx';
 import { useLearnerLevel } from '../../shared/hooks/useLearnerLevel.js';
+import ArtSlider from '../components/ArtSlider.jsx';
+import ArtCoordinateGrid from '../components/ArtCoordinateGrid.jsx';
+import { stabilizeSquareGridViewport } from '../utils/gridViewport.js';
 import { formatCoord, roundCoord, formatCoordinateMatrixLatex } from '../math/shapes.js';
 import { format2x2MatrixLatex } from '../math/patternTransforms.js';
 import {
@@ -90,18 +93,13 @@ const CUSTOM_TEMPLATES = [
 ];
 
 const SVG_SIZE = 500;
-const PAD = 34;
+const PAD = 42;
 const PLOT = SVG_SIZE - PAD * 2;
-const BOUND = 5.5;
+const BASE_BOUND = 5;
 
-const toSvgX = (x) => PAD + ((x + BOUND) / (2 * BOUND)) * PLOT;
-const toSvgY = (y) => PAD + ((BOUND - y) / (2 * BOUND)) * PLOT;
-const toWorldX = (sx) => roundCoord(((sx - PAD) / PLOT) * (2 * BOUND) - BOUND, 1);
-const toWorldY = (sy) => roundCoord(BOUND - ((sy - PAD) / PLOT) * (2 * BOUND), 1);
-
-function buildPath(pts, closed = true) {
+function buildPath(pts, toX, toY, closed = true) {
   if (!pts || pts.length < 2) return '';
-  const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${toSvgX(p[0]).toFixed(2)} ${toSvgY(p[1]).toFixed(2)}`).join(' ');
+  const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${toX(p[0]).toFixed(2)} ${toY(p[1]).toFixed(2)}`).join(' ');
   return closed && pts.length >= 3 ? `${d} Z` : d;
 }
 
@@ -113,7 +111,9 @@ export default function Module8CustomShape({ level: controlledLevel, onSelectLab
   const [points, setPoints] = useState(CUSTOM_TEMPLATES[0].points);
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [draggingIdx, setDraggingIdx] = useState(null);
+  const [hoverCoords, setHoverCoords] = useState(null);
   const [closed, setClosed] = useState(true);
+  const [showGrid, setShowGrid] = useState(true);
 
   // Step 3 transformation controls
   const [sx, setSx] = useState(0.8);
@@ -144,17 +144,51 @@ export default function Module8CustomShape({ level: controlledLevel, onSelectLab
     [points, sx, sy, angleDeg, reflection, hx, hy, tx, ty]
   );
 
-  const getPointerWorld = (e) => {
-    const svg = svgRef.current;
-    if (!svg) return null;
-    const rect = svg.getBoundingClientRect();
-    const sxPx = ((e.clientX - rect.left) / rect.width) * SVG_SIZE;
-    const syPx = ((e.clientY - rect.top) / rect.height) * SVG_SIZE;
-    return [
-      Math.max(-5, Math.min(5, toWorldX(sxPx))),
-      Math.max(-5, Math.min(5, toWorldY(syPx)))
-    ];
-  };
+  const viewportRef = useRef(null);
+  const viewport = useMemo(() => {
+    let minX = -BASE_BOUND;
+    let maxX = BASE_BOUND;
+    let minY = -BASE_BOUND;
+    let maxY = BASE_BOUND;
+    const scan = (pt) => {
+      if (pt[0] < minX) minX = pt[0];
+      if (pt[0] > maxX) maxX = pt[0];
+      if (pt[1] < minY) minY = pt[1];
+      if (pt[1] > maxY) maxY = pt[1];
+    };
+    points.forEach(scan);
+    if (activeStep === 3) {
+      transformResult.transformedPoints.forEach(scan);
+    }
+    const next = stabilizeSquareGridViewport(
+      viewportRef.current,
+      { minX, maxX, minY, maxY },
+      { minSpan: 10, marginRatio: 0.08, centerOrigin: true, resetKey: activeStep === 3 ? 't' : 'draw' }
+    );
+    viewportRef.current = next;
+    return next;
+  }, [points, activeStep, transformResult.transformedPoints]);
+
+  const toSvgX = useCallback((x) => PAD + ((x - viewport.minX) / viewport.span) * PLOT, [viewport]);
+  const toSvgY = useCallback((y) => PAD + ((viewport.maxY - y) / viewport.span) * PLOT, [viewport]);
+
+  const getPointerWorld = useCallback(
+    (e) => {
+      const svg = svgRef.current;
+      if (!svg) return null;
+      const rect = svg.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      const sxPx = ((e.clientX - rect.left) / rect.width) * SVG_SIZE;
+      const syPx = ((e.clientY - rect.top) / rect.height) * SVG_SIZE;
+      const wx = roundCoord(viewport.minX + ((sxPx - PAD) / PLOT) * viewport.span, 1);
+      const wy = roundCoord(viewport.maxY - ((syPx - PAD) / PLOT) * viewport.span, 1);
+      return [
+        Math.max(-5, Math.min(5, Object.is(wx, -0) ? 0 : wx)),
+        Math.max(-5, Math.min(5, Object.is(wy, -0) ? 0 : wy))
+      ];
+    },
+    [viewport]
+  );
 
   const handleSvgClick = (e) => {
     if (draggingIdx !== null) return;
@@ -169,11 +203,24 @@ export default function Module8CustomShape({ level: controlledLevel, onSelectLab
   };
 
   const handlePointerMove = (e) => {
-    if (draggingIdx === null) return;
     const coords = getPointerWorld(e);
     if (!coords) return;
+    setHoverCoords(coords);
+    if (draggingIdx === null) return;
     setPoints((prev) => prev.map((p, i) => (i === draggingIdx ? coords : p)));
   };
+
+  const handleResetTransforms = useCallback(() => {
+    setSx(0.8);
+    setSy(0.8);
+    setAngleDeg(25);
+    setReflection('none');
+    setHx(0);
+    setHy(0);
+    setTx(1.5);
+    setTy(0.5);
+    setSuperposeOriginal(true);
+  }, []);
 
   const handleMatrixCellChange = (rowIdx, colIdx, rawVal) => {
     const val = parseFloat(rawVal);
@@ -202,8 +249,6 @@ export default function Module8CustomShape({ level: controlledLevel, onSelectLab
   };
 
   const stepMeta = MODULE8_STEPS[activeStep - 1];
-  const progressPct = (activeStep / MODULE8_STEPS.length) * 100;
-  const ticks = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5];
 
   return (
     <div className="math-step-view art-lab-root">
@@ -260,10 +305,6 @@ export default function Module8CustomShape({ level: controlledLevel, onSelectLab
           ))}
         </div>
 
-        <div className="art2-progress-track" aria-hidden="true">
-          <div className="art2-progress-fill" style={{ width: `${progressPct}%` }} />
-        </div>
-
         <div className="art2-step-banner">
           <h2 className="art2-step-title">{stepMeta.title}</h2>
           <p className="step-description art-header-desc">
@@ -278,7 +319,7 @@ export default function Module8CustomShape({ level: controlledLevel, onSelectLab
         <section className="art-card" aria-label="Custom Shape Plane">
           <div className="art-card-header">
             <span className="art-card-title">
-              <PenTool size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+              <PenTool size={16} className="art-accent-icon" />
               <span>Click to Add Vertices • Drag to Reshape</span>
             </span>
 
@@ -299,10 +340,17 @@ export default function Module8CustomShape({ level: controlledLevel, onSelectLab
                   Superpose Original
                 </button>
               )}
+              <button
+                type="button"
+                className={`art-mini-toggle ${showGrid ? 'active' : ''}`}
+                onClick={() => setShowGrid((v) => !v)}
+              >
+                Grid
+              </button>
             </div>
           </div>
 
-          <div className="art-board-wrap">
+          <div className="art-board-wrapper">
             <svg
               ref={svgRef}
               viewBox={`0 0 ${SVG_SIZE} ${SVG_SIZE}`}
@@ -311,81 +359,75 @@ export default function Module8CustomShape({ level: controlledLevel, onSelectLab
               onClick={handleSvgClick}
               onPointerMove={handlePointerMove}
               onPointerUp={() => setDraggingIdx(null)}
-              onPointerLeave={() => setDraggingIdx(null)}
+              onPointerLeave={() => {
+                setDraggingIdx(null);
+                setHoverCoords(null);
+              }}
               role="img"
               aria-label="Interactive custom shape drawing plane"
             >
-              <rect x={PAD} y={PAD} width={PLOT} height={PLOT} rx={10} fill="var(--bg-secondary)" stroke="var(--border-color)" />
-              {ticks.map((t) => (
-                <g key={`g-${t}`}>
-                  <line
-                    x1={toSvgX(t)}
-                    y1={PAD}
-                    x2={toSvgX(t)}
-                    y2={SVG_SIZE - PAD}
-                    stroke="var(--border-color)"
-                    strokeOpacity={t === 0 ? 0.85 : 0.3}
-                    strokeWidth={t === 0 ? 1.4 : 0.8}
+              <ArtCoordinateGrid
+                svgSize={SVG_SIZE}
+                pad={PAD}
+                viewport={viewport}
+                showGrid={showGrid}
+              >
+                {/* Original shape A */}
+                {(activeStep < 3 || superposeOriginal) && (
+                  <path
+                    d={buildPath(points, toSvgX, toSvgY, closed)}
+                    fill="var(--art-shape-blue)"
+                    fillOpacity={activeStep === 3 ? 0.12 : 0.22}
+                    stroke="var(--art-shape-blue)"
+                    strokeWidth="2.4"
+                    strokeLinejoin="round"
                   />
-                  <line
-                    x1={PAD}
-                    y1={toSvgY(t)}
-                    x2={SVG_SIZE - PAD}
-                    y2={toSvgY(t)}
-                    stroke="var(--border-color)"
-                    strokeOpacity={t === 0 ? 0.85 : 0.3}
-                    strokeWidth={t === 0 ? 1.4 : 0.8}
+                )}
+
+                {/* Transformed shape A' in Step 3 */}
+                {activeStep === 3 && (
+                  <path
+                    d={buildPath(transformResult.transformedPoints, toSvgX, toSvgY, closed)}
+                    fill="var(--art-shape-amber)"
+                    fillOpacity="0.22"
+                    stroke="var(--art-shape-amber)"
+                    strokeWidth="2.6"
+                    strokeLinejoin="round"
                   />
-                </g>
-              ))}
+                )}
 
-              {/* Original shape A */}
-              {(activeStep < 3 || superposeOriginal) && (
-                <path
-                  d={buildPath(points, closed)}
-                  fill="#3B82F6"
-                  fillOpacity={activeStep === 3 ? 0.12 : 0.22}
-                  stroke="#3B82F6"
-                  strokeWidth="2.4"
-                  strokeLinejoin="round"
-                />
-              )}
-
-              {/* Transformed shape A' in Step 3 */}
-              {activeStep === 3 && (
-                <path
-                  d={buildPath(transformResult.transformedPoints, closed)}
-                  fill="#D97706"
-                  fillOpacity="0.22"
-                  stroke="#D97706"
-                  strokeWidth="2.6"
-                  strokeLinejoin="round"
-                />
-              )}
-
-              {/* Draggable vertices of A */}
-              {points.map((pt, idx) => (
-                <circle
-                  key={`pt-${idx}`}
-                  cx={toSvgX(pt[0])}
-                  cy={toSvgY(pt[1])}
-                  r={idx === selectedIdx ? 6.5 : 5}
-                  fill={idx === selectedIdx ? '#F59E0B' : '#3B82F6'}
-                  stroke="#ffffff"
-                  strokeWidth="1.5"
-                  style={{ cursor: 'grab' }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setSelectedIdx(idx);
-                  }}
-                  onPointerDown={(e) => {
-                    e.stopPropagation();
-                    setDraggingIdx(idx);
-                    setSelectedIdx(idx);
-                  }}
-                />
-              ))}
+                {/* Draggable vertices of A */}
+                {points.map((pt, idx) => (
+                  <g key={`pt-${idx}`}>
+                    <circle
+                      cx={toSvgX(pt[0])}
+                      cy={toSvgY(pt[1])}
+                      r={idx === selectedIdx ? 6.5 : 5}
+                      fill={idx === selectedIdx ? 'var(--art-shape-amber)' : 'var(--art-shape-blue)'}
+                      stroke="var(--art-point-stroke)"
+                      strokeWidth="1.5"
+                      style={{ cursor: 'grab' }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedIdx(idx);
+                      }}
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        setDraggingIdx(idx);
+                        setSelectedIdx(idx);
+                      }}
+                    />
+                  </g>
+                ))}
+              </ArtCoordinateGrid>
             </svg>
+
+            <div className="art-board-status-bar">
+              <span>Vertices: {points.length}/16 {activeStep === 3 ? '• Auto-fits transformed shape A′' : ''}</span>
+              <span className="art-hover-coords">
+                {hoverCoords ? `(${formatCoord(hoverCoords[0], 1)}, ${formatCoord(hoverCoords[1], 1)})` : 'Hover plane'}
+              </span>
+            </div>
           </div>
 
           <div className="art-action-row" style={{ flexWrap: 'wrap' }}>
@@ -464,21 +506,12 @@ export default function Module8CustomShape({ level: controlledLevel, onSelectLab
                       <td key={`ex-${idx}`}>
                         <input
                           type="number"
+                          className="art-number-input"
                           step="0.2"
                           min="-5"
                           max="5"
                           value={pt[0]}
                           onChange={(e) => handleMatrixCellChange(0, idx, e.target.value)}
-                          style={{
-                            width: '3.4rem',
-                            padding: '0.18rem 0.25rem',
-                            borderRadius: '6px',
-                            border: '1px solid var(--border-color)',
-                            background: 'var(--bg-card)',
-                            color: 'var(--text-primary)',
-                            textAlign: 'center',
-                            fontSize: '0.75rem'
-                          }}
                           aria-label={`Point ${idx + 1} x-coordinate`}
                         />
                       </td>
@@ -490,21 +523,12 @@ export default function Module8CustomShape({ level: controlledLevel, onSelectLab
                       <td key={`ey-${idx}`}>
                         <input
                           type="number"
+                          className="art-number-input"
                           step="0.2"
                           min="-5"
                           max="5"
                           value={pt[1]}
                           onChange={(e) => handleMatrixCellChange(1, idx, e.target.value)}
-                          style={{
-                            width: '3.4rem',
-                            padding: '0.18rem 0.25rem',
-                            borderRadius: '6px',
-                            border: '1px solid var(--border-color)',
-                            background: 'var(--bg-card)',
-                            color: 'var(--text-primary)',
-                            textAlign: 'center',
-                            fontSize: '0.75rem'
-                          }}
                           aria-label={`Point ${idx + 1} y-coordinate`}
                         />
                       </td>
@@ -519,73 +543,100 @@ export default function Module8CustomShape({ level: controlledLevel, onSelectLab
           <section className="art-card" aria-label="Custom Shape Transformations">
             <div className="art-card-header">
               <span className="art-card-title">
-                <Sliders size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+                <Sliders size={16} className="art-accent-icon" />
                 <span>Affine Transformations &amp; Shearing</span>
               </span>
-              {activeStep < 3 && (
-                <button type="button" className="art-btn primary" onClick={() => setActiveStep(3)}>
-                  <span>Preview Transforms</span>
+              <div className="art-toggle-row">
+                <button type="button" className="art-btn" onClick={handleResetTransforms}>
+                  <RotateCcw size={13} />
+                  <span>Reset</span>
                 </button>
-              )}
-            </div>
-
-            <div className="art2-two-sliders">
-              <div className="art-slider-group">
-                <div className="art-slider-label-row">
-                  <span>Scale X (sₓ)</span>
-                  <span className="art-slider-val">{formatCoord(sx, 2)}</span>
-                </div>
-                <input type="range" className="art-slider" min={0.25} max={1.8} step={0.05} value={sx} onChange={(e) => { setSx(parseFloat(e.target.value)); setActiveStep(3); }} />
-              </div>
-              <div className="art-slider-group">
-                <div className="art-slider-label-row">
-                  <span>Scale Y (sᵧ)</span>
-                  <span className="art-slider-val">{formatCoord(sy, 2)}</span>
-                </div>
-                <input type="range" className="art-slider" min={0.25} max={1.8} step={0.05} value={sy} onChange={(e) => { setSy(parseFloat(e.target.value)); setActiveStep(3); }} />
+                {activeStep < 3 && (
+                  <button type="button" className="art-btn primary" onClick={() => setActiveStep(3)}>
+                    <span>Preview Transforms</span>
+                  </button>
+                )}
               </div>
             </div>
 
             <div className="art2-two-sliders">
-              <div className="art-slider-group">
-                <div className="art-slider-label-row">
-                  <span>Shear X (hₓ)</span>
-                  <span className="art-slider-val">{formatCoord(hx, 2)}</span>
-                </div>
-                <input type="range" className="art-slider" min={-1} max={1} step={0.05} value={hx} onChange={(e) => { setHx(parseFloat(e.target.value)); setActiveStep(3); }} />
-              </div>
-              <div className="art-slider-group">
-                <div className="art-slider-label-row">
-                  <span>Shear Y (hᵧ)</span>
-                  <span className="art-slider-val">{formatCoord(hy, 2)}</span>
-                </div>
-                <input type="range" className="art-slider" min={-1} max={1} step={0.05} value={hy} onChange={(e) => { setHy(parseFloat(e.target.value)); setActiveStep(3); }} />
-              </div>
-            </div>
-
-            <div className="art-slider-group">
-              <div className="art-slider-label-row">
-                <span>Rotation (θ)</span>
-                <span className="art-slider-val">{angleDeg}°</span>
-              </div>
-              <input type="range" className="art-slider" min={-180} max={180} step={5} value={angleDeg} onChange={(e) => { setAngleDeg(parseInt(e.target.value, 10)); setActiveStep(3); }} />
+              <ArtSlider
+                label="Scale X (sₓ)"
+                valueDisplay={formatCoord(sx, 2)}
+                min={0.25}
+                max={1.8}
+                step={0.05}
+                value={sx}
+                onChange={(v) => { setSx(v); setActiveStep(3); }}
+                ariaLabel="Scale X"
+              />
+              <ArtSlider
+                label="Scale Y (sᵧ)"
+                valueDisplay={formatCoord(sy, 2)}
+                min={0.25}
+                max={1.8}
+                step={0.05}
+                value={sy}
+                onChange={(v) => { setSy(v); setActiveStep(3); }}
+                ariaLabel="Scale Y"
+              />
             </div>
 
             <div className="art2-two-sliders">
-              <div className="art-slider-group">
-                <div className="art-slider-label-row">
-                  <span>Translate X (tₓ)</span>
-                  <span className="art-slider-val">{formatCoord(tx, 1)}</span>
-                </div>
-                <input type="range" className="art-slider" min={-3.5} max={3.5} step={0.25} value={tx} onChange={(e) => { setTx(parseFloat(e.target.value)); setActiveStep(3); }} />
-              </div>
-              <div className="art-slider-group">
-                <div className="art-slider-label-row">
-                  <span>Translate Y (tᵧ)</span>
-                  <span className="art-slider-val">{formatCoord(ty, 1)}</span>
-                </div>
-                <input type="range" className="art-slider" min={-3.5} max={3.5} step={0.25} value={ty} onChange={(e) => { setTy(parseFloat(e.target.value)); setActiveStep(3); }} />
-              </div>
+              <ArtSlider
+                label="Shear X (hₓ)"
+                valueDisplay={formatCoord(hx, 2)}
+                min={-1}
+                max={1}
+                step={0.05}
+                value={hx}
+                onChange={(v) => { setHx(v); setActiveStep(3); }}
+                ariaLabel="Shear X"
+              />
+              <ArtSlider
+                label="Shear Y (hᵧ)"
+                valueDisplay={formatCoord(hy, 2)}
+                min={-1}
+                max={1}
+                step={0.05}
+                value={hy}
+                onChange={(v) => { setHy(v); setActiveStep(3); }}
+                ariaLabel="Shear Y"
+              />
+            </div>
+
+            <ArtSlider
+              label="Rotation (θ)"
+              valueDisplay={`${angleDeg}°`}
+              min={-180}
+              max={180}
+              step={5}
+              value={angleDeg}
+              onChange={(v) => { setAngleDeg(Math.round(v)); setActiveStep(3); }}
+              ariaLabel="Rotation angle"
+            />
+
+            <div className="art2-two-sliders">
+              <ArtSlider
+                label="Translate X (tₓ)"
+                valueDisplay={formatCoord(tx, 2)}
+                min={-3.5}
+                max={3.5}
+                step={0.25}
+                value={tx}
+                onChange={(v) => { setTx(v); setActiveStep(3); }}
+                ariaLabel="Translate X"
+              />
+              <ArtSlider
+                label="Translate Y (tᵧ)"
+                valueDisplay={formatCoord(ty, 2)}
+                min={-3.5}
+                max={3.5}
+                step={0.25}
+                value={ty}
+                onChange={(v) => { setTy(v); setActiveStep(3); }}
+                ariaLabel="Translate Y"
+              />
             </div>
 
             <div className="art-toggle-row">

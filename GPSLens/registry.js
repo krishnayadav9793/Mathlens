@@ -112,9 +112,10 @@ export const GPS_FEATURES = [
     lens: 'gps',
     labId: 'gps-trilateration',
     code: 'GPS 04',
+    stepLabel: 'Step 4',
     slug: 'gps-trilateration',
-    title: 'Multiple Satellites & Trilateration',
-    shortTitle: 'Trilateration',
+    title: 'Multiple Satellites, Trilateration & Linear Algebra (PDF Steps 4–5)',
+    shortTitle: 'Trilateration & AX = b',
     category: 'gps-foundations',
     categoryLabel: 'GPSLens • Circle Intersection',
     iconName: 'Target',
@@ -135,6 +136,133 @@ export const GPS_FEATURES = [
       'circle intersection',
       'simultaneous equations'
     ]
+  },
+  {
+    id: 'gps-geometry-stability',
+    lens: 'gps',
+    labId: 'gps-geometry-stability',
+    code: 'GPS 05',
+    stepLabel: 'Step 5',
+    slug: 'gps-geometry-stability',
+    title: 'Poor Satellite Geometry & Numerical Stability (PDF Step 6)',
+    shortTitle: 'Satellite Geometry',
+    category: 'gps-foundations',
+    categoryLabel: 'GPSLens • Matrix Conditioning',
+    iconName: 'Activity',
+    formula: 'det(A) = 24h,   rank(A) ∈ {1, 2},   X = A⁻¹b',
+    rawFormula: '\\det(A) \\neq 0 \\implies \\operatorname{rank}(A) = 2, \\quad X = A^{-1}b',
+    summary:
+      'Compare non-collinear, collinear, and nearly collinear satellite arrangements to see how det(A), rank(A), linear dependence, and numerical instability govern GPS accuracy.',
+    concepts: [
+      'Determinant, Rank, and Linear Dependence in AX = b',
+      'Singular Matrices from Collinear Satellites',
+      'Ill-Conditioning and Measurement-Error Amplification'
+    ],
+    keywords: [
+      'gps',
+      'gpslens',
+      'determinant',
+      'rank',
+      'collinear',
+      'ill-conditioned',
+      'numerical stability',
+      'poor geometry'
+    ]
+  },
+  {
+    id: 'gps-3d-spheres',
+    lens: 'gps',
+    labId: 'gps-3d-spheres',
+    code: 'GPS 06',
+    stepLabel: 'Step 6',
+    slug: 'gps-3d-spheres',
+    title: 'Extend Positioning from 2D to 3D (PDF Step 7)',
+    shortTitle: '3D Positioning',
+    category: 'gps-foundations',
+    categoryLabel: 'GPSLens • 3D Spheres',
+    iconName: 'Compass',
+    formula: 'dᵢ = √((x − xᵢ)² + (y − yᵢ)² + (z − zᵢ)²)',
+    rawFormula: 'd_i = \\sqrt{(x - x_i)^2 + (y - y_i)^2 + (z - z_i)^2}',
+    summary:
+      'Extend 2D circles to 3D spheres around a rotatable Earth model and observe how 1, 2, 3, and 4 synchronized satellites narrow down possible receiver locations.',
+    concepts: [
+      '3D Position Vectors r = [x, y, z]ᵀ & Euclidean Distance',
+      'Intersection of Spheres Around 3D Earth',
+      'Sphere → Circle → Two Points → Unique 3D Point'
+    ],
+    keywords: [
+      'gps',
+      'gpslens',
+      '3d',
+      'sphere',
+      'earth',
+      'trilateration',
+      'intersection of spheres'
+    ]
+  },
+  {
+    id: 'gps-clock-bias',
+    lens: 'gps',
+    labId: 'gps-clock-bias',
+    code: 'GPS 07',
+    stepLabel: 'Step 7',
+    slug: 'gps-clock-bias',
+    title: 'Why Does GPS Need at Least Four Satellites? (PDF Step 8)',
+    shortTitle: 'Four Satellites & Clock Bias',
+    category: 'gps-foundations',
+    categoryLabel: 'GPSLens • Clock Bias & Pseudorange',
+    iconName: 'Zap',
+    formula: 'ρᵢ = √((x − xᵢ)² + (y − yᵢ)² + (z − zᵢ)²) + cδt',
+    rawFormula: '\\rho_i = \\sqrt{(x - x_i)^2 + (y - y_i)^2 + (z - z_i)^2} + c\\delta t',
+    summary:
+      'Introduce receiver clock bias δt as a fourth unknown in X = [x, y, z, cδt]ᵀ, see why 1 μs adds ~299.79 m to pseudoranges, and use a 4th satellite to estimate both 3D position and clock bias.',
+    concepts: [
+      'Receiver Clock Bias δt & Pseudorange ρᵢ',
+      'Four Unknowns X = [x, y, z, cδt]ᵀ',
+      'Nonlinear 4-Satellite Pseudorange Solving'
+    ],
+    keywords: [
+      'gps',
+      'gpslens',
+      'clock bias',
+      'pseudorange',
+      'four satellites',
+      'four unknowns',
+      'delta t'
+    ]
+  },
+  {
+    id: 'gps-least-squares',
+    lens: 'gps',
+    labId: 'gps-least-squares',
+    code: 'GPS 08',
+    stepLabel: 'Step 8',
+    slug: 'gps-least-squares',
+    title: 'Measurement Errors & Least-Squares Approximation (PDF Step 9)',
+    shortTitle: 'Least Squares & Errors',
+    category: 'gps-foundations',
+    categoryLabel: 'GPSLens • Overdetermined Least Squares',
+    iconName: 'Activity',
+    formula: 'min Σ eᵢ²,   Δu = J⁺(−e),   JᵀJ Δu = −Jᵀe',
+    rawFormula: '\\min_{\\mathbf{r}, b} \\sum_{i=1}^{m} e_i^2, \\quad \\Delta\\mathbf{u} = J^{+}(-\\mathbf{e})',
+    summary:
+      'Introduce simulated atmospheric delays, multipath reflections, and measurement noise to see why circles and spheres fail to intersect exactly, and solve the overdetermined system with nonlinear least squares via Householder QR.',
+    concepts: [
+      'Overdetermined Systems & Measurement Errors (εᵢ)',
+      'Residuals & Sum of Squared Residuals (Σ eᵢ²)',
+      'Linearization J Δu ≈ −e & Moore–Penrose Pseudoinverse J⁺'
+    ],
+    keywords: [
+      'gps',
+      'gpslens',
+      'least squares',
+      'overdetermined',
+      'pseudoinverse',
+      'residuals',
+      'measurement error',
+      'multipath',
+      'atmospheric delay'
+    ]
   }
 ];
 
@@ -143,15 +271,4 @@ export const GPS_VISIBLE_CATEGORIES = GPS_CATEGORIES.filter(
   (cat) => !cat.hidden && GPS_VISIBLE_FEATURES.some((f) => f.category === cat.id)
 );
 
-export const GPS_COMING_SOON = [
-  {
-    id: 'gps-relativity-future',
-    code: 'GPS 05',
-    title: 'Relativistic Clock Effects (Planned)',
-    formula: '\\Delta t_{\\text{rel}} \\text{ (Future Curriculum)}',
-    category: 'GPSLens • Future Module',
-    description:
-      'Reserved architectural slot for future lessons connecting orbital velocity and gravitational potential to GPS clock drift.',
-    iconName: 'Activity'
-  }
-];
+export const GPS_COMING_SOON = [];

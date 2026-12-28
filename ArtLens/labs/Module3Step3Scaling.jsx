@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   Minimize2,
   Sliders,
@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { MathView } from '../../shared/ui/MathView.jsx';
 import ArtSlider from '../components/ArtSlider.jsx';
+import { stabilizeSymmetricBound } from '../utils/gridViewport.js';
 import { formatCoord } from '../math/shapes.js';
 import {
   generateNestedScalingPattern,
@@ -79,10 +80,13 @@ export default function Module3Step3Scaling({ isAdvanced = false }) {
     [shapeType, sx, effectiveSy, angleDeg, iterations, combineRotation, size]
   );
 
-  const bound = useMemo(
-    () => computeSymmetricPatternBound(pattern.shapes, { minBound: 3.6, marginRatio: 0.14 }),
-    [pattern.shapes]
-  );
+  const boundRef = useRef(5);
+  const bound = useMemo(() => {
+    const raw = computeSymmetricPatternBound(pattern.shapes, { minBound: 3.6, marginRatio: 0.02 });
+    const next = stabilizeSymmetricBound(boundRef.current, raw, 4);
+    boundRef.current = next;
+    return next;
+  }, [pattern.shapes]);
   const gridTicks = useMemo(() => computeNiceGridTicks(bound), [bound]);
 
   const safeK = Math.min(inspectedK, Math.max(0, pattern.shapes.length - 1));

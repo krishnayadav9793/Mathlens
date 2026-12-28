@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback, useRef } from 'react';
 import {
   Box,
   Sliders,
@@ -10,8 +10,11 @@ import {
 } from 'lucide-react';
 import { MathView } from '../../shared/ui/MathView.jsx';
 import { useLearnerLevel } from '../../shared/hooks/useLearnerLevel.js';
+import ArtSlider from '../components/ArtSlider.jsx';
+import ArtCoordinateGrid from '../components/ArtCoordinateGrid.jsx';
+import { stabilizeSquareGridViewport } from '../utils/gridViewport.js';
 import { formatCoord } from '../math/shapes.js';
-import { generatePythagorasTree } from '../math/fractals.js';
+import { generatePythagorasTree, pointsTo2xN, formatSmallMatrixLatex } from '../math/fractals.js';
 import '../ArtLens.css';
 
 const MODULE7_STEPS = [
@@ -63,8 +66,15 @@ const MODULE7_STEPS = [
 ];
 
 const SVG_SIZE = 500;
-const PAD = 34;
+const PAD = 42;
 const PLOT = SVG_SIZE - PAD * 2;
+const SQRT2 = Math.SQRT2;
+const SCALED_SQUARE_B = [
+  [0, 0],
+  [4 / SQRT2, 0],
+  [4 / SQRT2, 4 / SQRT2],
+  [0, 4 / SQRT2]
+];
 
 function polyStr(verts, toX, toY) {
   return verts.map(([x, y]) => `${toX(x).toFixed(2)},${toY(y).toFixed(2)}`).join(' ');
@@ -78,8 +88,12 @@ export default function Module7PythagorasTree({ level: controlledLevel }) {
   const [iterations, setIterations] = useState(5);
   const [angleDeg, setAngleDeg] = useState(45);
   const [showTriangles, setShowTriangles] = useState(true);
+  const [showGrid, setShowGrid] = useState(true);
 
-  const effectiveIter = activeStep <= 3 ? 1 : activeStep === 4 ? 1 : iterations;
+  const handleIterationsChange = useCallback((v) => setIterations(Math.round(v)), []);
+  const handleAngleChange = useCallback((v) => setAngleDeg(Math.round(v)), []);
+
+  const effectiveIter = activeStep <= 3 ? 0 : activeStep === 4 ? 1 : iterations;
   const effectiveAngle = activeStep === 5 ? angleDeg : 45;
 
   const tree = useMemo(
@@ -92,17 +106,47 @@ export default function Module7PythagorasTree({ level: controlledLevel }) {
     [effectiveIter, effectiveAngle]
   );
 
-  const bounds = tree.bounds;
-  const spanX = Math.max(8, bounds.maxX - bounds.minX + 1.2);
-  const spanY = Math.max(8, bounds.maxY - bounds.minY + 1.2);
-  const span = Math.max(spanX, spanY);
-  const cx = (bounds.minX + bounds.maxX) / 2;
-  const cy = (bounds.minY + bounds.maxY) / 2;
-  const toSvgX = (x) => PAD + ((x - (cx - span / 2)) / span) * PLOT;
-  const toSvgY = (y) => PAD + ((cy + span / 2 - y) / span) * PLOT;
+  // Depth-1 reference tree so A_L and A_R matrices stay live even when iterations === 0 or Steps 1-3
+  const depth1Ref = useMemo(
+    () =>
+      generatePythagorasTree({
+        iterations: 1,
+        angleDeg: effectiveAngle,
+        baseSize: 4
+      }),
+    [effectiveAngle]
+  );
+
+  const viewportRef = useRef(null);
+  const activeBounds = activeStep <= 3 ? depth1Ref.bounds : tree.bounds;
+  const viewport = useMemo(() => {
+    const next = stabilizeSquareGridViewport(viewportRef.current, activeBounds, {
+      minSpan: 8,
+      marginRatio: 0.14,
+      resetKey: activeStep <= 3 ? 'walk' : 'tree'
+    });
+    viewportRef.current = next;
+    return next;
+  }, [activeBounds, activeStep]);
+  const toSvgX = (x) => PAD + ((x - viewport.minX) / viewport.span) * PLOT;
+  const toSvgY = (y) => PAD + ((viewport.maxY - y) / viewport.span) * PLOT;
 
   const stepMeta = MODULE7_STEPS[activeStep - 1];
-  const progressPct = (activeStep / MODULE7_STEPS.length) * 100;
+
+  const leftChildSq = depth1Ref.squares.find((s) => s.id === '0L');
+  const rightChildSq = depth1Ref.squares.find((s) => s.id === '0R');
+  const aLeftMatrixLatex = useMemo(
+    () => (leftChildSq ? formatSmallMatrixLatex(pointsTo2xN(leftChildSq.vertices), 'A_L', 2) : ''),
+    [leftChildSq]
+  );
+  const aRightMatrixLatex = useMemo(
+    () => (rightChildSq ? formatSmallMatrixLatex(pointsTo2xN(rightChildSq.vertices), 'A_R', 2) : ''),
+    [rightChildSq]
+  );
+  const scaleBadgeText =
+    effectiveAngle === 45
+      ? 's = 1/√2 ≈ 0.707'
+      : `s_L=${formatCoord(tree.leftScale, 3)}, s_R=${formatCoord(tree.rightScale, 3)}`;
 
   return (
     <div className="math-step-view art-lab-root">
@@ -159,10 +203,6 @@ export default function Module7PythagorasTree({ level: controlledLevel }) {
           ))}
         </div>
 
-        <div className="art2-progress-track" aria-hidden="true">
-          <div className="art2-progress-fill" style={{ width: `${progressPct}%` }} />
-        </div>
-
         <div className="art2-step-banner">
           <h2 className="art2-step-title">{stepMeta.title}</h2>
           <p className="step-description art-header-desc">
@@ -177,54 +217,63 @@ export default function Module7PythagorasTree({ level: controlledLevel }) {
         <section className="art-card" aria-label="Pythagoras Tree Canvas">
           <div className="art-card-header">
             <span className="art-card-title">
-              <Box size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+              <Box size={16} className="art-accent-icon" />
               <span>
                 {activeStep === 1
                   ? 'Base Square A (Side = 4)'
-                  : activeStep === 2 || activeStep === 3
+                  : activeStep === 2
                     ? 'Square + Isosceles Right Triangle'
-                    : activeStep === 4
-                      ? 'Parent Square + Left (A_L) & Right (A_R)'
-                      : `Pythagoras Tree (Iteration ${effectiveIter})`}
+                    : activeStep === 3
+                      ? 'Scaled Square B = (1/√2) A (Side = 2√2)'
+                      : activeStep === 4
+                        ? 'Parent Square + Left (A_L) & Right (A_R)'
+                        : `Pythagoras Tree (Iteration ${effectiveIter})`}
               </span>
             </span>
-            <span className="badge-tag-mini">
-              {activeStep <= 2 ? '1 square' : `${tree.squareCount} squares`}
-            </span>
+            <div className="art-toggle-row">
+              <span className="badge-tag-mini">
+                {activeStep <= 3 ? '1 base square' : `${tree.squareCount} squares`}
+              </span>
+              <button
+                type="button"
+                className={`art-mini-toggle ${showGrid ? 'active' : ''}`}
+                onClick={() => setShowGrid((v) => !v)}
+              >
+                Grid
+              </button>
+            </div>
           </div>
 
-          <div className="art-board-wrap">
+          <div className="art-board-wrapper">
             <svg viewBox={`0 0 ${SVG_SIZE} ${SVG_SIZE}`} className="art-board-svg" role="img" aria-label="Pythagoras tree geometry">
-              <rect x={PAD} y={PAD} width={PLOT} height={PLOT} rx={10} fill="var(--bg-secondary)" stroke="var(--border-color)" />
+              <ArtCoordinateGrid
+                svgSize={SVG_SIZE}
+                pad={PAD}
+                viewport={viewport}
+                showGrid={showGrid}
+              >
+                {/* Right Triangles */}
+                {showTriangles &&
+                  activeStep >= 2 &&
+                  (activeStep <= 3 ? depth1Ref.triangles : tree.triangles).map((tri) => (
+                    <polygon
+                      key={tri.id}
+                      points={polyStr(tri.vertices, toSvgX, toSvgY)}
+                      fill="var(--art-shape-amber)"
+                      fillOpacity={activeStep === 2 ? 0.28 : 0.14}
+                      stroke="var(--art-shape-amber)"
+                      strokeDasharray={activeStep >= 4 ? '4 3' : undefined}
+                      strokeWidth={activeStep <= 3 ? 1.8 : 0.9}
+                    />
+                  ))}
 
-              {/* Right Triangles */}
-              {showTriangles &&
-                activeStep >= 2 &&
-                tree.triangles.map((tri) => (
-                  <polygon
-                    key={tri.id}
-                    points={polyStr(tri.vertices, toSvgX, toSvgY)}
-                    fill="#F59E0B"
-                    fillOpacity={activeStep === 2 ? 0.25 : 0.1}
-                    stroke="#D97706"
-                    strokeDasharray={activeStep >= 4 ? '4 3' : undefined}
-                    strokeWidth={activeStep <= 3 ? 1.8 : 0.9}
-                  />
-                ))}
-
-              {/* Squares */}
-              {tree.squares
-                .filter((sq) => {
-                  if (activeStep <= 2) return sq.depth === 0;
-                  if (activeStep === 3) return sq.depth === 0;
-                  return true;
-                })
-                .map((sq) => {
+                {/* Squares */}
+                {tree.squares.map((sq) => {
                   const fillColor =
                     sq.depth === 0
-                      ? '#9C6B43'
+                      ? 'var(--art-trunk-color)'
                       : activeStep === 4 && sq.id === '0R'
-                        ? '#3B82F6'
+                        ? 'var(--art-shape-blue)'
                         : sq.color;
                   return (
                     <polygon
@@ -232,26 +281,52 @@ export default function Module7PythagorasTree({ level: controlledLevel }) {
                       points={polyStr(sq.vertices, toSvgX, toSvgY)}
                       fill={fillColor}
                       fillOpacity="0.88"
-                      stroke="var(--bg-card)"
+                      stroke="var(--art-surface-card)"
                       strokeWidth={effectiveIter >= 6 ? 0.45 : 1.1}
                     />
                   );
                 })}
 
-              {/* Labels for Steps 1-2 */}
-              {activeStep <= 2 && (
-                <g fontSize="11" fontWeight="700" fill="var(--text-primary)">
-                  <text x={toSvgX(0) - 8} y={toSvgY(4) - 6} textAnchor="end">U(0,4)</text>
-                  <text x={toSvgX(4) + 8} y={toSvgY(4) - 6} textAnchor="start">R(4,4)</text>
-                  {activeStep === 2 && (
-                    <text x={toSvgX(2)} y={toSvgY(6) - 10} textAnchor="middle" fill="#D97706">V(2,6)</text>
-                  )}
-                </g>
-              )}
+                {/* Step 3 visual overlay: Scaled square B = SA (side 2√2) inside A */}
+                {activeStep === 3 && (
+                  <g>
+                    <polygon
+                      points={polyStr(SCALED_SQUARE_B, toSvgX, toSvgY)}
+                      fill="var(--art-shape-blue)"
+                      fillOpacity="0.38"
+                      stroke="var(--art-shape-blue)"
+                      strokeWidth="2.4"
+                      strokeDasharray="6 4"
+                    />
+                    <text
+                      x={toSvgX(Math.SQRT2)}
+                      y={toSvgY(Math.SQRT2)}
+                      textAnchor="middle"
+                      className="art-point-label"
+                      style={{ fill: 'var(--art-text-primary)', fontSize: '12px' }}
+                    >
+                      B = SA (2√2 × 2√2)
+                    </text>
+                  </g>
+                )}
+
+                {/* Labels for Steps 1-2 */}
+                {activeStep <= 2 && (
+                  <g>
+                    <text x={toSvgX(0) - 8} y={toSvgY(4) - 6} textAnchor="end" className="art-point-label">U(0,4)</text>
+                    <text x={toSvgX(4) + 8} y={toSvgY(4) - 6} textAnchor="start" className="art-point-label">R(4,4)</text>
+                    {activeStep === 2 && (
+                      <text x={toSvgX(2)} y={toSvgY(6) - 10} textAnchor="middle" className="art-point-label" style={{ fill: 'var(--art-shape-amber)' }}>
+                        V(2,6)
+                      </text>
+                    )}
+                  </g>
+                )}
+              </ArtCoordinateGrid>
             </svg>
           </div>
 
-          <div className="art-info-callout">
+          <div className="art-insight-box">
             <strong>Pythagorean Area Conservation:</strong> At every branch, the area of the parent square equals the sum of the areas of its two child squares: s_L² + s_R² = cos²({effectiveAngle}°) + sin²({effectiveAngle}°) = 1.
           </div>
         </section>
@@ -261,7 +336,7 @@ export default function Module7PythagorasTree({ level: controlledLevel }) {
           <section className="art-card" aria-label="Pythagoras Tree Controls">
             <div className="art-card-header">
               <span className="art-card-title">
-                <Sliders size={16} style={{ color: 'var(--accent-primary, #C59B67)' }} />
+                <Sliders size={16} className="art-accent-icon" />
                 <span>Iteration &amp; Angle Controls</span>
               </span>
               <button
@@ -290,39 +365,27 @@ export default function Module7PythagorasTree({ level: controlledLevel }) {
 
             {activeStep === 5 && (
               <>
-                <div className="art-slider-group">
-                  <div className="art-slider-label-row">
-                    <span>Iterations (k)</span>
-                    <span className="art-slider-val">{iterations}</span>
-                  </div>
-                  <input
-                    type="range"
-                    className="art-slider"
-                    min={0}
-                    max={9}
-                    step={1}
-                    value={iterations}
-                    onChange={(e) => setIterations(parseInt(e.target.value, 10))}
-                    aria-label="Pythagoras tree iterations"
-                  />
-                </div>
+                <ArtSlider
+                  label="Iterations (k)"
+                  valueDisplay={iterations}
+                  min={0}
+                  max={9}
+                  step={1}
+                  value={iterations}
+                  onChange={handleIterationsChange}
+                  ariaLabel="Pythagoras tree iterations"
+                />
 
-                <div className="art-slider-group">
-                  <div className="art-slider-label-row">
-                    <span>Triangle Base Angle (α)</span>
-                    <span className="art-slider-val">{angleDeg}°</span>
-                  </div>
-                  <input
-                    type="range"
-                    className="art-slider"
-                    min={20}
-                    max={70}
-                    step={1}
-                    value={angleDeg}
-                    onChange={(e) => setAngleDeg(parseInt(e.target.value, 10))}
-                    aria-label="Triangle base angle"
-                  />
-                </div>
+                <ArtSlider
+                  label="Triangle Base Angle (α)"
+                  valueDisplay={`${angleDeg}°`}
+                  min={20}
+                  max={70}
+                  step={1}
+                  value={angleDeg}
+                  onChange={handleAngleChange}
+                  ariaLabel="Triangle base angle"
+                />
               </>
             )}
 
@@ -331,7 +394,7 @@ export default function Module7PythagorasTree({ level: controlledLevel }) {
                 <thead>
                   <tr>
                     <th>Iteration</th>
-                    <th>Squares (2^(k+1)−1)</th>
+                    <th>Squares (2<sup>k+1</sup> − 1)</th>
                     <th>Left Scale / Right Scale</th>
                   </tr>
                 </thead>
@@ -351,26 +414,38 @@ export default function Module7PythagorasTree({ level: controlledLevel }) {
               <span className="art-card-title">
                 <span>Square Transformation Matrices</span>
               </span>
-              <span className="badge-tag-mini">s = 1/√2 ≈ 0.707</span>
+              <span className="badge-tag-mini">{scaleBadgeText}</span>
             </div>
 
             <div className="art-matrix-formula-box">
               <MathView
-                math={`A = \\begin{bmatrix} 0 & 4 & 4 & 0 \\\\ 0 & 0 & 4 & 4 \\end{bmatrix}, \\quad S = \\begin{bmatrix} 1/\\sqrt{2} & 0 \\\\ 0 & 1/\\sqrt{2} \\end{bmatrix}`}
+                math={
+                  effectiveAngle === 45
+                    ? `A = \\begin{bmatrix} 0 & 4 & 4 & 0 \\\\ 0 & 0 & 4 & 4 \\end{bmatrix}, \\quad S = \\begin{bmatrix} 1/\\sqrt{2} & 0 \\\\ 0 & 1/\\sqrt{2} \\end{bmatrix}`
+                    : `A = \\begin{bmatrix} 0 & 4 & 4 & 0 \\\\ 0 & 0 & 4 & 4 \\end{bmatrix}, \\quad s_L = \\cos ${effectiveAngle}^\\circ = ${formatCoord(tree.leftScale, 3)}, \\quad s_R = \\sin ${effectiveAngle}^\\circ = ${formatCoord(tree.rightScale, 3)}`
+                }
                 displayMode={true}
               />
             </div>
 
             <div className="art-matrix-formula-box">
               <MathView
-                math={`A_L = R(45^\\circ)SA + \\begin{bmatrix} 0 & 0 & 0 & 0 \\\\ 4 & 4 & 4 & 4 \\end{bmatrix} = \\begin{bmatrix} 0 & 2 & 0 & -2 \\\\ 4 & 6 & 8 & 6 \\end{bmatrix}`}
+                math={
+                  effectiveAngle === 45
+                    ? `A_L = R(45^\\circ)SA + \\begin{bmatrix} 0 & 0 & 0 & 0 \\\\ 4 & 4 & 4 & 4 \\end{bmatrix} = \\begin{bmatrix} 0 & 2 & 0 & -2 \\\\ 4 & 6 & 8 & 6 \\end{bmatrix}`
+                    : aLeftMatrixLatex
+                }
                 displayMode={true}
               />
             </div>
 
             <div className="art-matrix-formula-box">
               <MathView
-                math={`A_R = R(-45^\\circ)SA + \\begin{bmatrix} 2 & 2 & 2 & 2 \\\\ 6 & 6 & 6 & 6 \\end{bmatrix} = \\begin{bmatrix} 2 & 4 & 6 & 4 \\\\ 6 & 4 & 6 & 8 \\end{bmatrix}`}
+                math={
+                  effectiveAngle === 45
+                    ? `A_R = R(-45^\\circ)SA + \\begin{bmatrix} 2 & 2 & 2 & 2 \\\\ 6 & 6 & 6 & 6 \\end{bmatrix} = \\begin{bmatrix} 2 & 4 & 6 & 4 \\\\ 6 & 4 & 6 & 8 \\end{bmatrix}`
+                    : aRightMatrixLatex
+                }
                 displayMode={true}
               />
             </div>

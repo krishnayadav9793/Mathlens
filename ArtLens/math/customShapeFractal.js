@@ -190,6 +190,17 @@ export const DEFAULT_FRACTAL_RULES = [
     reflection: 'none',
     hx: 0,
     hy: 0
+  },
+  {
+    id: 'rule-4',
+    label: 'Copy 4 (Base)',
+    scale: 0.45,
+    angleDeg: 180,
+    tx: 0,
+    ty: -1.4,
+    reflection: 'none',
+    hx: 0,
+    hy: 0
   }
 ];
 

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   RotateCw,
   Sliders,
@@ -10,6 +10,7 @@ import {
 import { MathView } from '../../shared/ui/MathView.jsx';
 import { formatCoord, pointsToMatrix, formatCoordinateMatrixLatex } from '../math/shapes.js';
 import { ArtSlider } from '../components/ArtSlider.jsx';
+import { stabilizeSymmetricBound } from '../utils/gridViewport.js';
 import {
   generateRotationPattern,
   format2x2MatrixLatex,
@@ -77,10 +78,13 @@ export default function Module3Step1Rotation({ isAdvanced = false }) {
     [shapeType, angleDeg, count, size, aspectRatio, offsetX, offsetY]
   );
 
-  const bound = useMemo(
-    () => computeSymmetricPatternBound(pattern.shapes, { minBound: 3.6, marginRatio: 0.14 }),
-    [pattern.shapes]
-  );
+  const boundRef = useRef(5);
+  const bound = useMemo(() => {
+    const raw = computeSymmetricPatternBound(pattern.shapes, { minBound: 3.6, marginRatio: 0.02 });
+    const next = stabilizeSymmetricBound(boundRef.current, raw, 4);
+    boundRef.current = next;
+    return next;
+  }, [pattern.shapes]);
   const gridTicks = useMemo(() => computeNiceGridTicks(bound), [bound]);
 
   const safeActiveIdx = Math.min(activeIndex, Math.max(0, pattern.shapes.length - 1));
