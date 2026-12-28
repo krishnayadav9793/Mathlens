@@ -36,7 +36,7 @@ function assert(condition, description) {
 }
 
 console.log('====================================================');
-console.log('     SportLens Verification Suite                   ');
+console.log('     GameLens Verification Suite                    ');
 console.log('====================================================\n');
 
 console.log('Test Group 1: RubikLens Cube & Rotation Matrix Engine');
@@ -98,9 +98,9 @@ console.log('Test Group 1: RubikLens Cube & Rotation Matrix Engine');
   assert(JSON.stringify(getFaceGridAfterTurns(3)) === JSON.stringify(getFaceGridAfterTurns(-1)), 'Face grid after 3 CW turns === 1 CCW turn');
 }
 
-console.log('\nTest Group 2: SportLens Registry, Docs & Structure');
+console.log('\nTest Group 2: GameLens Registry, Docs & Structure');
 {
-  assert(SPORT_FEATURES.length === 3, `3 SportLens games registered (got ${SPORT_FEATURES.length})`);
+  assert(SPORT_FEATURES.length === 3, `3 GameLens games registered (got ${SPORT_FEATURES.length})`);
   assert(SPORT_VISIBLE_FEATURES.length === 3, 'RubikLens, CarromLens, and TicTacLens are visible');
   assert(RUBRICS_DOCUMENTATION && typeof RUBRICS_DOCUMENTATION.title === 'string', 'RUBRICS_DOCUMENTATION is defined');
   assert(

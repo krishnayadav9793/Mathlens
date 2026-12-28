@@ -1,5 +1,5 @@
 /**
- * SportLens Registry
+ * GameLens Registry
  * Pure metadata for sports & games linear algebra labs (RubikLens, CarromLens, ...).
  */
 
@@ -25,7 +25,7 @@ export const SPORT_FEATURES = [
     title: 'RubikLens — Cube Transformations & Rotation Matrices',
     shortTitle: 'RubikLens',
     category: 'sport-games',
-    categoryLabel: 'SportLens • Puzzle & Symmetry',
+    categoryLabel: 'GameLens • Puzzle & Symmetry',
     iconName: 'Box',
     formula: "C' = R(−90°)C,  R⁴ = I,  R⁻¹ = R³ = Rᵀ",
     rawFormula: "C' = R(-90^\\circ) C, \\quad R^4 = I, \\quad R^{-1} = R^3 = R^T",
@@ -59,7 +59,7 @@ export const SPORT_FEATURES = [
     title: 'CarromLens — Exploring Linear Algebra Through Carrom',
     shortTitle: 'CarromLens',
     category: 'sport-games',
-    categoryLabel: 'SportLens • Vector Geometry',
+    categoryLabel: 'GameLens • Vector Geometry',
     iconName: 'Target',
     formula: 'd = C - S,  d̂ = d / ‖d‖₂,  θᵢ = atan2(dᵢy, dᵢx),  cos φᵢ = d̂ᵢ · d_θ',
     rawFormula: '\\mathbf{d}_i = P_i - C, \\quad \\hat{\\mathbf{d}}_i = \\frac{\\mathbf{d}_i}{\\|\\mathbf{d}_i\\|_2}, \\quad \\cos\\phi_i = \\hat{\\mathbf{d}}_i \\cdot \\mathbf{d}_\\theta',
@@ -101,7 +101,7 @@ export const SPORT_FEATURES = [
     title: 'TicTacLens — Matrix Representation & Addition on a Game Board',
     shortTitle: 'TicTacLens',
     category: 'sport-games',
-    categoryLabel: 'SportLens • Board & Pattern Matrix',
+    categoryLabel: 'GameLens • Board & Pattern Matrix',
     iconName: 'Grid',
     formula: 'Aₙ = A₀ + M₁ + M₂ + … + Mₙ  (X = 1, O = −1, Empty = 0)',
     rawFormula: 'A_n = A_0 + M_1 + M_2 + \\dots + M_n, \\quad X = 1,\\; O = -1,\\; \\text{Empty} = 0',
@@ -137,7 +137,7 @@ export const SPORT_COMING_SOON = [
     id: 'billiards',
     title: 'Billiards & Elastic Collisions',
     formula: "\\vec{v}' = \\vec{v} - 2(\\vec{v} \\cdot \\hat{n})\\hat{n}",
-    category: 'SportLens Roadmap',
+    category: 'GameLens Roadmap',
     description: 'Model cushion reflections and momentum transfer on a pool table using vector projections.',
     iconName: 'Target'
   },
@@ -145,7 +145,7 @@ export const SPORT_COMING_SOON = [
     id: 'cricket-trajectory',
     title: 'Projectile & Spin Matrices',
     formula: '\\vec{r}(t) = \\vec{r}_0 + \\vec{v}_0 t + \\tfrac{1}{2}\\vec{g}t^2',
-    category: 'SportLens Roadmap',
+    category: 'GameLens Roadmap',
     description: 'Analyze ball swing, bounce angles, and pitch coordinates in vector space.',
     iconName: 'Activity'
   }

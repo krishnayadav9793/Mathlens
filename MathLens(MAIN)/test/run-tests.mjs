@@ -216,9 +216,14 @@ console.log('\nTest Group 3: Vector Norms & Lp Metrics');
   assertClose(pdfStats.dotProduct, 0, 'PCA Step 6 eigenvectors are orthogonal (v1 . v2 = 0)', 1e-9);
 }
 
-// 4. Feature Registry & Modules Integrity (MatrixLens, SportLens, ArtLens)
+// 4. Feature Registry & Modules Integrity (ImageLens, GameLens, ArtLens)
 console.log('\nTest Group 4: Segregated Lenses Registry & Documentation Completeness');
 {
+  assert(MATRIX_FEATURES.length === 24, `All 24 ImageLens laboratories registered (got ${MATRIX_FEATURES.length})`);
+  assert(MATRIX_VISIBLE_FEATURES.length === 24, `All 24 visible ImageLens laboratories active (got ${MATRIX_VISIBLE_FEATURES.length})`);
+  assert(MATRIX_CATEGORIES.length >= 4, `ImageLens chapters defined (got ${MATRIX_CATEGORIES.length})`);
+  assert(SPORT_FEATURES.length === 3 && SPORT_VISIBLE_FEATURES.length === 3, 'GameLens registers RubikLens, CarromLens & TicTacLens');
+  assert(ART_FEATURES.length === 9 && ART_VISIBLE_FEATURES.length === 9, 'ArtLens Modules 1-9 (Art 01-09) registered');
   assert(MATRIX_FEATURES.length === 24, `All 24 MatrixLens laboratories registered (got ${MATRIX_FEATURES.length})`);
   assert(MATRIX_VISIBLE_FEATURES.length === 24, `All 24 visible MatrixLens laboratories active (got ${MATRIX_VISIBLE_FEATURES.length})`);
   assert(MATRIX_CATEGORIES.length >= 4, `MatrixLens chapters defined (got ${MATRIX_CATEGORIES.length})`);
@@ -227,10 +232,10 @@ console.log('\nTest Group 4: Segregated Lenses Registry & Documentation Complete
 
   for (const feat of MATRIX_FEATURES) {
     const i = feat.stepNumber;
-    assert(feat !== undefined, `MatrixLens Feature Step ${i} exists`);
+    assert(feat !== undefined, `ImageLens Feature Step ${i} exists`);
 
     const doc = MATRIX_DOCUMENTATION[i];
-    assert(doc !== undefined, `MatrixLens Documentation Step ${i} exists`);
+    assert(doc !== undefined, `ImageLens Documentation Step ${i} exists`);
     assert(typeof doc.title === 'string' && doc.title.length > 0, `Step ${i} documentation has valid title`);
     assert(typeof doc.whatIsThis === 'string' && doc.whatIsThis.length > 10, `Step ${i} has conceptual explanation`);
     assert(typeof doc.whyNeedIt === 'string' && doc.whyNeedIt.length > 10, `Step ${i} has motivation explanation`);
@@ -255,8 +260,8 @@ console.log('\nTest Group 4: Segregated Lenses Registry & Documentation Complete
 
   for (const sportFeat of SPORT_FEATURES) {
     const doc = SPORT_DOCUMENTATION[sportFeat.id];
-    assert(doc !== undefined, `SportLens Documentation "${sportFeat.id}" exists`);
-    assert(typeof doc.title === 'string' && doc.title.length > 0, `SportLens "${sportFeat.id}" has valid title`);
+    assert(doc !== undefined, `GameLens Documentation "${sportFeat.id}" exists`);
+    assert(typeof doc.title === 'string' && doc.title.length > 0, `GameLens "${sportFeat.id}" has valid title`);
     if (katex && doc.formula) {
       let katexOk = true;
       try {
@@ -264,7 +269,7 @@ console.log('\nTest Group 4: Segregated Lenses Registry & Documentation Complete
       } catch {
         katexOk = false;
       }
-      assert(katexOk, `SportLens "${sportFeat.id}" LaTeX formula compiles cleanly in KaTeX`);
+      assert(katexOk, `GameLens "${sportFeat.id}" LaTeX formula compiles cleanly in KaTeX`);
     }
   }
 

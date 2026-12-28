@@ -3,7 +3,7 @@ import { RUBRICS_DOCUMENTATION } from './RubikLens/constants/documentation.js';
 export const CARROM_DOCUMENTATION = {
   code: 'Sport 02',
   title: 'CarromLens — Exploring Linear Algebra Through Carrom',
-  category: 'SportLens • Vector Geometry',
+  category: 'GameLens • Vector Geometry',
   oneLiner:
     'Use coordinate, displacement, and rotation vectors to describe a striker’s aim and a coin’s movement on a carrom board.',
   formula:
@@ -144,7 +144,7 @@ export const CARROM_DOCUMENTATION = {
 export const TICTAC_DOCUMENTATION = {
   code: 'Sport 03',
   title: 'TicTacLens — Matrix Representation, Pattern Masks & Linear Pattern Recognition',
-  category: 'SportLens • Board & Pattern Matrix',
+  category: 'GameLens • Board & Pattern Matrix',
   oneLiner:
     'Map game symbols onto signed matrices, add sparse move matrices, construct binary winning masks, evaluate patterns via Hadamard and vector dot products, unify all checks as s = Wx, and locate hidden patterns using sliding masks.',
   formula: 'A_n = A_0 + \\sum_{i=1}^{n} M_i, \\quad s = p^T x = \\sum_{i,j}(A \\circ P)_{ij}, \\quad s = Wx',

@@ -28,7 +28,13 @@ import {
   QrCode,
   Palette,
   Trophy,
-  Target
+  Target,
+  Type,
+  PenTool,
+  Shapes,
+  Hexagon,
+  Upload,
+  Wand2
 } from 'lucide-react';
 
 export const ICON_MAP = {
@@ -61,7 +67,13 @@ export const ICON_MAP = {
   QrCode,
   Palette,
   Trophy,
-  Target
+  Target,
+  Type,
+  PenTool,
+  Shapes,
+  Hexagon,
+  Upload,
+  Wand2
 };
 
 export function resolveIcon(iconOrName, fallback = Sparkles) {

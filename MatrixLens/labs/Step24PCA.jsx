@@ -335,7 +335,7 @@ export default function Step24PCA({ onSelectStep }) {
         <div className="pca-header-top">
           <div>
             <div className="pca-eyebrow-row">
-              <span className="badge-tag-mini">MatrixLens • Module 24 • Discovering PCA</span>
+              <span className="badge-tag-mini">ImageLens • Module 24 • Discovering PCA</span>
               <span className="badge-tag-mini">Method 1 of 3: Geometric Intuition</span>
               <span className={`pca-level-badge ${isAdvanced ? 'advanced' : 'basic'}`}>
                 {isAdvanced ? <Binary size={12} /> : <GraduationCap size={12} />}

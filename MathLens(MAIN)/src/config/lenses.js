@@ -1,10 +1,10 @@
-import { Grid, Trophy, Palette, Sparkles, Compass } from 'lucide-react';
+import { Grid, Trophy, Palette, Sparkles, Compass, PenTool } from 'lucide-react';
 
 export const LENSES = [
   {
     id: 'matrix',
-    name: 'MatrixLens',
-    shortName: 'MatrixLens',
+    name: 'ImageLens',
+    shortName: 'ImageLens',
     tagline: 'Pixels, Transforms & Ray Optics',
     description:
       'Explore 8-bit grayscale grids, RGB tensors, 2D coordinate transforms, matrix inverses, determinants, and ray optics.',
@@ -13,8 +13,8 @@ export const LENSES = [
   },
   {
     id: 'sports',
-    name: 'SportLens',
-    shortName: 'SportLens',
+    name: 'GameLens',
+    shortName: 'GameLens',
     tagline: 'Games & Sports Linear Algebra',
     description:
       'Analyze Rubik’s Cube rotation groups, Carrom board displacement vectors, and Tic-Tac-Toe game matrices through interactive game labs.',
@@ -39,6 +39,16 @@ export const LENSES = [
     description:
       'Explore 2D position vectors, speed-of-light signal travel time, single-satellite circle loci, and multi-satellite trilateration.',
     icon: Compass,
+    accent: 'var(--accent-primary, #C59B67)'
+  },
+  {
+    id: 'logo',
+    name: 'LogoLens',
+    shortName: 'LogoLens',
+    tagline: 'Typography, Design & Topology',
+    description:
+      'Represent letters, numbers, and famous logos with matrices, craft negative-space emblems, and classify designs with Betti numbers and persistent homology.',
+    icon: PenTool,
     accent: 'var(--accent-primary, #C59B67)'
   }
 ];

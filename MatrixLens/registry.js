@@ -1,5 +1,5 @@
 /**
- * MatrixLens Registry
+ * ImageLens Registry
  * Pure metadata for Matrix, Pixel, Optics, Eigen, Rank, Linear Systems, Vector Norms, and QR labs.
  * Icon references use string names resolved via shared/ui/iconMap.js so Node tests stay dependency-free.
  */

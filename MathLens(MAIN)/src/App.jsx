@@ -18,6 +18,7 @@ import { MatrixLabView } from '../../MatrixLens/index.js';
 import { SportLabView } from '../../SportLens/index.js';
 import { ArtLabView } from '../../ArtLens/index.js';
 import { GPSLensView } from '../../GPSLens/index.js';
+import { LogoLabView } from '../../LogoLens/index.js';
 
 import {
   getFeatureByStep,
@@ -172,6 +173,13 @@ function parseInitialSelection() {
       lab: validGpsLabs.includes(labParam) ? labParam : 'gps-position-vectors'
     };
   }
+  if (lensParam === 'logo' && isLensVisible('logo')) {
+    return {
+      lens: 'logo',
+      step: 1,
+      lab: labParam || 'glyph-matrices'
+    };
+  }
 
   if (stepParam) {
     const parsed = parseInt(stepParam, 10);
@@ -193,6 +201,9 @@ function parseInitialSelection() {
   }
   if (savedLens === 'gps' && savedLab && isLensVisible('gps')) {
     return { lens: 'gps', step: 1, lab: savedLab };
+  }
+  if (savedLens === 'logo' && savedLab && isLensVisible('logo')) {
+    return { lens: 'logo', step: 1, lab: savedLab };
   }
 
   const savedStep = localStorage.getItem('mathlens_step');
@@ -222,6 +233,14 @@ function syncUrlForModule(selection, push = false) {
   } else if (selection.lens === 'gps') {
     url.searchParams.set('lens', 'gps');
     url.searchParams.set('lab', selection.lab || 'gps-position-vectors');
+    url.searchParams.delete('step');
+  } else if (selection.lens === 'logo') {
+    url.searchParams.set('lens', 'logo');
+    if (selection.lab && selection.lab !== 'logo-hub') {
+      url.searchParams.set('lab', selection.lab);
+    } else {
+      url.searchParams.delete('lab');
+    }
     url.searchParams.delete('step');
   } else {
     url.searchParams.set('lens', 'matrix');
@@ -343,6 +362,8 @@ export default function App() {
         openSelection({ lens: 'art', step: 1, lab: feat.labId || feat.id || 'art-hub' });
       } else if (feat.lens === 'gps' && isLensVisible('gps')) {
         openSelection({ lens: 'gps', step: 1, lab: feat.labId || feat.id || 'gps-position-vectors' });
+      } else if (feat.lens === 'logo' && isLensVisible('logo')) {
+        openSelection({ lens: 'logo', step: 1, lab: feat.labId || feat.id || 'glyph-matrices' });
       } else {
         handleSelectStep(feat.stepNumber || 1);
       }
@@ -358,6 +379,8 @@ export default function App() {
         openSelection({ lens: 'art', step: 1, lab: labId || 'basic-shapes' });
       } else if (lensId === 'gps' && isLensVisible('gps')) {
         openSelection({ lens: 'gps', step: 1, lab: labId || 'gps-position-vectors' });
+      } else if (lensId === 'logo' && isLensVisible('logo')) {
+        openSelection({ lens: 'logo', step: 1, lab: labId || 'glyph-matrices' });
       } else {
         openSelection({ lens: 'matrix', step: Math.min(MAX_VISIBLE_STEP, selection.step || 1), lab: null });
       }
@@ -553,6 +576,19 @@ export default function App() {
         />
       );
     }
+    if (selection.lens === 'logo') {
+      return (
+        <LogoLabView
+          labId={selection.lab || 'glyph-matrices'}
+          level={currentLevel}
+          onSelectLab={(labId) => handleSelectLens('logo', labId)}
+          onBackToOverview={() => {
+            setHomeLensFilter('logo');
+            handleSelectView('home');
+          }}
+        />
+      );
+    }
     return <MatrixLabView stepNumber={selection.step} onSelectStep={handleSelectStep} />;
   };
 
@@ -621,7 +657,7 @@ export default function App() {
               onBack={handleBack}
               contextText={
                 currentView === 'module'
-                  ? `${activeFeature.lens === 'sports' ? 'SportLens' : activeFeature.lens === 'art' ? 'ArtLens' : activeFeature.lens === 'gps' ? 'GPSLens' : 'MatrixLens'} • ${activeFeature.code}: ${activeFeature.title}`
+                  ? `${activeFeature.lens === 'sports' ? 'GameLens' : activeFeature.lens === 'art' ? 'ArtLens' : activeFeature.lens === 'gps' ? 'GPSLens' : activeFeature.lens === 'logo' ? 'LogoLens' : 'ImageLens'} • ${activeFeature.code}: ${activeFeature.title}`
                   : currentView === 'learn'
                     ? 'Curriculum & Lenses'
                     : currentView === 'contact'
