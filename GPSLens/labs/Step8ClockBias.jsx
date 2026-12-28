@@ -429,7 +429,7 @@ export default function Step8ClockBias({ level }) {
 
   return (
     <GPSLessonLayout
-      stepCode="GPS 07 • Step 7 (PDF Step 8)"
+      stepCode="GPS 07 • Step 7"
       title="Why Does GPS Need at Least Four Satellites?"
       learningObjective="Understand why receiver clock bias δt adds a fourth unknown to X = [x, y, z, cδt]ᵀ, turning true ranges into pseudoranges ρᵢ and requiring at least four suitably positioned satellites."
       basicExplanation="Ordinary GPS receivers do not carry atomic clocks, so a receiver clock error δt shifts every measured distance by cδt (~299.79 m per microsecond). Because there are four unknowns (x, y, z, and cδt), three satellites are not enough—a fourth well-positioned satellite lets GPS solve for both your 3D location and your clock error."
@@ -459,7 +459,7 @@ export default function Step8ClockBias({ level }) {
         },
         {
           question: 'What happens when the receiver clock bias is zero?',
-          hint: 'When δt = 0, cδt = 0 m and every pseudorange ρᵢ equals the true geometric distance dᵢ, matching the synchronized-clock Website Step 6 (PDF Step 7) model.'
+          hint: 'When δt = 0, cδt = 0 m and every pseudorange ρᵢ equals the true geometric distance dᵢ, matching the synchronized-clock Step 6 model.'
         }
       ]}
       onReset={handleReset}

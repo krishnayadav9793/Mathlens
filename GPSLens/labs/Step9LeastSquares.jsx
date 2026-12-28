@@ -120,7 +120,7 @@ export default function Step9LeastSquares({ level }) {
 
   return (
     <GPSLessonLayout
-      stepCode="GPS 08 • Step 8 (PDF Step 9)"
+      stepCode="GPS 08 • Step 8"
       title="Measurement Errors & Least-Squares Approximation"
       learningObjective="When atmospheric delays, multipath reflections, and noise prevent exact intersection, solve the overdetermined system by minimizing the sum of squared residuals."
       basicExplanation="Real GPS pseudoranges include unmodelled errors εᵢ such as atmospheric delays, signal reflections (multipath), clock errors, and noise. With more than 4 satellites (overdetermined), the range spheres usually fail to intersect at one common point. Instead of requiring zero residual on every equation, least-squares approximation finds the receiver position r and clock bias b = c·δt (in metres, distinct from δt in seconds/μs) that minimize the total squared residual Σ eᵢ²."
@@ -657,7 +657,7 @@ export default function Step9LeastSquares({ level }) {
                 <strong>Numerical note:</strong> <code>J⁺</code> does not always exist as an ordinary
                 inverse. This solver uses <strong>Householder QR factorization</strong> with rank and
                 condition checks rather than explicitly forming and inverting <code>JᵀJ</code>. Poor
-                satellite geometry (Step 5 / PDF Step 6) inflates <code>κ(J)</code> and amplifies errors.
+                satellite geometry (Step 5) inflates <code>κ(J)</code> and amplifies errors.
               </p>
             </>
           ) : (

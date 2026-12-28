@@ -357,7 +357,7 @@ export default function Step6SatelliteGeometry({ level }) {
 
   return (
     <GPSLessonLayout
-      stepCode="GPS 05 • Step 5 (PDF Step 6)"
+      stepCode="GPS 05 • Step 5"
       title="What Happens When Satellites Are Poorly Positioned?"
       learningObjective="Understand why unique, reliable GPS positioning depends not just on having three satellites, but on their geometric arrangement—measured through det(A), rank(A), linear dependence, matrix invertibility, and numerical sensitivity."
       basicExplanation="Even with three satellites, geometry matters. When satellites are well separated like (0,0), (6,0), and (0,8), det(A) ≠ 0 and rank = 2, so A⁻¹ exists and uniquely finds (3,4). When all three lie on a straight line like (0,0), (6,0), and (3,0), det(A) = 0 and rank = 1, so A⁻¹ does not exist and y = ±4 stays ambiguous. When satellites are nearly collinear at (3, h) with small h, A⁻¹ exists but tiny range errors cause huge position errors."

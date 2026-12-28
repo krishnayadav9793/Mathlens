@@ -346,7 +346,7 @@ export default function Step7Positioning3D({ level }) {
 
   return (
     <GPSLessonLayout
-      stepCode="GPS 06 • Step 6 (PDF Step 7)"
+      stepCode="GPS 06 • Step 6"
       title="Extend Positioning from 2D to 3D"
       learningObjective="Extend 2D circles to 3D spheres around Earth using 3D position vectors r = [x, y, z]ᵀ and observe how 1, 2, 3, and 4 synchronized satellites narrow down possible receiver locations."
       basicExplanation="In three-dimensional space around Earth, each ideal distance measurement defines a sphere instead of a circle. One satellite leaves an entire sphere surface, two spheres intersect in a circle, three spheres generally leave up to two points, and four satellites with suitable non-coplanar geometry determine a unique 3D position (assuming synchronized clocks)."

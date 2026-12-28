@@ -51,8 +51,53 @@ import {
 } from '../math/fractalTree.js';
 import { snapSliderValue, getReadableTextColor } from '../utils/colorContrast.js';
 import { selectAdaptiveGridStep, computeSquareGridViewport, stabilizeSquareGridViewport, stabilizeSymmetricBound } from '../utils/gridViewport.js';
-import { ART_FEATURES, ART_VISIBLE_FEATURES } from '../registry.js';
+import { ART_CATEGORIES, ART_VISIBLE_CATEGORIES, ART_FEATURES, ART_VISIBLE_FEATURES } from '../registry.js';
 import { ART_DOCUMENTATION } from '../documentation.js';
+import {
+  ALL_LETTERS,
+  STRAIGHT_LETTERS,
+  CURVED_LETTERS,
+  buildLetterSpec,
+  applyFontStylePreset,
+  buildThickLetterSpec,
+  getScaleMatrix2x2,
+  getRotationMatrix2x2,
+  getShearMatrix2x2,
+  compareTransformOrder,
+  checkCentredReflectionSymmetry,
+  buildReflectedLogo,
+  centreLetterMatrix,
+  apply2x2ToMatrix,
+  getReflectionMatrix2x2
+} from '../math/logoLens.js';
+import {
+  ALL_DIGITS,
+  SYMBOL_SHAPES,
+  buildNumberSpec,
+  buildReflectedTranslatedLogo,
+  buildRotationRepetitionLogo,
+  buildShadowLogo,
+  buildChanelCLogo,
+  buildTiltedReflectedELogo,
+  buildDualGlyphLogo,
+  buildSymbolShapeMatrix,
+  buildSymbolSeriesLogo,
+  buildRotationalSymbolLogo,
+  buildNegativeSpaceBinaryMatrices,
+  buildOlympicRingsLogo,
+  buildCustomStudioLogo
+} from '../math/logoLensStudio.js';
+import {
+  TREE_SHAPE_TYPES,
+  DEFAULT_TRUNK_MATRIX,
+  createBaseShapeMatrix,
+  computeTreeCentres,
+  translateShapeMatrix as translateTreeShapeMatrix,
+  rotateMatrix2D,
+  buildTrunkMatrix,
+  concatenateMatrices,
+  buildChristmasTree
+} from '../math/christmasTree.js';
 
 let passed = 0;
 let failed = 0;
@@ -113,7 +158,17 @@ console.log('ArtLens Verification Suite:');
   const latex = formatCoordinateMatrixLatex([[0, 0]], 'A');
   assert(latex.includes('0') && latex.includes('\\mathbb{R}^{2 \\times 1}'), 'LaTeX matrix formats 2 x 1 vector');
 
-  assert(ART_FEATURES.length === 9 && ART_VISIBLE_FEATURES.length === 9, 'Art 01 through Art 09 registered and visible');
+  assert(ART_FEATURES.length === 12 && ART_VISIBLE_FEATURES.length === 12, 'Art 01 through Art 12 registered and visible');
+  assert(
+    ART_CATEGORIES.length === 3 &&
+      ART_VISIBLE_CATEGORIES.length === 3 &&
+      ART_VISIBLE_CATEGORIES[2].id === 'art-logo-lens',
+    'ArtLens registers 3 visible subheadings ending with LOGO Lens (art-logo-lens)'
+  );
+  assert(
+    ART_FEATURES.every((f) => f.lens === 'art' && Boolean(f.labId) && Boolean(f.slug) && Boolean(f.summary) && !f.hidden),
+    'All Art 01-12 modules declare lens: art, metadata, and remain visible'
+  );
   assert(ART_DOCUMENTATION['basic-shapes'] !== undefined, 'Art 01 documentation exists');
   assert(ART_DOCUMENTATION['shape-addition'] !== undefined, 'Art 02 documentation exists');
   assert(ART_DOCUMENTATION['pattern-transforms'] !== undefined, 'Art 03 documentation exists');
@@ -123,6 +178,9 @@ console.log('ArtLens Verification Suite:');
   assert(ART_DOCUMENTATION['pythagoras-tree'] !== undefined, 'Art 07 documentation exists');
   assert(ART_DOCUMENTATION['custom-shape'] !== undefined, 'Art 08 documentation exists');
   assert(ART_DOCUMENTATION['custom-fractal'] !== undefined, 'Art 09 documentation exists');
+  assert(ART_DOCUMENTATION['christmas-tree'] !== undefined, 'Art 10 documentation exists');
+  assert(ART_DOCUMENTATION['logo-lens'] !== undefined, 'Art 11 (LOGO Lens I) documentation exists');
+  assert(ART_DOCUMENTATION['logo-studio'] !== undefined, 'Art 12 (LOGO Lens II) documentation exists');
 
   // Module 2: Superposition & Grid Matrix Addition
   const circleMat = rasterizeShapeToGrid({ type: 'circle', x: 0, y: 0, size: 3 }, 15);
@@ -768,6 +826,219 @@ console.log('ArtLens Verification Suite:');
   assert(
     stabilizeSymmetricBound(6, 5.1, 4.5) === 6 && stabilizeSymmetricBound(6, 5.9, 4.5) > 6,
     'stabilizeSymmetricBound holds steady during minor drag changes and expands smoothly near bounds'
+  );
+
+  // Module 10: Creating a Christmas Tree Using Linear Algebra
+  const baseCircleA = createBaseShapeMatrix({ shapeType: 'circle', radius: 1, circleSamples: 32, rotationDeg: 0 });
+  assert(
+    baseCircleA.length === 2 &&
+      baseCircleA[0].length === 32 &&
+      Math.abs(baseCircleA[0][0] - 1) < 1e-6 &&
+      Math.abs(baseCircleA[1][0]) < 1e-6,
+    'Christmas Tree Step 1: Unit circle matrix A is 2 x 32 with p1 = (1, 0)'
+  );
+
+  const hexA = createBaseShapeMatrix({ shapeType: 'hexagon', radius: 1 });
+  const triA = createBaseShapeMatrix({ shapeType: 'triangle', radius: 1 });
+  const sqA = createBaseShapeMatrix({ shapeType: 'square', radius: 1 });
+  const diaA = createBaseShapeMatrix({ shapeType: 'diamond', radius: 1 });
+  assert(
+    TREE_SHAPE_TYPES.length === 5 &&
+      hexA[0].length === 6 &&
+      triA[0].length === 3 &&
+      sqA[0].length === 4 &&
+      diaA[0].length === 4,
+    'Christmas Tree shapes support Circle, Hexagon, Triangle, Square, and Diamond'
+  );
+
+  const centres4 = computeTreeCentres({ rows: 4, radius: 1, hSepRel: 2, vSepRel: Math.sqrt(3) });
+  const sqrt3 = Math.sqrt(3);
+  assert(
+    centres4.length === 10 &&
+      Math.abs(centres4[0].tx - 0) < 1e-3 &&
+      Math.abs(centres4[0].ty - 3 * sqrt3) < 1e-2 &&
+      Math.abs(centres4[1].tx - -1) < 1e-3 &&
+      Math.abs(centres4[2].tx - 1) < 1e-3 &&
+      Math.abs(centres4[6].tx - -3) < 1e-3 &&
+      Math.abs(centres4[9].tx - 3) < 1e-3 &&
+      Math.abs(centres4[9].ty - 0) < 1e-3,
+    'Christmas Tree Step 2: 4 rows produce exact close-packed centres C1(0, 3*sqrt(3)) .. C10(3, 0)'
+  );
+
+  const translatedC1 = translateTreeShapeMatrix(baseCircleA, centres4[0].tx, centres4[0].ty);
+  assert(
+    Math.abs(translatedC1.resultMatrix[0][0] - (1 + centres4[0].tx)) < 1e-3 &&
+      Math.abs(translatedC1.resultMatrix[1][0] - centres4[0].ty) < 1e-3,
+    'Christmas Tree Step 2: Translation matrix A1 = A + T1 shifts base vertices cleanly'
+  );
+
+  const rot90 = rotateMatrix2D([[1], [0]], 90);
+  assert(
+    Math.abs(rot90[0][0]) < 1e-3 && Math.abs(rot90[1][0] - 1) < 1e-3,
+    'Christmas Tree Step 2: rotateMatrix2D(90 deg) maps [1, 0]^T to [0, 1]^T'
+  );
+
+  const builtTrunk = buildTrunkMatrix({ topHalfW: 0.6, bottomHalfW: 0.8, topY: -0.9, bottomY: -2.2 });
+  assert(
+    JSON.stringify(builtTrunk) === JSON.stringify(DEFAULT_TRUNK_MATRIX),
+    'Christmas Tree Step 3: Default trunk B matches exact 2 x 5 PDF trapezium matrix'
+  );
+
+  const defaultTree = buildChristmasTree({ shapeType: 'circle', radius: 1, rows: 4, circleSamples: 32 });
+  assert(
+    defaultTree.canopyItems.length === 10 &&
+      defaultTree.blockSlices.length === 11 &&
+      defaultTree.totalColumns === 10 * 32 + 5 &&
+      defaultTree.fullMatrix[0].length === 325 &&
+      defaultTree.fullMatrix[1].length === 325,
+    'Christmas Tree Step 4: Full concatenation M = [A1..A10 B] has 2 x 325 columns'
+  );
+
+  const triConc = concatenateMatrices([triA, DEFAULT_TRUNK_MATRIX]);
+  assert(
+    triConc.totalColumns === 8 && triConc.blockSlices.length === 2,
+    'concatenateMatrices tracks exact total columns and slice bounds'
+  );
+
+  // Module 11 (LOGO Lens — 3rd Subheading): Matrix Typography, Transforms & Reflected Logos
+  const letterA = buildLetterSpec('A');
+  assert(
+    JSON.stringify(letterA.matrix) === JSON.stringify([[1, 3, 5, 2, 4], [1, 5, 1, 3, 3]]) &&
+      JSON.stringify(letterA.strokes) === JSON.stringify([[0, 1, 2], [3, 4]]),
+    'LOGO Lens M1 Step 1: Letter A matches exact 2 x 5 PDF matrix & connectivity'
+  );
+
+  const allBuilt = ALL_LETTERS.every((ch) => {
+    const s = buildLetterSpec(ch);
+    return s.matrix[0].length >= 3 && s.strokes.length >= 1;
+  });
+  assert(
+    ALL_LETTERS.length === 26 && STRAIGHT_LETTERS.length === 15 && CURVED_LETTERS.length === 11 && allBuilt,
+    'LOGO Lens M1 Step 2: Supports all 26 letters (15 straight + 11 curved parametric)'
+  );
+
+  const letterO = buildLetterSpec('O', { curveSamples: 12, ellipseA: 2, ellipseB: 1.5 });
+  assert(
+    letterO.kind === 'curved' && Math.abs(letterO.matrix[0][0] - 5) < 1e-3 && Math.abs(letterO.matrix[1][0] - 3) < 1e-3,
+    'LOGO Lens M1 Step 2: Parametric O starts at (3+a, 3) and follows ellipse equations'
+  );
+
+  const wideA = applyFontStylePreset(letterA.matrix, 'wide');
+  const slantA = applyFontStylePreset(letterA.matrix, 'slanted');
+  assert(
+    wideA[0][0] < 1 && wideA[0][2] > 5 && slantA[0][1] > 3,
+    'LOGO Lens M1 Step 3: Wide widens span and Slanted shifts top apex right'
+  );
+
+  const boldE = buildThickLetterSpec({ letter: 'E', height: 7, width: 5, thickness: 1, middleArm: 4 });
+  assert(
+    JSON.stringify(boldE.matrix) ===
+      JSON.stringify([
+        [0, 5, 5, 1, 1, 4, 4, 1, 1, 5, 5, 0],
+        [0, 0, 1, 1, 3, 3, 4, 4, 6, 6, 7, 7]
+      ]),
+    'LOGO Lens M1 Step 4: Bold E matches exact 12-column PDF matrix [[0,5,...],[0,0,...]]'
+  );
+
+  const symLetters = ['A', 'H', 'M', 'T', 'U', 'V', 'W', 'X', 'Y'];
+  assert(
+    symLetters.every((ch) => checkCentredReflectionSymmetry(ch, 'y')),
+    'LOGO Lens M2 Step 3: Centred A, H, M, T, U, V, W, X, Y stay invariant under vertical reflection M_y'
+  );
+
+  const asymComm = compareTransformOrder(getRotationMatrix2x2(30), getScaleMatrix2x2(2, 0.5));
+  const uniComm = compareTransformOrder(getRotationMatrix2x2(30), getScaleMatrix2x2(2, 2));
+  const pureShear = compareTransformOrder(getShearMatrix2x2(0.5, 0), getRotationMatrix2x2(0));
+  assert(
+    !asymComm.isCommutative &&
+      uniComm.isCommutative &&
+      !asymComm.preservesShape &&
+      pureShear.preservesArea &&
+      !pureShear.preservesShape,
+    'LOGO Lens M2 Step 5: Correctly detects non-commutativity (R vs anisotropic S), area vs shape preservation'
+  );
+
+  const logoTight = buildReflectedLogo({ letterId: 'R', mirrorMode: 'horizontal', distance: 0.4 });
+  const logoWide = buildReflectedLogo({ letterId: 'R', mirrorMode: 'horizontal', distance: 3.0 });
+  const logoQuad = buildReflectedLogo({ letterId: 'K', mirrorMode: 'quad', distance: 1.0 });
+  assert(
+    logoTight.copies.length === 2 &&
+      logoWide.bounds.width > logoTight.bounds.width &&
+      logoQuad.copies.length === 4,
+    'LOGO Lens M3 Step 1: Reflected logo builds mirror pairs and scales width with separation distance d'
+  );
+
+  // LOGO Lens Extended Modules 3-8
+  const reflTrans4 = buildReflectedTranslatedLogo({ letterId: 'A', axis: 'y', tx: 4, ty: 0, usePdfCoords: true });
+  assert(
+    reflTrans4.translationMatrix[0].every((v) => v === 4) && reflTrans4.concatenated[0].length === 10,
+    'LOGO Lens M3 Step 2: Translation matrix T = t1^T (t=[4,0]) shifts reflected letter into 2 x 10 L=[A1|A2]'
+  );
+
+  const rep8 = buildRotationRepetitionLogo({ letterId: 'A', copies: 8, radialDistance: 2.5 });
+  const shPersp = buildShadowLogo({ letterId: 'A', mode: 'perspective' });
+  const sh3d = buildShadowLogo({ letterId: 'A', mode: 'extrusion', layers: 12 });
+  const chanel = buildChanelCLogo({ radius: 2, samples: 6, openingHalfDeg: 45, separationTx: 1.8 });
+  const tiltE = buildTiltedReflectedELogo({ angleDeg: 30, shearX: 0.2, tx: 4 });
+  const dualAV = buildDualGlyphLogo({ char1: 'A', char2: 'V' });
+  assert(
+    rep8.items.length === 8 &&
+      shPersp.shadowLayers.length === 1 &&
+      sh3d.shadowLayers.length === 12 &&
+      chanel.C[0].length === 7 &&
+      tiltE.E1[0].length === 12 &&
+      dualAV.totalColumns === 8,
+    'LOGO Lens M3 Steps 3-5: Rotational repetition, Perspective/3D shadows, Chanel C (7 pts), Tilted E, and Dual A+V work accurately'
+  );
+
+  const num7 = buildNumberSpec('7');
+  assert(
+    ALL_DIGITS.length === 10 &&
+      JSON.stringify(num7.matrix) === JSON.stringify([[1, 4, 1], [5, 5, 0]]),
+    'LOGO Lens M4 Step 1: Numbers 0-9 registered and N_7 matches exact PDF matrix [[1,4,1],[5,5,0]]'
+  );
+
+  const n6rot180 = apply2x2ToMatrix(getRotationMatrix2x2(180), centreLetterMatrix(buildNumberSpec('6').matrix, [2.5, 2.5]));
+  const n9ref = centreLetterMatrix(buildNumberSpec('9').matrix, [2.5, 2.5]);
+  const n2mirY = apply2x2ToMatrix(getReflectionMatrix2x2('y'), centreLetterMatrix(buildNumberSpec('2').matrix, [2.5, 2.5]));
+  const n5ref = centreLetterMatrix(buildNumberSpec('5').matrix, [2.5, 2.5]);
+  assert(
+    Math.hypot(n6rot180[0][0] - n9ref[0][0], n6rot180[1][0] - n9ref[1][0]) < 1e-3 &&
+      Math.hypot(n2mirY[0][0] - n5ref[0][0], n2mirY[1][0] - n5ref[1][0]) < 1e-3,
+    'LOGO Lens M4 Step 2: R(180) maps N_6 -> N_9 and M_y maps N_2 -> N_5 identically'
+  );
+
+  const f1Logo = buildDualGlyphLogo({ char1: 'F', char2: '1', hx1: 0.48, hx2: 0.48 });
+  assert(f1Logo.totalColumns === buildLetterSpec('F').matrix[0].length + 2, 'LOGO Lens M4 Step 4: Sheared F1 concatenates cleanly');
+
+  const shapesOk = SYMBOL_SHAPES.length === 8 && SYMBOL_SHAPES.every((s) => buildSymbolShapeMatrix(s.id)[0].length >= 3);
+  const series3 = buildSymbolSeriesLogo({ shapeId: 'circle', copies: 3 });
+  const rotSym6 = buildRotationalSymbolLogo({ shapeId: 'petal', copies: 6 });
+  assert(
+    shapesOk && series3.length === 3 && series3[2].scale > series3[0].scale && rotSym6.length === 6,
+    'LOGO Lens M5: 8 symbol shapes, scaled series, and rotational symmetry work cleanly'
+  );
+
+  const negHeart = buildNegativeSpaceBinaryMatrices({ size: 25, holeType: 'heart' });
+  const inkOuter = negHeart.outerA.flat().filter((v) => v === 1).length;
+  const inkMask = negHeart.mask.flat().filter((v) => v === 1).length;
+  const inkResult = negHeart.result.flat().filter((v) => v === 1).length;
+  assert(
+    inkOuter > 100 && inkMask > 5 && inkResult === inkOuter - inkMask,
+    'LOGO Lens M6: Binary subtraction M_A - M_heart removes heart negative space accurately'
+  );
+
+  const olympic = buildOlympicRingsLogo({ radius: 1, spacingX: 2.2, dropY: 1, samples: 36 });
+  const studio = buildCustomStudioLogo([
+    { id: 1, kind: 'shape', symbolId: 'hexagon', scale: 1.4, visible: true },
+    { id: 2, kind: 'glyph', char: 'M', scale: 0.8, visible: true }
+  ]);
+  assert(
+    olympic.rings.length === 5 &&
+      olympic.totalColumns === 5 * 36 &&
+      studio.layers.length === 2 &&
+      studio.totalColumns > 10,
+    'LOGO Lens M7 & M8: Olympic 5-ring concatenation (180 cols) and 3-panel custom studio work properly'
   );
 }
 

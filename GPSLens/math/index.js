@@ -6,3 +6,4 @@ export * from './satelliteGeometry.js';
 export * from './positioning3D.js';
 export * from './clockBias.js';
 export * from './leastSquares.js';
+export * from './linearLeastSquares.js';

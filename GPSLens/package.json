@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node test/gpsMath.test.mjs && node test/leastSquares.test.mjs"
+    "test": "node test/gpsMath.test.mjs && node test/leastSquares.test.mjs && node test/linearLeastSquares.test.mjs"
   }
 }

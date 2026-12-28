@@ -81,5 +81,21 @@ export const TICTAC_STEPS = [
       "Move a small pattern mask step-by-step across a larger editable grid to inspect each extracted submatrix, compute its inner-product score, and locate matching motifs.",
     advancedSummary:
       "Perform a 2D sliding-window Frobenius inner-product scan across valid anchors (r, c) in a larger grid to build a spatial score map and highlight matched subregions.",
+  }, 
+
+  {
+    id: 7,
+    shortTitle: "7. Custom Patterns",
+    title: "Step 4.6: Construct Your Own Pattern Masks",
+    objective:
+      "Create arbitrary binary masks and detect their occurrences in a larger input matrix using sliding cross-correlation.",
+    formula:
+      "s(r,c)=Σ A(r+i,c+j)P(i,j)",
+    icon: ScanSearch,
+    basicSummary:
+      "Build an L-shape or your own mask, edit the input matrix, and inspect every location where the pattern occurs.",
+    advancedSummary:
+      "Use a custom binary kernel and valid 2D cross-correlation to produce a response matrix. A score of ± the mask's nonzero-cell count indicates a complete match.",
   },
 ];
+

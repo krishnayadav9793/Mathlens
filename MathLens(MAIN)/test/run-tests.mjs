@@ -224,6 +224,11 @@ console.log('\nTest Group 4: Segregated Lenses Registry & Documentation Complete
   assert(MATRIX_CATEGORIES.length >= 4, `ImageLens chapters defined (got ${MATRIX_CATEGORIES.length})`);
   assert(SPORT_FEATURES.length === 3 && SPORT_VISIBLE_FEATURES.length === 3, 'GameLens registers RubikLens, CarromLens & TicTacLens');
   assert(ART_FEATURES.length === 9 && ART_VISIBLE_FEATURES.length === 9, 'ArtLens Modules 1-9 (Art 01-09) registered');
+  assert(MATRIX_FEATURES.length === 24, `All 24 MatrixLens laboratories registered (got ${MATRIX_FEATURES.length})`);
+  assert(MATRIX_VISIBLE_FEATURES.length === 24, `All 24 visible MatrixLens laboratories active (got ${MATRIX_VISIBLE_FEATURES.length})`);
+  assert(MATRIX_CATEGORIES.length >= 4, `MatrixLens chapters defined (got ${MATRIX_CATEGORIES.length})`);
+  assert(SPORT_FEATURES.length === 3 && SPORT_VISIBLE_FEATURES.length === 3, 'SportLens registers RubikLens, CarromLens & TicTacLens');
+  assert(ART_FEATURES.length === 12 && ART_VISIBLE_FEATURES.length === 12, 'ArtLens Modules 1-12 (Art 01-12) registered');
 
   for (const feat of MATRIX_FEATURES) {
     const i = feat.stepNumber;
@@ -330,7 +335,8 @@ console.log('\nTest Group 6: GPSLens Deep-Link Routing');
     'gps-geometry-stability',
     'gps-3d-spheres',
     'gps-clock-bias',
-    'gps-least-squares'
+    'gps-least-squares',
+    'gps-linear-least-squares'
   ];
   for (const id of expectedLabs) {
     assert(allowlist.includes(`'${id}'`), `validGpsLabs includes '${id}'`);

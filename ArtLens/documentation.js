@@ -1102,6 +1102,263 @@ export const CUSTOM_FRACTAL_DOCUMENTATION = {
   ]
 };
 
+export const CHRISTMAS_TREE_DOCUMENTATION = {
+  title: 'Art 10 — Creating a Christmas Tree Using Linear Algebra',
+  oneLiner: 'Represent circles, regular polygons, triangular canopy translations, trunk geometry, and full-tree concatenation inside 2 x n coordinate matrices.',
+  formula: 'M = \\begin{bmatrix} A_1 & A_2 & \\dots & A_{10} & B \\end{bmatrix}, \\quad A_i = A + T_i',
+  whatIsThis:
+    'This lab constructs an entire Christmas tree through four explicit matrix stages: parameterizing a base circle $A \\in \\mathbb{R}^{2 \\times n}$, translating copies onto a closely packed triangular lattice via $A_i = A + T_i$, defining the tapered trapezium trunk matrix $B \\in \\mathbb{R}^{2 \\times 5}$, and assembling all blocks into $M = [A_1\\; A_2\\; \\dots\\; A_{10}\\; B]$.',
+  whyNeedIt:
+    'Computer graphics and CAD pipelines encode multi-part scenes as concatenated $2 \\times n$ or $3 \\times n$ vertex matrices so every sub-shape and the combined figure transform uniformly with linear algebra operations.',
+  subsections: [
+    {
+      title: '1. Base Circle & Polygon Matrix A',
+      content:
+        'Sampling angles $\\theta \\in [0, 2\\pi]$ around the origin builds a $2 \\times n$ matrix $A$ for a unit circle ($r = 1$) or rotated polygons (Hexagon, Triangle, Square, Diamond).',
+      points: [
+        'Each column $j$ stores $(x_j, y_j) = (r\\cos\\theta_j,\\, r\\sin\\theta_j)$.',
+        'Applying a $2 \\times 2$ rotation matrix $R(\\alpha)$ rotates either the base matrix $A$ or the full concatenated tree.'
+      ],
+      formula: 'A = r \\begin{bmatrix} \\cos\\theta_1 & \\cos\\theta_2 & \\dots & \\cos\\theta_n \\\\ \\sin\\theta_1 & \\sin\\theta_2 & \\dots & \\sin\\theta_n \\end{bmatrix}'
+    },
+    {
+      title: '2. Close-Packed Triangular Tree Translation',
+      content:
+        'Closely packed tangent rows place centres $2r$ apart horizontally and $\\sqrt{3}\\,r$ apart vertically, positioning $C_1(0, 3\\sqrt{3})$ down to $C_{10}(3, 0)$ for 4 rows ($r = 1$).',
+      points: [
+        'Translation shifts every vertex column identically via matrix addition $A_i = A + T_i$.',
+        'Sliders adjust radius $r$, row count, relative separations $(\\Delta x/r, \\Delta y/r)$, and shape type live.'
+      ],
+      formula: 'A_i = A + T_i, \\quad T_i = \\begin{bmatrix} t_x & t_x & \\dots & t_x \\\\ t_y & t_y & \\dots & t_y \\end{bmatrix}'
+    },
+    {
+      title: '3. Trunk Matrix B & Horizontal Concatenation M',
+      content:
+        'A 5-column matrix $B$ closes a tapered trapezium trunk underneath Row 4, and block concatenation appends $B$ right after $A_1 \\dots A_k$.',
+      points: [
+        'Default trunk entries can be edited cell-by-cell or adjusted symmetrically with sliders.',
+        'Total columns in $M$ equal $K \\cdot n + 5$, storing the entire tree in one $2 \\times N$ matrix.'
+      ],
+      formula: 'M = \\begin{bmatrix} A_1 & A_2 & \\dots & A_{10} & B \\end{bmatrix}, \\quad B = \\begin{bmatrix} -0.6 & 0.6 & 0.8 & -0.8 & -0.6 \\\\ -0.9 & -0.9 & -2.2 & -2.2 & -0.9 \\end{bmatrix}'
+    }
+  ],
+  howItWorks: [
+    { step: 1, title: 'Build Base Matrix A', description: 'Select Circle, Hexagon, Triangle, Square, or Diamond and tune radius $r$ and rotation angle $\\alpha$.' },
+    { step: 2, title: 'Translate Canopy Copies', description: 'Vary row count and horizontal/vertical separations to generate translated blocks $A_i = A + T_i$.' },
+    { step: 3, title: 'Shape Trunk Matrix B', description: 'Adjust trunk sliders or edit any entry of the $2 \\times 5$ matrix $B$ directly.' },
+    { step: 4, title: 'Inspect Concatenated M', description: 'Click blocks $A_i$ or $B$ to highlight their column ranges inside $M \\in \\mathbb{R}^{2 \\times N}$.' }
+  ],
+  symbols: [
+    { symbol: 'A', name: 'Base Shape Matrix', meaning: 'Origin-centred $2 \\times n$ coordinate matrix parameterized by radius $r$ and angle $\\theta$.' },
+    { symbol: 'T_i', name: 'Translation Matrix', meaning: 'Constant $2 \\times n$ offset matrix repeating centre $(t_x, t_y)$ across every column.' },
+    { symbol: 'B', name: 'Trunk Trapezium Matrix', meaning: 'Closed $2 \\times 5$ matrix defining the four trunk corners plus closure column.' },
+    { symbol: 'M', name: 'Concatenated Tree Matrix', meaning: 'Combined $2 \\times (Kn + 5)$ scene matrix $[A_1 \\; \\dots \\; A_K \\; B]$.' }
+  ],
+  additionalFormulas: [
+    { label: 'Canopy Shape Count', formula: 'K = \\frac{\\text{rows}(\\text{rows} + 1)}{2}', desc: 'Triangular number of canopy shapes across the tree ($4$ rows give $K = 10$).' },
+    { label: 'Row Vertical Offset', formula: 'y_{\\text{row}} = (\\text{rows} - \\text{row}) \\cdot v_{\\text{rel}} \\cdot r', desc: 'Vertical centre position above the bottom canopy row ($v_{\\text{rel}} = \\sqrt{3}$ for close packing).' }
+  ],
+  workedExample: {
+    title: 'Default 4-Row Circle Christmas Tree (r = 1)',
+    input: 'Close-packed 4-row circle tree ($r = 1$, $h_{\\text{rel}} = 2$, $v_{\\text{rel}} = \\sqrt{3}$, $n = 32$):',
+    matrixDisplay: [
+      [-0.6, 0.6, 0.8, -0.8, -0.6],
+      [-0.9, -0.9, -2.2, -2.2, -0.9]
+    ],
+    calculation:
+      'Row 1 centre: C1 = (0, 3*sqrt(3)) ~ (0, 5.196)\n' +
+      'Row 4 centres: C7(-3, 0), C8(-1, 0), C9(1, 0), C10(3, 0)\n' +
+      'Concatenation size: 10 * 32 + 5 = 325 columns in M',
+    output: 'Every canopy ornament and the tapered trunk reside cleanly inside one $2 \\times 325$ matrix $M$.'
+  },
+  observations: [
+    'Setting horizontal separation to $2r$ and vertical separation to $\\sqrt{3}\\,r$ makes circular ornaments kiss tangentially along $60^\\circ$ equilateral triangles.',
+    'Swapping Circle for Hexagon, Triangle, Square, or Diamond reuses the exact translation matrix pipeline $A_i = A + T_i$.'
+  ],
+  applications: [
+    { name: '2D Vector Scene Buffers', desc: 'Packs independent geometric primitives into contiguous vertex arrays for GPU rendering.' },
+    { name: 'Parametric Lattice Design', desc: 'Builds ornamental patterns, tiling, and foliage programmatically using triangular coordinates.' }
+  ],
+  keyTakeaways: [
+    'Translations in homogeneous or explicit Cartesian matrix form compose naturally with block matrix concatenation.',
+    'Modular primitives A_i and B separate individual shape geometry from global arrangement.'
+  ]
+};
+
+export const LOGO_LENS_DOCUMENTATION = {
+  title: 'Art 11 — LOGO Lens: Mathematics of Typography & Logo Design',
+  oneLiner: 'Represent letters A to Z and bold block fonts as 2 x n matrices, transform typography linearly, test commutativity, and craft reflected letter logos.',
+  formula: 'M_{\\text{logo}} = \\begin{bmatrix} L_1 & M_y L_1 \\end{bmatrix}, \\quad X\' = R(\\theta)\\,H\\,M\\,S\\,X',
+  whatIsThis:
+    'LOGO Lens connects linear algebra directly to graphic identity and typography: starting from coordinate + connectivity representations of all 26 letters and variable-thickness bold letters, advancing to $2 \\times 2$ scaling, rotation, reflection, and shear compositions, and ending with reflected letter-based logo marks.',
+  whyNeedIt:
+    'Vector font formats and logo suites store glyphs as coordinate matrices paired with stroke topology so italicization, bolding, mirroring, and emblem spacing reduce cleanly to matrix operations.',
+  subsections: [
+    {
+      title: '1. Matrix Typography & Bold Parameterization',
+      content:
+        'A letter like $A$ encodes vertex coordinates in a $2 \\times 5$ matrix plus stroke connectivity lists, curved glyphs like $O$ sample parametric ellipses, and bold letters like $E$ build closed polygons parameterized by thickness $t$.',
+      points: [
+        'Straight-line alphabet subset: A, E, F, H, I, K, L, M, N, T, V, W, X, Y, Z.',
+        'Curved parametric subset: B, C, D, G, J, O, P, Q, R, S, U.'
+      ],
+      formula: 'A = \\begin{bmatrix} 1 & 3 & 5 & 2 & 4 \\\\ 1 & 5 & 1 & 3 & 3 \\end{bmatrix}, \\quad x = a\\cos\\theta,\\; y = b\\sin\\theta'
+    },
+    {
+      title: '2. Transform Composition & Commutativity',
+      content:
+        'Applying $S$, $R(\\theta)$, $M_x/M_y/M_{y=x}$, and shear $H$ reshapes glyphs cleanly while revealing when matrix multiplication fails to commute ($S R \\ne R S$ for anisotropic scaling).',
+      points: [
+        'Area stays preserved whenever $|\\det(T)| = 1$ (rotations, reflections, and shears).',
+        'Shape (congruence) stays preserved only for orthogonal isometries ($T^T T = I$).'
+      ],
+      formula: 'S R(\\theta) \\neq R(\\theta) S \\quad (s_x \\neq s_y), \\qquad |\\det(T)| = 1 \\implies \\text{Area Preserved}'
+    },
+    {
+      title: '3. Reflected, Shadowed & Monogram Logos (Module 3)',
+      content:
+        'Combining offset mirrors ($M_y A + t\\mathbf{1}^T$), rotational repetition $A_k = R(2\\pi k/n)A$, perspective shadows $H S A + t\\mathbf{1}^T$, 3D extrusions, and monograms like Chanel $C$ or tilted $E$ produces complete brand marks.',
+      points: [
+        'Origin-centred letters A, H, M, T, U, V, W, X, Y stay invariant under $M_y$.',
+        'Concatenation $L = [A_1 \\mid A_2]$ preserves independent stroke geometry for both glyphs.'
+      ],
+      formula: 'A_2 = M_y A + t\\mathbf{1}^T, \\qquad A_{\\text{shadow}} = H S A + t\\mathbf{1}^T'
+    },
+    {
+      title: '4. Numeric Logos, Symbols & Negative Space (Modules 4–8)',
+      content:
+        'Digits 0–9 uncover geometric symmetries ($R(180^\\circ)N_6 = N_9$, $M_y N_2 = N_5$, $S_x R(90^\\circ)N_8 \\to \\infty$), F1-inspired letter-number shear pairs ($H_x F, H_x N_1$), binary negative space subtraction ($M_A - M_{\\text{heart}}$), and 5-ring Olympic circle concatenation.',
+      points: [
+        '8 symbol primitives (Circle through Star) power scaled progression and rotational symmetry emblems.',
+        'Custom 3-panel Studio lets learners compose up to 3 layered transforms into $M_{\\text{studio}}$.'
+      ],
+      formula: 'M_{\\text{neg}} = M_A - M_{\\text{heart}}, \\qquad M_{\\text{Olympic}} = \\begin{bmatrix} C_1 & C_2 & C_3 & C_4 & C_5 \\end{bmatrix}'
+    }
+  ],
+  howItWorks: [
+    { step: 1, title: 'Encode A to Z & Bold E', description: 'Inspect coordinate matrices, connectivity strokes, draggable custom fonts, and variable-thickness bold letters.' },
+    { step: 2, title: 'Apply 2 x 2 Transforms', description: 'Scale, rotate over $0^\\circ\\text{--}360^\\circ$, reflect across axes, and shear into italic styles.' },
+    { step: 3, title: 'Test Order & Invariants', description: 'Compare transform order pairs visually and verify determinant area and orthogonality rules.' },
+    { step: 4, title: 'Generate Reflected Logos', description: 'Mirror letters horizontally, vertically, or in 4-way quad symmetry while adjusting emblem spacing $d$.' }
+  ],
+  symbols: [
+    { symbol: 'A', name: 'Glyph Coordinate Matrix', meaning: 'A $2 \\times n$ vertex matrix storing $x, y$ coordinates joined by explicit stroke lists.' },
+    { symbol: 't', name: 'Bold Stroke Thickness', meaning: 'Parameter controlling arm width inside the closed 12-vertex bold polygon $E$.' },
+    { symbol: 'M_y', name: 'Vertical Axis Reflection', meaning: 'Reflection matrix $[[-1, 0], [0, 1]]$ leaving centred symmetric glyphs unchanged and creating left-right logos.' }
+  ],
+  additionalFormulas: [
+    { label: 'Anisotropic Scaling', formula: 'S = \\begin{bmatrix} s_x & 0 \\\\ 0 & s_y \\end{bmatrix}', desc: 'Independent horizontal and vertical scaling multipliers.' },
+    { label: 'Italic Slant Shear', formula: 'H = \\begin{bmatrix} 1 & h_x \\\\ h_y & 1 \\end{bmatrix}', desc: 'Tilts vertical strokes proportionally to height without changing area ($\\det H = 1 - h_x h_y$).' }
+  ],
+  workedExample: {
+    title: 'Coordinate Matrix for Letter A and Thick Bold E',
+    input: 'Compare straight-line stroke letter $A$ and 12-vertex closed bold block letter $E$ ($H=7, W=5, t=1, L_m=4$):',
+    matrixDisplay: [
+      [1, 3, 5, 2, 4],
+      [1, 5, 1, 3, 3]
+    ],
+    calculation:
+      'Letter A strokes: [P1 -> P2 -> P3] (outer chevron) and [P4 -> P5] (horizontal bar)\n' +
+      'Centred A under M_y: [-2, 0, 2, -1, 1] maps to [2, 0, -2, 1, -1] (identical shape)\n' +
+      'Bold E boundary: 12 vertices forming closed thickness-1 outline',
+    output: 'Changing coordinate columns or multiplying by $R(\\theta) S$ restyles or italicizes the glyph immediately.'
+  },
+  observations: [
+    'Orthogonal transforms ($R(\\theta)$ and reflections) keep angles and segment lengths exact, while shear preserves area despite tilting angles.',
+    'Centred glyphs in $\\{A, H, M, T, U, V, W, X, Y\\}$ map onto themselves under $M_y$, whereas asymmetric glyphs such as $R$ and $K$ create rich monogram emblems.'
+  ],
+  applications: [
+    { name: 'Outline Vector Font Engines', desc: 'TrueType and OpenType fonts encode glyphs as ordered vertices plus contours transformed via $2 \\times 2$ oblique/italic matrices.' },
+    { name: 'Symmetric Brand & Monogram Design', desc: 'Mirror transforms across vertical and horizontal axes guarantee geometric balance in logomarks.' }
+  ],
+  keyTakeaways: [
+    'Separating geometry ($2 \\times n$ matrix) from topology (stroke connectivity) makes arbitrary typography programmable.',
+    'Transform order matters whenever operations combine anisotropic scaling, shearing, and rotation.'
+  ]
+};
+
+export const LOGO_STUDIO_DOCUMENTATION = {
+  title: 'Art 12 — LOGO Lens II: Monograms, Numbers, Symbols & Custom Studio',
+  oneLiner: 'Compose translated mirrors, shadows, monogram arcs, digits 0 to 9, geometric symbols, negative space subtraction, Olympic rings, and layered custom logos.',
+  formula: 'M_{\\text{neg}} = M_A - M_{\\text{heart}}, \\quad M_{\\text{Olympic}} = \\begin{bmatrix} C_1 & C_2 & C_3 & C_4 & C_5 \\end{bmatrix}',
+  whatIsThis:
+    'LOGO Lens II extends matrix typography into complete brand mark engineering: translated mirror copies ($A_2 = M_y A + t\\mathbf{1}^T$), rotational repetition, drop/perspective/3D shadows ($HSA + t\\mathbf{1}^T$), Chanel-inspired $C$ and tilted-$E$ monograms, digits $0\\text{--}9$ ($N_7$, $6 \\leftrightarrow 9$, $8 \\to \\infty$, $2 \\leftrightarrow 5$, $F1$), 8 symbol primitives, binary negative space masks, Olympic 5-ring concatenation, and a 3-panel custom logo studio.',
+  whyNeedIt:
+    'Real logos combine multiple affine transforms, Boolean negative space masks, and horizontal block concatenation across typography and geometry.',
+  subsections: [
+    {
+      title: '1. Shadows, Rotational Repetition & Monograms',
+      content:
+        'Matrix offsets generate drop shadows ($A + t\\mathbf{1}^T$), perspective shadows ($HSA + t\\mathbf{1}^T$), 3D extrusions, and stylized monograms combining circular arcs ($45^\\circ \\le \\theta \\le 315^\\circ$) or tilted-sheared letters.',
+      points: [
+        'Rotation repetition preserves $n$ copies spaced by $2\\pi k / n$.',
+        'Dual-letter monograms concatenate $L = [A\' \\mid V\']$ with independent transform pipelines.'
+      ],
+      formula: 'A_2 = M_y A + t\\mathbf{1}^T, \\quad A_{\\text{shadow}} = H S A + t\\mathbf{1}^T'
+    },
+    {
+      title: '2. Numbers 0 to 9 & F1 Alphanumeric Shear',
+      content:
+        'Geometric digit matrices uncover $R(180^\\circ) N_6 = N_9$, vertical mirror $M_y N_2 = N_5$, and $S_x R(90^\\circ) N_8 \\to \\infty$, while horizontal shear $H_x$ builds F1-inspired letter-number logos.',
+      points: [
+        'Digit $7$ uses the exact 3-column matrix $N_7 = [[1,4,1],[5,5,0]]$.',
+        'Combine any two digits (such as $2$ and $5$) or letter-number pair with shared or dual colors.'
+      ],
+      formula: 'H_x = \\begin{bmatrix} 1 & k \\\\ 0 & 1 \\end{bmatrix}, \\quad F\' = H_x F, \\; N_1\' = H_x N_1'
+    },
+    {
+      title: '3. Negative Space, Olympic Rings & 3-Panel Studio',
+      content:
+        'Binary matrix subtraction cuts hidden hearts out of thick letters ($M_A - M_{\\text{heart}}$), 5 circle translations reconstruct the Olympic logo, and the 3-panel Studio layers letters, digits, and shapes freely.',
+      points: [
+        'Olympic rings concatenate 5 translated copies of circle matrix $C(r)$ into $M = [C_1 \\mid \\dots \\mid C_5]$.',
+        'Studio supports Letter-Based, Monogram, Geometrical, Symbol-Based, and Letters + Symbols presets.'
+      ],
+      formula: 'M_{\\text{neg}} = M_A - M_{\\text{mask}}, \\quad C_i = C + T_i'
+    }
+  ],
+  howItWorks: [
+    { step: 1, title: 'Craft Letter Monograms & Shadows', description: 'Explore translated reflections, radial copies, perspective shadows, Chanel $C$, tilted $E$, and dual $A+V$.' },
+    { step: 2, title: 'Transform Numbers 0 to 9', description: 'Discover $6 \\to 9$, $8 \\to \\infty$, $2 \\to 5$ symmetries and assemble $25$ or sheared $F1$ logos.' },
+    { step: 3, title: 'Build Symbol & Negative Space Marks', description: 'Generate scaled/rotated symbol logos and subtract binary heart masks from thick letter $A$.' },
+    { step: 4, title: 'Decode Olympic Rings & Design', description: 'Inspect the 5 Olympic ring translations and compose multi-layer emblems in the 3-panel studio.' }
+  ],
+  symbols: [
+    { symbol: 'T = t\\mathbf{1}^T', name: 'Rank-1 Translation Block', meaning: 'Repeats shift vector $t = [t_x, t_y]^T$ across all $n$ columns of a glyph matrix.' },
+    { symbol: 'N_7', name: 'Digit 7 Coordinate Matrix', meaning: 'Three-column coordinate matrix $[[1, 4, 1], [5, 5, 0]]$ representing numeral $7$.' },
+    { symbol: 'M_A - M_{\\text{heart}}', name: 'Negative Space Subtraction', meaning: 'Element-wise binary subtraction punching a heart silhouette out of thick letter $A$.' }
+  ],
+  additionalFormulas: [
+    { label: 'Uniform Row Repetition', formula: 'A_k = R\\!\\left(\\frac{2\\pi k}{n}\\right) A', desc: 'Produces $n$-fold rotational brand emblems.' },
+    { label: 'Scaled Symbol Sequence', formula: 'A_k = S_k A + t_k\\mathbf{1}^T', desc: 'Progressive scaling and linear spacing for circle, bar, and peak motifs.' }
+  ],
+  workedExample: {
+    title: 'Olympic 5-Ring Concatenation and Digit 6 Symmetry',
+    input: 'Combine 5 circle matrices $C_i = C + T_i$ or rotate $N_6$ around $(2.5, 2.5)$ by $180^\\circ$:',
+    matrixDisplay: [
+      [1, 4, 1],
+      [5, 5, 0]
+    ],
+    calculation:
+      'Rotating N_6 by 180 deg maps every vertex cleanly onto geometric digit N_9\n' +
+      'Reflecting N_2 vertically across x = 2.5 yields geometric digit N_5\n' +
+      'Olympic concatenation across 36 samples per ring holds 5 * 36 = 180 columns',
+    output: 'Both typographic and iconic brand marks reduce cleanly to composed linear algebra matrices.'
+  },
+  observations: [
+    'Subtracting binary matrices turns hidden counters such as hearts inside bold letters into exact algebraic operations.',
+    'Horizontal shearing with $H_x$ immediately unifies letter-number combinations such as $F$ and $1$ into kinetic wordmarks.'
+  ],
+  applications: [
+    { name: 'Brand Identity Prototyping', desc: 'Explores mirror symmetry, radial badges, negative space, and kinetic slant mathematically before vector refinement.' },
+    { name: 'Mask-Based Icon Rendering', desc: 'Subtracts foreground cutout bitmaps from base silhouettes via pixel matrix arithmetic.' }
+  ],
+  keyTakeaways: [
+    'Complex logos emerge cleanly by composing small libraries of primitives through translation, rotation, shear, and binary masking.',
+    'Concatenation retains independent visual identity for every component glyph or ring.'
+  ]
+};
+
 export const ART_DOCUMENTATION = {
   'basic-shapes': BASIC_SHAPES_DOCUMENTATION,
   'shape-addition': SHAPE_ADDITION_DOCUMENTATION,
@@ -1112,5 +1369,8 @@ export const ART_DOCUMENTATION = {
   'sierpinski-triangle': SIERPINSKI_TRIANGLE_DOCUMENTATION,
   'pythagoras-tree': PYTHAGORAS_TREE_DOCUMENTATION,
   'custom-shape': CUSTOM_SHAPE_DOCUMENTATION,
-  'custom-fractal': CUSTOM_FRACTAL_DOCUMENTATION
+  'custom-fractal': CUSTOM_FRACTAL_DOCUMENTATION,
+  'christmas-tree': CHRISTMAS_TREE_DOCUMENTATION,
+  'logo-lens': LOGO_LENS_DOCUMENTATION,
+  'logo-studio': LOGO_STUDIO_DOCUMENTATION
 };

@@ -114,3 +114,94 @@ test("getPresetMoves generates valid coordinates within requested board dimensio
     assert.equal(stats.mainDiagSum, dim);
   }
 });
+
+
+test("PDF sliding vector example returns [2,3,1,0,0]", () => {
+  assert.deepEqual(
+    computeSlidingVectorScores(
+      [0, 1, 1, 1, -1, 0, 1],
+      [1, 1, 1]
+    ),
+    [2, 3, 1, 0, 0]
+  );
+});
+
+test("Toeplitz matrix reproduces sliding scores", () => {
+  const x = [0, 1, 1, 1, -1, 0, 1];
+  const kernel = [1, 1, 1];
+
+  const matrix = buildToeplitzWindowMatrix(
+    x.length,
+    kernel
+  );
+
+  const scores = matrix.map((row) =>
+    row.reduce((sum, value, i) => sum + value * x[i], 0)
+  );
+
+  assert.deepEqual(
+    scores,
+    computeSlidingVectorScores(x, kernel)
+  );
+
+  assert.equal(matrix.length, 5);
+  assert.equal(matrix[0].length, 7);
+});
+
+test("Four directional kernels are available", () => {
+  assert.deepEqual(
+    DIRECTIONAL_KERNELS.map((kernel) => kernel.id),
+    [
+      "horizontal",
+      "vertical",
+      "principal-diagonal",
+      "opposite-diagonal",
+    ]
+  );
+
+  for (const kernel of DIRECTIONAL_KERNELS) {
+    assert.ok(kernel.matrix.flat().includes(1));
+  }
+});
+
+test("Custom L-shaped mask detects complete X patterns", () => {
+  const mask = [
+    [1, 0, 0],
+    [1, 0, 0],
+    [1, 1, 1],
+  ];
+
+  const board = [
+    [1, 0, 0, 0],
+    [1, 0, 0, 0],
+    [1, 1, 1, 0],
+    [-1, 0, 0, 0],
+  ];
+
+  const scan = crossCorrelate2D(board, mask);
+  const matches = getCompletePatternMatches(scan);
+
+  assert.ok(
+    matches.some(
+      (p) =>
+        p.row === 0 &&
+        p.col === 0 &&
+        p.score === 5
+    )
+  );
+
+  assert.equal(scan.validRows, 2);
+  assert.equal(scan.validCols, 2);
+});
+
+test("Empty custom masks do not create false matches", () => {
+  const scan = crossCorrelate2D(
+    [[1, 0], [0, 1]],
+    [[0]]
+  );
+
+  assert.deepEqual(
+    getCompletePatternMatches(scan),
+    []
+  );
+});

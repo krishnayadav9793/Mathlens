@@ -21,6 +21,15 @@ export const ART_CATEGORIES = [
     description: 'Build recursive fractal trees, Koch snowflakes, Sierpiński triangles, Pythagoras trees, and user-defined IFS fractals',
     iconName: 'Network',
     color: 'var(--accent-primary, #C59B67)'
+  },
+  {
+    id: 'art-logo-lens',
+    lens: 'art',
+    label: 'LOGO Lens: Typography & Logo Design',
+    shortLabel: 'LOGO Lens',
+    description: 'Represent A–Z letters and bold typography as 2 × n matrices, explore artistic transformations & commutativity, and design reflected logos',
+    iconName: 'Compass',
+    color: 'var(--accent-primary, #38BDF8)'
   }
 ];
 
@@ -279,6 +288,75 @@ export const ART_FEATURES = [
       'Step-by-Step Iteration & Resultant Matrix Inspection'
     ],
     keywords: ['art', 'artlens', 'custom', 'fractal', 'ifs', 'builder', 'retain', 'replace']
+  },
+  {
+    id: 'christmas-tree',
+    lens: 'art',
+    labId: 'christmas-tree',
+    code: 'Art 10',
+    slug: 'christmas-tree',
+    title: 'Module 10: Creating a Christmas Tree',
+    shortTitle: 'Christmas Tree',
+    category: 'art-geometry',
+    categoryLabel: 'ArtLens • Module 10',
+    iconName: 'Sparkles',
+    formula: 'M = [A₁ | A₂ | … | A₁₀ | B] ∈ ℝ²ˣⁿ',
+    rawFormula: 'M = \\begin{bmatrix} A_1 & A_2 & \\dots & A_{10} & B \\end{bmatrix}, \\quad A_i = A + T_i',
+    summary:
+      'Build a complete geometric Christmas tree with 2 × n coordinate matrices: define base shape A, translate copies Aᵢ = A + Tᵢ on a triangular lattice, craft trunk matrix B, and concatenate into M.',
+    concepts: [
+      'Parametric Circle & Polygon Matrix A',
+      'Triangular Lattice Translation Aᵢ = A + Tᵢ',
+      'Trapezium Trunk Coordinate Matrix B',
+      'Horizontal Matrix Concatenation M = [A₁ … A₁₀ B]'
+    ],
+    keywords: ['art', 'artlens', 'christmas', 'tree', 'translation', 'matrix', 'concatenation', 'trunk', 'circle', 'polygon']
+  },
+  {
+    id: 'logo-lens',
+    lens: 'art',
+    labId: 'logo-lens',
+    code: 'Art 11',
+    slug: 'logo-lens',
+    title: 'LOGO Lens I: Matrix Typography & Letter Transforms',
+    shortTitle: 'LOGO Lens I',
+    category: 'art-logo-lens',
+    categoryLabel: 'ArtLens • LOGO Lens',
+    iconName: 'Compass',
+    formula: 'X\' = R(\\theta)\\,H\\,M\\,S\\,X, \\quad M_{\\text{logo}} = [L_1 \\; M_y L_1]',
+    rawFormula: 'X\' = R(\\theta)\\,H\\,M\\,S\\,X, \\quad M_{\\text{logo}} = \\begin{bmatrix} L_1 & M_y L_1 \\end{bmatrix}',
+    summary:
+      'Encode all 26 letters and bold polygonal E as 2 × n matrices, edit custom fonts interactively, test transformation commutativity, and mirror letters into symmetric logos.',
+    concepts: [
+      '2 × n Letter Coordinate Matrices & Stroke Connectivity',
+      'Interactive Custom Font Editing & Bold Thickness t',
+      '2D Transform Composition & Commutativity Exploration',
+      'Mirror-Symmetric Letter & Monogram Concatenation'
+    ],
+    keywords: ['art', 'artlens', 'logo', 'typography', 'letter', 'font', 'bold', 'reflection', 'commutativity', 'monogram']
+  },
+  {
+    id: 'logo-studio',
+    lens: 'art',
+    labId: 'logo-studio',
+    code: 'Art 12',
+    slug: 'logo-studio',
+    title: 'LOGO Lens II: Monograms, Numbers, Symbols & Studio',
+    shortTitle: 'LOGO Lens II',
+    category: 'art-logo-lens',
+    categoryLabel: 'ArtLens • LOGO Lens',
+    iconName: 'Sparkles',
+    formula: 'M_{\\text{neg}} = M_A - M_{\\text{heart}}, \\quad M_{\\text{Olympic}} = [C_1 \\; C_2 \\; C_3 \\; C_4 \\; C_5]',
+    rawFormula: 'M_{\\text{neg}} = M_A - M_{\\text{heart}}, \\quad M_{\\text{Olympic}} = \\begin{bmatrix} C_1 & C_2 & C_3 & C_4 & C_5 \\end{bmatrix}',
+    summary:
+      'Build translated/rotated/shadowed letter monograms (Chanel C, tilted E, A+V), digit symmetries (0–9, 6↔9, 8→∞, 2↔5, F1), symbol logos, negative space masks, Olympic rings & custom studio.',
+    concepts: [
+      'Shadows (HSA + t1ᵀ), Extrusions & Monogram Composition',
+      'Numeric Matrices (0–9) & Alphanumeric F1 / 3M Shear Logos',
+      'Binary Negative-Space Subtraction (M_A − M_heart)',
+      'Olympic 5-Ring Decoding & 3-Panel Logo Design Studio'
+    ],
+    keywords: ['art', 'artlens', 'logo', 'studio', 'monogram', 'chanel', 'numbers', 'f1', 'negative', 'space', 'olympic', 'symbol']
   }
 ];
 

@@ -117,7 +117,7 @@ export const GPS_DOCUMENTATION = {
 
   'gps-trilateration': {
     code: 'GPS 04',
-    title: 'Multiple Satellites, Trilateration & Linear Algebra (Website Step 4 / PDF Steps 4–5)',
+    title: 'Multiple Satellites, Trilateration & Linear Algebra',
     category: 'GPSLens • Circle Intersection',
     oneLiner:
       'Determine a unique 2D receiver position by intersecting distance circles from multiple satellites using simultaneous equations.',
@@ -153,7 +153,7 @@ export const GPS_DOCUMENTATION = {
 
   'gps-geometry-stability': {
     code: 'GPS 05',
-    title: 'Poor Satellite Geometry & Numerical Stability (Website Step 5 / PDF Step 6)',
+    title: 'Poor Satellite Geometry & Numerical Stability',
     category: 'GPSLens • Matrix Conditioning',
     oneLiner:
       'Analyze how satellite arrangement affects det(A), rank(A), matrix invertibility, and sensitivity to measurement errors.',
@@ -189,7 +189,7 @@ export const GPS_DOCUMENTATION = {
 
   'gps-3d-spheres': {
     code: 'GPS 06',
-    title: 'Extend Positioning from 2D to 3D (Website Step 6 / PDF Step 7)',
+    title: 'Extend Positioning from 2D to 3D',
     category: 'GPSLens • 3D Spheres',
     oneLiner:
       'Extend 2D range circles to 3D spheres around Earth and trace intersections from 1 to 4 synchronized satellites.',
@@ -225,7 +225,7 @@ export const GPS_DOCUMENTATION = {
 
   'gps-clock-bias': {
     code: 'GPS 07',
-    title: 'Why Does GPS Need at Least Four Satellites? (Website Step 7 / PDF Step 8)',
+    title: 'Why Does GPS Need at Least Four Satellites?',
     category: 'GPSLens • Clock Bias & Pseudorange',
     oneLiner:
       'Introduce receiver clock bias δt as a fourth unknown in X = [x, y, z, cδt]ᵀ and use a fourth satellite to estimate both 3D position and clock error.',
@@ -260,7 +260,7 @@ export const GPS_DOCUMENTATION = {
 
   'gps-least-squares': {
     code: 'GPS 08',
-    title: 'Measurement Errors & Least-Squares Approximation (Website Step 8 / PDF Step 9)',
+    title: 'Measurement Errors & Least-Squares Approximation',
     category: 'GPSLens • Overdetermined Least Squares',
     oneLiner:
       'When atmospheric delays, multipath reflections, and noise prevent exact intersection, solve the overdetermined system by minimizing the sum of squared residuals.',
@@ -298,6 +298,53 @@ export const GPS_DOCUMENTATION = {
       { symbol: 'b = c\\delta t', name: 'Clock Bias (Metres)', meaning: 'Range equivalent of receiver clock error δt (seconds or μs).' },
       { symbol: 'J', name: 'Jacobian Matrix', meaning: 'm × 4 matrix of first derivatives of the pseudorange model.' },
       { symbol: 'J^{+}', name: 'Moore–Penrose Pseudoinverse', meaning: 'Generalizes matrix inverse for full-rank overdetermined least squares.' }
+    ]
+  },
+
+  'gps-linear-least-squares': {
+    code: 'GPS 09',
+    title: 'Measurement Errors & Linear Least Squares',
+    category: 'GPSLens • Overdetermined Linear Systems',
+    oneLiner:
+      'Trace noisy 2D trilateration from measurement errors to subtraction-based estimation, an overdetermined 4-satellite linear system, residuals r = AX − b, and linear least squares via Householder QR.',
+    formula:
+      'A X \\approx b, \\qquad \\mathbf{r} = A X - b, \\qquad X^{*} = \\arg\\min_{X} \\|A X - b\\|_2^2',
+    whatIsThis:
+      'With satellites S1=(0,0), S2=(6,0), S3=(0,8), S4=(6,8) and actual receiver P=(3,4), subtracting Eq 1 from Eqs 2–4 produces 3 linear equations in 2 unknowns. When S3 has a +0.5 error (d3′ = 5.5), the system becomes inconsistent and no single (x, y) satisfies all three lines simultaneously.',
+    whyNeedIt:
+      'A 3-satellite subtraction solve matches Eqs 1–2 exactly at (3, 3.671875) while ignoring Eq 3. Least squares finds the best collective fit by minimizing the sum of squared residuals ‖AX − b‖₂² using column-pivoted, equilibrated Householder QR.',
+    howItWorks: [
+      {
+        step: 1,
+        title: 'Introduce Measurement Errors',
+        description: 'Perturb satellite distances independently (dᵢ′ = dᵢ + εᵢ) while keeping actual receiver P=(3,4) fixed.'
+      },
+      {
+        step: 2,
+        title: 'Subtraction-Based Estimate',
+        description: 'Subtract Eq 1 from Eqs 2–3 to get 12x = 36 and 16y = 58.75, yielding (3, 3.671875).'
+      },
+      {
+        step: 3,
+        title: 'Add 4th Satellite S4 = (6, 8)',
+        description: 'Form the 3×2 overdetermined system AX = b and compare consistent (zero error) vs inconsistent (noisy) cases.'
+      },
+      {
+        step: 4,
+        title: 'Evaluate Residuals r = AX − b',
+        description: 'Inspect how each equation deviates at different candidate estimates, keeping residuals distinct from raw distance errors εᵢ.'
+      },
+      {
+        step: 5,
+        title: 'Minimize ‖AX − b‖₂² via Householder QR',
+        description: 'Solve for X* using computeHouseholderQR without explicit matrix inversion or normal equations, checking rank and conditioning.'
+      }
+    ],
+    symbols: [
+      { symbol: '\\varepsilon_i', name: 'Measurement Error', meaning: 'Perturbation added to true distance dᵢ (in range units).' },
+      { symbol: 'A, b', name: 'Subtracted Linear System', meaning: '(N−1)×2 coefficient matrix and right-hand-side vector.' },
+      { symbol: '\\mathbf{r} = AX - b', name: 'Residual Vector', meaning: 'Algebraic mismatch of each subtracted linear equation (squared-range units).' },
+      { symbol: 'X^{*}', name: 'Least-Squares Estimate', meaning: 'Minimizer of ‖AX − b‖₂² computed via Householder QR.' }
     ]
   }
 };

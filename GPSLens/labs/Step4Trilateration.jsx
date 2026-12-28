@@ -286,10 +286,10 @@ export default function Step4Trilateration({ level }) {
 
       <div style={{ marginTop: '1rem', paddingTop: '0.85rem', borderTop: '1px solid var(--border-color)' }}>
         <h4 className="gps-card-title" style={{ fontSize: '0.92rem', marginBottom: '0.45rem' }}>
-          PDF Step 5 (Integrated): Linear Algebra Method (AX = b)
+          Linear Algebra Method (AX = b)
         </h4>
         <p className="gps-body-text" style={{ marginBottom: '0.5rem', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-          Per the curriculum specification, PDF Step 5 is integrated directly into Step 4 so you can connect the circle intersections above to the matrix equation AX = b and X = A⁻¹b.
+          Connect the circle intersections above directly to the matrix equation AX = b and X = A⁻¹b.
         </p>
         {!linearSystem ? (
           <p className="gps-body-text">
@@ -390,7 +390,7 @@ export default function Step4Trilateration({ level }) {
 
   return (
     <GPSLessonLayout
-      stepCode="GPS 04 • Step 4 (PDF Steps 4–5)"
+      stepCode="GPS 04 • Step 4"
       title="Multiple Satellites, Trilateration & Linear Algebra"
       learningObjective="Understand how intersecting distance circles from multiple satellites reduces candidate receiver locations from infinitely many (1 satellite), to two intersections (2 satellites), and finally to a unique point (3 satellites) via trilateration."
       basicExplanation="With one satellite S1=(0,0) at distance 5, the receiver could be anywhere on the circle x² + y² = 25. Adding a second satellite S2=(6,0) at distance 5 narrows the possibilities to just two intersections: (3,4) and (3,−4). Adding a third satellite S3=(0,8) at distance 5 eliminates (3,−4) and uniquely locates the receiver at (3,4). Determining location from three distance measurements is called trilateration."

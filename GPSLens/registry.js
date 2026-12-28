@@ -114,7 +114,7 @@ export const GPS_FEATURES = [
     code: 'GPS 04',
     stepLabel: 'Step 4',
     slug: 'gps-trilateration',
-    title: 'Multiple Satellites, Trilateration & Linear Algebra (PDF Steps 4–5)',
+    title: 'Multiple Satellites, Trilateration & Linear Algebra',
     shortTitle: 'Trilateration & AX = b',
     category: 'gps-foundations',
     categoryLabel: 'GPSLens • Circle Intersection',
@@ -144,7 +144,7 @@ export const GPS_FEATURES = [
     code: 'GPS 05',
     stepLabel: 'Step 5',
     slug: 'gps-geometry-stability',
-    title: 'Poor Satellite Geometry & Numerical Stability (PDF Step 6)',
+    title: 'Poor Satellite Geometry & Numerical Stability',
     shortTitle: 'Satellite Geometry',
     category: 'gps-foundations',
     categoryLabel: 'GPSLens • Matrix Conditioning',
@@ -176,7 +176,7 @@ export const GPS_FEATURES = [
     code: 'GPS 06',
     stepLabel: 'Step 6',
     slug: 'gps-3d-spheres',
-    title: 'Extend Positioning from 2D to 3D (PDF Step 7)',
+    title: 'Extend Positioning from 2D to 3D',
     shortTitle: '3D Positioning',
     category: 'gps-foundations',
     categoryLabel: 'GPSLens • 3D Spheres',
@@ -207,7 +207,7 @@ export const GPS_FEATURES = [
     code: 'GPS 07',
     stepLabel: 'Step 7',
     slug: 'gps-clock-bias',
-    title: 'Why Does GPS Need at Least Four Satellites? (PDF Step 8)',
+    title: 'Why Does GPS Need at Least Four Satellites?',
     shortTitle: 'Four Satellites & Clock Bias',
     category: 'gps-foundations',
     categoryLabel: 'GPSLens • Clock Bias & Pseudorange',
@@ -238,7 +238,7 @@ export const GPS_FEATURES = [
     code: 'GPS 08',
     stepLabel: 'Step 8',
     slug: 'gps-least-squares',
-    title: 'Measurement Errors & Least-Squares Approximation (PDF Step 9)',
+    title: 'Measurement Errors & Least-Squares Approximation',
     shortTitle: 'Least Squares & Errors',
     category: 'gps-foundations',
     categoryLabel: 'GPSLens • Overdetermined Least Squares',
@@ -262,6 +262,39 @@ export const GPS_FEATURES = [
       'measurement error',
       'multipath',
       'atmospheric delay'
+    ]
+  },
+  {
+    id: 'gps-linear-least-squares',
+    lens: 'gps',
+    labId: 'gps-linear-least-squares',
+    code: 'GPS 09',
+    stepLabel: 'Step 9',
+    slug: 'gps-linear-least-squares',
+    title: 'Measurement Errors & Linear Least Squares',
+    shortTitle: 'Linear Least Squares',
+    category: 'gps-foundations',
+    categoryLabel: 'GPSLens • Overdetermined Linear Systems',
+    iconName: 'Activity',
+    formula: 'r = AX − b,   X* = argmin ‖AX − b‖₂²',
+    rawFormula: '\\mathbf{r} = A X - \\mathbf{b}, \\quad X^{*} = \\arg\\min_{X} \\|A X - \\mathbf{b}\\|_2^2',
+    summary:
+      'Introduce distance errors, compute the 3-satellite subtraction estimate (3, 3.671875), add S4 = (6, 8) to form an overdetermined 3×2 system AX = b, inspect residuals r = AX − b, and solve least squares via Householder QR.',
+    concepts: [
+      'Measurement Errors vs Algebraic Residuals',
+      'Overdetermined & Inconsistent Systems (3 Equations, 2 Unknowns)',
+      'Linear Least Squares min ‖AX − b‖₂² via Householder QR'
+    ],
+    keywords: [
+      'gps',
+      'gpslens',
+      'step 9',
+      'linear least squares',
+      'residuals',
+      'overdetermined',
+      'inconsistent',
+      'householder qr',
+      'measurement error'
     ]
   }
 ];

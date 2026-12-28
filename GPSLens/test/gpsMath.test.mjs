@@ -561,8 +561,8 @@ console.log('\nTest Group 5: Multi-Satellite Trilateration & Circle Intersection
 console.log('\nTest Group 6: GPSLens Registry & Documentation Integrity');
 {
   assert(GPS_CATEGORIES.length === 1, 'GPSLens category defined');
-  assert(GPS_FEATURES.length === 8 && GPS_VISIBLE_FEATURES.length === 8, 'GPSLens registers 8 modules (GPS 01–GPS 08: Steps 1-4, PDF 6-9)');
-  assert(Array.isArray(GPS_COMING_SOON) && GPS_COMING_SOON.length === 0, 'GPSLens roadmap slot promoted into GPS 08');
+  assert(GPS_FEATURES.length === 9 && GPS_VISIBLE_FEATURES.length === 9, 'GPSLens registers 9 modules (GPS 01–GPS 09: Steps 1-4, PDF 6-9.5)');
+  assert(Array.isArray(GPS_COMING_SOON) && GPS_COMING_SOON.length === 0, 'GPSLens roadmap has no pending coming-soon items (all 9 lessons registered: GPS 01–GPS 09)');
 
   for (const feat of GPS_FEATURES) {
     const doc = GPS_DOCUMENTATION[feat.id];

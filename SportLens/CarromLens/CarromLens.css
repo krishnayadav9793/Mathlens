@@ -1387,3 +1387,46 @@
   border-color: rgba(245, 158, 11, 0.45);
   background: rgba(245, 158, 11, 0.1);
 }
+
+/* =========================================
+   MODULE 3: UNFOLDED BOARD & CUSTOM SLOPE
+   ========================================= */
+
+.carrom-unfolded-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 8px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
+  background: var(--bg-secondary, rgba(15, 23, 42, 0.45));
+  color: var(--text-primary, #F8FAFC);
+}
+
+[data-theme="light"] .carrom-unfolded-svg {
+  background: #FAF8F3;
+  color: #0F172A;
+}
+
+.carrom-custom-slope-row {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+  align-items: center;
+}
+
+.carrom-text-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.45rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.16));
+  background: var(--bg-secondary, rgba(15, 23, 42, 0.55));
+  color: var(--text-primary, #F8FAFC);
+  font-size: 0.85rem;
+}
+
+[data-theme="light"] .carrom-text-input {
+  background: #FFFFFF;
+  color: #0F172A;
+  border-color: rgba(15, 23, 42, 0.18);
+}

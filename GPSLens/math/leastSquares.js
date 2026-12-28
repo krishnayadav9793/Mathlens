@@ -341,6 +341,19 @@ export function computeHouseholderQR(A, rhs, rankTol = 1e-10) {
     };
   }
 
+  const numericalFailure = (reason, rank = 0, rDiag = [], permutation = []) => ({
+    x: null,
+    rDiag,
+    rank,
+    pivotRatio: 0,
+    conditionEstimate: Infinity,
+    conditionIsEstimate: true,
+    permutation,
+    rankDeficient: false,
+    numericalFailure: true,
+    failureReason: reason
+  });
+
   // Equilibrate columns using overflow/underflow-safe scaled L2 norms
   const colNorms = Array.from({ length: n }, (_, j) => stableColumnNorm(A, j, 0, m));
   const R = Array.from({ length: m }, (_, i) =>
@@ -406,6 +419,10 @@ export function computeHouseholderQR(A, rhs, rankTol = 1e-10) {
       }
     }
 
+    if (R.some((row) => row.some((value) => !Number.isFinite(value)))) {
+      return numericalFailure('Non-finite intermediate in Householder matrix transformation', k, [], perm);
+    }
+
     // Apply reflector I - 2 u u^T to qty
     let dotY = 0;
     for (let i = 0; i < u.length; i++) {
@@ -414,6 +431,9 @@ export function computeHouseholderQR(A, rhs, rankTol = 1e-10) {
     const scaleY = 2 * dotY;
     for (let i = 0; i < u.length; i++) {
       qty[k + i] -= scaleY * u[i];
+    }
+    if (!Number.isFinite(dotY) || !Number.isFinite(scaleY) || qty.some((value) => !Number.isFinite(value))) {
+      return numericalFailure('Right-hand-side overflow during Householder transformation', k + 1, [], perm);
     }
   }
 
@@ -456,16 +476,7 @@ export function computeHouseholderQR(A, rhs, rankTol = 1e-10) {
     }
     y[i] = sum / R[i][i];
     if (!Number.isFinite(y[i])) {
-      return {
-        x: null,
-        rDiag,
-        rank,
-        pivotRatio,
-        conditionEstimate: Infinity,
-        conditionIsEstimate: true,
-        permutation: perm,
-        rankDeficient: true
-      };
+      return numericalFailure('Non-finite value during QR back-substitution', rank, rDiag, perm);
     }
   }
 
@@ -475,16 +486,7 @@ export function computeHouseholderQR(A, rhs, rankTol = 1e-10) {
     const origCol = perm[i];
     x[origCol] = y[i] / colNorms[origCol];
     if (!Number.isFinite(x[origCol])) {
-      return {
-        x: null,
-        rDiag,
-        rank,
-        pivotRatio,
-        conditionEstimate: Infinity,
-        conditionIsEstimate: true,
-        permutation: perm,
-        rankDeficient: true
-      };
+      return numericalFailure('Non-finite value while undoing QR column equilibration', rank, rDiag, perm);
     }
   }
 

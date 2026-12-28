@@ -164,7 +164,8 @@ function parseInitialSelection() {
       'gps-geometry-stability',
       'gps-3d-spheres',
       'gps-clock-bias',
-      'gps-least-squares'
+      'gps-least-squares',
+      'gps-linear-least-squares'
     ];
     return {
       lens: 'gps',
@@ -501,6 +502,7 @@ export default function App() {
 
   useEffect(() => {
     const handleKeyDown = (e) => {
+      if (e.defaultPrevented) return;
       if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {

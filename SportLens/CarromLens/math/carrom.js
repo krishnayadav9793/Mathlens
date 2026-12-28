@@ -659,6 +659,215 @@ export function computeMultiReboundTrajectory(origin, angleDeg, maxReflections =
   };
 }
 
+/**
+ * Module 3, Step 1: Evaluates a sequence of 'V' (vertical) and 'H' (horizontal)
+ * reflection matrices applied to `baseVec = [a, b]`.
+ * Reuses REFLECTION_MATRICES, multiplyMatrices2x2, and transformPoint.
+ * @param {[number, number]} baseVec
+ * @param {Array<'V'|'H'>} sequence
+ */
+export function evaluateReflectionSequence(baseVec, sequence = []) {
+  let cumulativeMatrix = [
+    [1, 0],
+    [0, 1]
+  ];
+  let currentVec = [...baseVec];
+  let vCount = 0;
+  let hCount = 0;
+  const stages = [];
+
+  sequence.forEach((op, idx) => {
+    const type = op === 'H' ? 'horizontal' : 'vertical';
+    if (type === 'vertical') vCount += 1;
+    else hCount += 1;
+
+    const matrix = REFLECTION_MATRICES[type];
+    cumulativeMatrix = multiplyMatrices2x2(matrix, cumulativeMatrix);
+    const rawNext = transformPoint(matrix, currentVec);
+    const clean = (v) => (Math.abs(v) < 1e-10 ? 0 : v);
+    currentVec = [clean(rawNext[0]), clean(rawNext[1])];
+
+    stages.push({
+      step: idx + 1,
+      op,
+      type,
+      matrix,
+      cumulativeMatrix,
+      vector: currentVec
+    });
+  });
+
+  const isIdentity = vCount % 2 === 0 && hCount % 2 === 0;
+  const isNegativeIdentity = vCount % 2 === 1 && hCount % 2 === 1;
+
+  return {
+    baseVec,
+    sequence,
+    vCount,
+    hCount,
+    vParity: vCount % 2 === 0 ? 'even' : 'odd',
+    hParity: hCount % 2 === 0 ? 'even' : 'odd',
+    cumulativeMatrix,
+    finalVector: currentVec,
+    isIdentity,
+    isNegativeIdentity,
+    stages
+  };
+}
+
+/**
+ * Module 3, Step 2: Computes multi-rebound trajectory and checks whether
+ * the coin returns to C0 with the same direction d0 (complete state periodicity).
+ * @param {[number, number]} origin
+ * @param {number} angleDeg
+ * @param {number} maxReflections
+ */
+export function analyzeTrajectoryPeriodicity(origin, angleDeg, maxReflections = 12) {
+  const trajectory = computeMultiReboundTrajectory(origin, angleDeg, maxReflections);
+  const { dTheta, segments } = trajectory;
+
+  let periodicAtStep = null;
+  for (const seg of segments) {
+    // Check if segment passes through `origin` with `dirBefore === dTheta` (after step 1)
+    if (seg.index > 1) {
+      const toOrigin = subtract(origin, seg.from);
+      const tProj = dot(toOrigin, seg.dirBefore);
+      if (tProj > 1e-4 && tProj < seg.t - 1e-4) {
+        const closest = add(seg.from, scale(seg.dirBefore, tProj));
+        const distToOrigin = l2Norm(subtract(closest, origin));
+        const dirDiff = l2Norm(subtract(seg.dirBefore, dTheta));
+        if (distToOrigin < 1e-3 && dirDiff < 1e-3) {
+          periodicAtStep = seg.index - 1;
+          break;
+        }
+      }
+    }
+    const atOrigin = l2Norm(subtract(seg.to, origin)) < 1e-3;
+    const sameDir = l2Norm(subtract(seg.dirAfter, dTheta)) < 1e-3;
+    if (atOrigin && sameDir) {
+      periodicAtStep = seg.index;
+      break;
+    }
+  }
+
+  return {
+    ...trajectory,
+    isPeriodicWithinWindow: periodicAtStep !== null,
+    periodicAtStep
+  };
+}
+
+function gcdInt(a, b) {
+  let x = Math.abs(Math.round(a));
+  let y = Math.abs(Math.round(b));
+  while (y !== 0) {
+    const t = y;
+    y = x % y;
+    x = t;
+  }
+  return x || 1;
+}
+
+/**
+ * Module 3, Step 3: Computes unfolded-board periodicity prediction using
+ * equivalent initial-state lattice points C_{p,q} = [x0 + 20p, y0 + 20q].
+ * @param {[number, number]} origin
+ * @param {{ kind: 'rational'|'irrational'|'numeric', p?: number, q?: number, value?: number, label?: string }} slopeSpec
+ */
+export function predictUnfoldedPeriodicity(origin, slopeSpec) {
+  const [x0, y0] = origin;
+
+  if (slopeSpec.kind === 'irrational') {
+    const val = slopeSpec.value;
+    const angleDeg = (Math.atan(val) * 180) / Math.PI;
+    return {
+      classification: 'non-periodic',
+      slopeValue: val,
+      slopeLabel: slopeSpec.label || String(val),
+      angleDeg,
+      p: null,
+      q: null,
+      verticalReflections: null,
+      horizontalReflections: null,
+      totalReflections: null,
+      targetLatticePoint: null
+    };
+  }
+
+  if (slopeSpec.kind === 'numeric') {
+    const val = Number(slopeSpec.value);
+    const angleDeg = Number.isFinite(val) ? (Math.atan(val) * 180) / Math.PI : 90;
+    return {
+      classification: 'inconclusive',
+      slopeValue: val,
+      slopeLabel: Number.isFinite(val) ? String(val) : 'Undefined (Vertical)',
+      angleDeg,
+      p: null,
+      q: null,
+      verticalReflections: null,
+      horizontalReflections: null,
+      totalReflections: null,
+      targetLatticePoint: null
+    };
+  }
+
+  // Exact rational slope m = q / p
+  const rawP = Math.round(slopeSpec.p ?? 1);
+  const rawQ = Math.round(slopeSpec.q ?? 0);
+
+  if (rawP === 0 && rawQ === 0) {
+    return {
+      classification: 'inconclusive',
+      slopeValue: 0,
+      slopeLabel: '0/0 (Undefined)',
+      angleDeg: 0,
+      p: 0,
+      q: 0,
+      verticalReflections: 0,
+      horizontalReflections: 0,
+      totalReflections: 0,
+      targetLatticePoint: null
+    };
+  }
+
+  if (rawP === 0) {
+    const q = rawQ > 0 ? 1 : -1;
+    return {
+      classification: 'periodic',
+      slopeValue: Infinity,
+      slopeLabel: 'Undefined (Vertical)',
+      angleDeg: q > 0 ? 90 : 270,
+      p: 0,
+      q,
+      verticalReflections: 0,
+      horizontalReflections: 2,
+      totalReflections: 2,
+      targetLatticePoint: [x0, y0 + 20 * q]
+    };
+  }
+
+  const g = gcdInt(rawP, rawQ);
+  const p = rawP / g;
+  const q = rawQ / g;
+  const slopeValue = q / p;
+  const angleDeg = ((Math.atan2(q, p) * 180) / Math.PI + 360) % 360;
+  const verticalReflections = 2 * Math.abs(p);
+  const horizontalReflections = 2 * Math.abs(q);
+
+  return {
+    classification: 'periodic',
+    slopeValue,
+    slopeLabel: q === 0 ? '0' : p === 1 ? `${q}` : `${q}/${p}`,
+    angleDeg,
+    p,
+    q,
+    verticalReflections,
+    horizontalReflections,
+    totalReflections: verticalReflections + horizontalReflections,
+    targetLatticePoint: [x0 + 20 * p, y0 + 20 * q]
+  };
+}
+
 export {
   add as addVectors,
   subtract as subtractVectors,

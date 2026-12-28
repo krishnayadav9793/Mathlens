@@ -7,6 +7,7 @@ import Step6SatelliteGeometry from './labs/Step6SatelliteGeometry.jsx';
 import Step7Positioning3D from './labs/Step7Positioning3D.jsx';
 import Step8ClockBias from './labs/Step8ClockBias.jsx';
 import Step9LeastSquares from './labs/Step9LeastSquares.jsx';
+import Step9LinearLeastSquares from './labs/Step9LinearLeastSquares.jsx';
 import ModuleDocumentation from '../shared/ui/ModuleDocumentation.jsx';
 import StepFooter from '../shared/ui/StepFooter.jsx';
 import { GPS_VISIBLE_FEATURES } from './registry.js';
@@ -21,7 +22,8 @@ const LAB_COMPONENTS = {
   'gps-geometry-stability': Step6SatelliteGeometry,
   'gps-3d-spheres': Step7Positioning3D,
   'gps-clock-bias': Step8ClockBias,
-  'gps-least-squares': Step9LeastSquares
+  'gps-least-squares': Step9LeastSquares,
+  'gps-linear-least-squares': Step9LinearLeastSquares
 };
 
 export function GPSLensView({ labId = 'gps-position-vectors', level, onSelectLab }) {
