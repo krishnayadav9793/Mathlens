@@ -283,19 +283,21 @@ export function multiplyMatrixVector(W, x) {
 }
 
 // Predefined smaller masks for Sliding Pattern Mask lab (Phase 5)
+
 export const SLIDING_MASKS = [
   {
-    id: "row-3",
-    name: "Horizontal 3-in-a-Row (3×3 mask)",
-    matrix: [
-      [0, 0, 0],
-      [1, 1, 1],
-      [0, 0, 0],
-    ],
+    id: "horizontal",
+    name: "Horizontal",
+    matrix: [[1, 1, 1]],
   },
   {
-    id: "diag-3",
-    name: "Diagonal 3-in-a-Row (3×3 mask)",
+    id: "vertical",
+    name: "Vertical",
+    matrix: [[1], [1], [1]],
+  },
+  {
+    id: "principal-diagonal",
+    name: "Principal diagonal",
     matrix: [
       [1, 0, 0],
       [0, 1, 0],
@@ -303,23 +305,16 @@ export const SLIDING_MASKS = [
     ],
   },
   {
-    id: "plus-3",
-    name: "Cross / Plus Motif (3×3 mask)",
+    id: "opposite-diagonal",
+    name: "Opposite diagonal",
     matrix: [
+      [0, 0, 1],
       [0, 1, 0],
-      [1, 1, 1],
-      [0, 1, 0],
-    ],
-  },
-  {
-    id: "block-2",
-    name: "2×2 Full Square Block",
-    matrix: [
-      [1, 1],
-      [1, 1],
+      [1, 0, 0],
     ],
   },
 ];
+
 
 export const SLIDING_SAMPLE_MATRICES = {
   "hidden-patterns-5": {
@@ -500,3 +495,208 @@ export function getCompletePatternMatches(scan) {
   );
 }
 
+// Reversal matrix J: reverses row or column order.
+export function createReversalMatrix(size) {
+  return Array.from({ length: size }, (_, r) =>
+    Array.from(
+      { length: size },
+      (_, c) => (c === size - 1 - r ? 1 : 0)
+    )
+  );
+}
+
+// General matrix transpose.
+export function transposePattern(matrix) {
+  if (!matrix.length || !matrix[0]?.length) return [];
+
+  return Array.from(
+    { length: matrix[0].length },
+    (_, c) => matrix.map((row) => row[c])
+  );
+}
+
+// Matrix multiplication.
+export function multiplyMatrices(a, b) {
+  if (!a.length || !b.length || a[0].length !== b.length) {
+    throw new Error("Invalid matrix dimensions.");
+  }
+
+  return a.map((row) =>
+    b[0].map((_, c) =>
+      row.reduce((sum, value, k) => sum + value * b[k][c], 0)
+    )
+  );
+}
+
+// P multiplied by reversal matrix J.
+export function reversePatternColumns(matrix) {
+  const J = createReversalMatrix(matrix.length);
+  return multiplyMatrices(matrix, J);
+}
+
+// J multiplied by P.
+export function reversePatternRows(matrix) {
+  const J = createReversalMatrix(matrix.length);
+  return multiplyMatrices(J, matrix);
+}
+
+// 90 degrees clockwise: PᵀJ
+export function rotatePattern90(matrix) {
+  return reversePatternColumns(transposePattern(matrix));
+}
+
+// 180 degrees clockwise: JPJ
+export function rotatePattern180(matrix) {
+  return reversePatternRows(reversePatternColumns(matrix));
+}
+
+// 270 degrees clockwise: JPᵀ
+export function rotatePattern270(matrix) {
+  return reversePatternRows(transposePattern(matrix));
+}
+
+// Return all eight transformations, including duplicates.
+export function generatePatternTransformations(pattern) {
+  const J = createReversalMatrix(pattern.length);
+  const PT = transposePattern(pattern);
+
+  return [
+    {
+      id: "original",
+      label: "Original",
+      operation: "P",
+      matrix: pattern.map((row) => [...row]),
+    },
+    {
+      id: "rotate-90",
+      label: "Rotate 90° clockwise",
+      operation: "PᵀJ",
+      matrix: multiplyMatrices(PT, J),
+    },
+    {
+      id: "rotate-180",
+      label: "Rotate 180°",
+      operation: "JPJ",
+      matrix: multiplyMatrices(
+        J,
+        multiplyMatrices(pattern, J)
+      ),
+    },
+    {
+      id: "rotate-270",
+      label: "Rotate 270° clockwise",
+      operation: "JPᵀ",
+      matrix: multiplyMatrices(J, PT),
+    },
+    {
+      id: "reflect-vertical",
+      label: "Reflect about vertical axis",
+      operation: "PJ",
+      matrix: multiplyMatrices(pattern, J),
+    },
+    {
+      id: "reflect-horizontal",
+      label: "Reflect about horizontal axis",
+      operation: "JP",
+      matrix: multiplyMatrices(J, pattern),
+    },
+    {
+      id: "reflect-main-diagonal",
+      label: "Reflect about principal diagonal",
+      operation: "Pᵀ",
+      matrix: PT,
+    },
+    {
+      id: "reflect-opposite-diagonal",
+      label: "Reflect about opposite diagonal",
+      operation: "JPᵀJ",
+      matrix: multiplyMatrices(
+        J,
+        multiplyMatrices(PT, J)
+      ),
+    },
+  ];
+}
+
+// Stable representation for comparing binary masks.
+export function patternMatrixKey(matrix) {
+  return matrix.map((row) => row.join(",")).join("|");
+}
+
+// Remove identical transformations while preserving their
+// original transformation labels.
+export function getUniquePatternTransformations(pattern) {
+  const transformations =
+    generatePatternTransformations(pattern);
+
+  const unique = new Map();
+
+  transformations.forEach((item) => {
+    const key = patternMatrixKey(item.matrix);
+
+    if (!unique.has(key)) {
+      unique.set(key, {
+        ...item,
+        equivalentOperations: [item.label],
+      });
+    } else {
+      unique.get(key).equivalentOperations.push(item.label);
+    }
+  });
+
+  return Array.from(unique.values());
+}
+
+// Symmetry statistics for square binary patterns.
+export function analyzePatternSymmetry(pattern) {
+  const transformations =
+    generatePatternTransformations(pattern);
+
+  const originalKey = patternMatrixKey(pattern);
+
+  const stabilizer = transformations.filter(
+    (item) => patternMatrixKey(item.matrix) === originalKey
+  );
+
+  const unique = getUniquePatternTransformations(pattern);
+
+  return {
+    totalTransformations: transformations.length,
+    uniqueTransformations: unique.length,
+    stabilizerSize: stabilizer.length,
+    stabilizer: stabilizer.map((item) => item.label),
+    uniquePatterns: unique,
+    invariantUnderAll: stabilizer.length === 8,
+  };
+}
+
+// Scan a board with multiple pattern orientations.
+export function scanPatternOrientations(board, pattern) {
+  const transformations =
+    getUniquePatternTransformations(pattern);
+
+  return transformations.map((transformation) => {
+    const scan = computeSlidingMaskScores(
+      board,
+      transformation.matrix
+    );
+
+    const target = sumMatrix(transformation.matrix);
+
+    const matches = scan.positions.filter(
+      (position) =>
+        target > 0 &&
+        Math.abs(position.score) === target
+    );
+
+    return {
+      ...transformation,
+      responseMatrix: scan.scoreGrid,
+      validRows: scan.validRows,
+      validCols: scan.validCols,
+      matches,
+      matchCount: matches.length,
+      maximumScore: target,
+    };
+  });
+}

@@ -1,4 +1,4 @@
-import { Grid, PlusCircle, CheckSquare, Layers, Sigma, ScanSearch } from "lucide-react";
+import { Grid, PlusCircle, CheckSquare, Layers, Sigma, ScanSearch, RotateCw, Shapes} from "lucide-react";
 
 export const BOARD_SIZES = [3, 5, 10];
 
@@ -97,5 +97,34 @@ export const TICTAC_STEPS = [
     advancedSummary:
       "Use a custom binary kernel and valid 2D cross-correlation to produce a response matrix. A score of ± the mask's nonzero-cell count indicates a complete match.",
   },
+
+  {
+  id: 8,
+  shortTitle: "8. Rotations & Reflections",
+  title: "Step 8: Detect Patterns Under Rotation and Reflection",
+  objective:
+    "Generate rotated and reflected pattern masks using matrix transformations and use them to detect patterns in different orientations.",
+  formula:
+    "P_{90}=P^TJ,\\quad P_{180}=JPJ,\\quad P_{270}=JP^T",
+  icon: RotateCw,
+  basicSummary:
+    "Rotate and reflect your custom pattern, inspect how its cells rearrange, and scan a larger matrix for every orientation.",
+  advancedSummary:
+    "Apply transpose and reversal-matrix operations to generate the dihedral transformations of a pattern and compare their cross-correlation response matrices.",
+},
+{
+  id: 9,
+  shortTitle: "9. Symmetry & Invariance",
+  title: "Step 9: Explore Symmetry and Invariance in Pattern Recognition",
+  objective:
+    "Understand why rotations and reflections do not always produce eight distinct patterns and identify redundant transformations.",
+  formula:
+    "|Orb(P)|=\\frac{8}{|Stab(P)|}",
+  icon: Shapes,
+  basicSummary:
+    "Explore how symmetric patterns can look identical after transformations and count how many unique versions remain.",
+  advancedSummary:
+    "Determine the stabilizer and orbit of a binary pattern under the eight transformations of the square's dihedral group D4.",
+},
 ];
 

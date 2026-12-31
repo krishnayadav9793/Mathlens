@@ -19,7 +19,10 @@ import StepThreeMaskBuilder from "./steps/StepThreeMaskBuilder";
 import StepFourPatternMethods from "./steps/StepFourPatternMethods";
 import StepFiveMatrixVector from "./steps/StepFiveMatrixVector";
 import StepSixSlidingMask from "./steps/StepSixSlidingMask";
-import StepSevenCustomPatterns from "./steps/StepSevenCustomPatterns";
+import StepSevenCustomPatterns from "./steps/StepSevenCustomPatterns"; 
+import StepEightTransformations from "./steps/StepEightTransformations";
+import StepNineSymmetry from "./steps/StepNineSymmetry";
+
 import {
   PLACEMENT_MODES,
   TICTAC_STEPS,
@@ -538,7 +541,40 @@ export default function TicTacLensModule({ level: controlledLevel }) {
         {lessonStep === 7 && (
           <StepSevenCustomPatterns isAdvanced={isAdvanced} />
         )}
+        {lessonStep === 8 && (
+          <StepEightTransformations isAdvanced={isAdvanced} />
+        )}
+        {lessonStep === 9 && (
+          <StepNineSymmetry isAdvanced={isAdvanced} />
+        )}
       </div>
+          <div className="ttl-bottom-lesson-nav">
+      <button
+        type="button"
+        className="ttl-nav-btn"
+        onClick={handlePrevLesson}
+        disabled={lessonStep <= 1}
+      >
+        <ChevronLeft size={15} aria-hidden="true" />
+        <span>Previous Lesson Step</span>
+      </button>
+
+      <span className="ttl-bottom-indicator">
+        Lesson {lessonStep} / {TICTAC_STEPS.length}:
+        {" "}
+        {activeStepMeta.shortTitle}
+      </span>
+
+      <button
+        type="button"
+        className="ttl-nav-btn primary"
+        onClick={handleNextLesson}
+        disabled={lessonStep >= TICTAC_STEPS.length}
+      >
+        <span>Next Lesson Step</span>
+        <ChevronRight size={15} aria-hidden="true" />
+      </button>
     </div>
+        </div>
   );
 }
