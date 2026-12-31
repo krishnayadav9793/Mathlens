@@ -126,7 +126,7 @@ export const GPS_DOCUMENTATION = {
     whatIsThis:
       'Trilateration determines a receiver position from known satellite coordinates and measured distances. Adding satellites one by one reduces the solution set from infinitely many points on one circle, to two intersection points for two satellites, and finally to one unique common point when a third non-collinear satellite is added.',
     whyNeedIt:
-      'In the PDF reference configuration S1 = (0, 0), S2 = (6, 0), S3 = (0, 8) with distance 5 units from each, two satellites leave two candidates (3, 4) and (3, -4). A third satellite eliminates the false candidate (3, -4) and isolates (3, 4).',
+      'In the reference configuration S1 = (0, 0), S2 = (6, 0), S3 = (0, 8) with distance 5 units from each, two satellites leave two candidates (3, 4) and (3, -4). A third satellite eliminates the false candidate (3, -4) and isolates (3, 4).',
     howItWorks: [
       {
         step: 1,
@@ -306,13 +306,13 @@ export const GPS_DOCUMENTATION = {
     title: 'Measurement Errors & Linear Least Squares',
     category: 'GPSLens • Overdetermined Linear Systems',
     oneLiner:
-      'Trace noisy 2D trilateration from measurement errors to subtraction-based estimation, an overdetermined 4-satellite linear system, residuals r = AX − b, and linear least squares via Householder QR.',
+      'Trace noisy 2D trilateration from measurement errors to overdetermined AX = b, residuals r = AX − b, normal equations, the Moore–Penrose pseudoinverse A⁺, position comparison, and multi-satellite least squares via Householder QR.',
     formula:
-      'A X \\approx b, \\qquad \\mathbf{r} = A X - b, \\qquad X^{*} = \\arg\\min_{X} \\|A X - b\\|_2^2',
+      'A X \\approx b, \\quad A^T A X = A^T b, \\quad A^{+} = (A^T A)^{-1} A^T, \\quad X^{*} = A^{+} b',
     whatIsThis:
       'With satellites S1=(0,0), S2=(6,0), S3=(0,8), S4=(6,8) and actual receiver P=(3,4), subtracting Eq 1 from Eqs 2–4 produces 3 linear equations in 2 unknowns. When S3 has a +0.5 error (d3′ = 5.5), the system becomes inconsistent and no single (x, y) satisfies all three lines simultaneously.',
     whyNeedIt:
-      'A 3-satellite subtraction solve matches Eqs 1–2 exactly at (3, 3.671875) while ignoring Eq 3. Least squares finds the best collective fit by minimizing the sum of squared residuals ‖AX − b‖₂² using column-pivoted, equilibrated Householder QR.',
+      'A 3-satellite subtraction solve matches Eqs 1–2 exactly at (3, 3.671875) while ignoring Eq 3. Least squares finds the best collective fit by minimizing ‖AX − b‖₂², mathematically derived via normal equations AᵀAX = Aᵀb and generalized with the Moore–Penrose pseudoinverse A⁺. Numerically, column-pivoted, equilibrated Householder QR computes both X* and A⁺ stably.',
     howItWorks: [
       {
         step: 1,
@@ -338,12 +338,23 @@ export const GPS_DOCUMENTATION = {
         step: 5,
         title: 'Minimize ‖AX − b‖₂² via Householder QR',
         description: 'Solve for X* using computeHouseholderQR without explicit matrix inversion or normal equations, checking rank and conditioning.'
+      },
+      {
+        step: 6,
+        title: 'Normal Equations & Pseudoinverse',
+        description: 'Derive AᵀAX = Aᵀb progressively, inspect AᵀA and Aᵀb, introduce A⁺ = (AᵀA)⁻¹Aᵀ (computed via QR), and verify A⁺b = X*.'
+      },
+      {
+        step: 7,
+        title: 'Comparison & Multi-Satellite Lab',
+        description: 'Compare 3-satellite vs 4-satellite estimates and experiment with 2 to 12 satellites, noisy outliers, and rank-deficient geometries.'
       }
     ],
     symbols: [
       { symbol: '\\varepsilon_i', name: 'Measurement Error', meaning: 'Perturbation added to true distance dᵢ (in range units).' },
       { symbol: 'A, b', name: 'Subtracted Linear System', meaning: '(N−1)×2 coefficient matrix and right-hand-side vector.' },
       { symbol: '\\mathbf{r} = AX - b', name: 'Residual Vector', meaning: 'Algebraic mismatch of each subtracted linear equation (squared-range units).' },
+      { symbol: 'A^{+}', name: 'Moore–Penrose Pseudoinverse', meaning: 'Generalized inverse (2×(N−1)) for full-column-rank systems.' },
       { symbol: 'X^{*}', name: 'Least-Squares Estimate', meaning: 'Minimizer of ‖AX − b‖₂² computed via Householder QR.' }
     ]
   }

@@ -276,20 +276,24 @@ export const GPS_FEATURES = [
     category: 'gps-foundations',
     categoryLabel: 'GPSLens • Overdetermined Linear Systems',
     iconName: 'Activity',
-    formula: 'r = AX − b,   X* = argmin ‖AX − b‖₂²',
-    rawFormula: '\\mathbf{r} = A X - \\mathbf{b}, \\quad X^{*} = \\arg\\min_{X} \\|A X - \\mathbf{b}\\|_2^2',
+    formula: 'r = AX − b,   X* = A⁺b = argmin ‖AX − b‖₂²',
+    rawFormula: '\\mathbf{r} = A X - \\mathbf{b}, \\quad A^{+} = (A^T A)^{-1} A^T, \\quad X^{*} = A^{+} \\mathbf{b}',
     summary:
-      'Introduce distance errors, compute the 3-satellite subtraction estimate (3, 3.671875), add S4 = (6, 8) to form an overdetermined 3×2 system AX = b, inspect residuals r = AX − b, and solve least squares via Householder QR.',
+      'Trace measurement errors from 3-satellite subtraction through overdetermined AX = b, residuals r = AX − b, normal equations AᵀAX = Aᵀb, the Moore–Penrose pseudoinverse A⁺, position comparison, and an interactive multi-satellite explorer solved via Householder QR.',
     concepts: [
       'Measurement Errors vs Algebraic Residuals',
-      'Overdetermined & Inconsistent Systems (3 Equations, 2 Unknowns)',
-      'Linear Least Squares min ‖AX − b‖₂² via Householder QR'
+      'Normal Equations & Moore–Penrose Pseudoinverse A⁺',
+      'Multi-Satellite Least Squares via Householder QR'
     ],
     keywords: [
       'gps',
       'gpslens',
       'step 9',
       'linear least squares',
+      'normal equations',
+      'pseudoinverse',
+      'moore-penrose',
+      'multi-satellite',
       'residuals',
       'overdetermined',
       'inconsistent',
