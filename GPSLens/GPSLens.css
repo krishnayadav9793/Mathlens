@@ -717,3 +717,178 @@
   white-space: nowrap;
   border: 0;
 }
+
+/* Step 9 (PDF 9.6, 9.8–9.10): Progressive derivation, comparison & multi-sat explorer */
+.gps-derivation-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.45rem;
+}
+
+.gps-derivation-card {
+  padding: 0.65rem 0.78rem;
+  border-radius: 10px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.gps-derivation-card.active {
+  border-color: var(--accent-primary);
+}
+
+.gps-multi-sat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: 0.2rem;
+}
+
+.gps-multi-sat-row {
+  padding: 0.5rem 0.6rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.gps-multi-sat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.gps-coord-inputs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.gps-coord-input {
+  width: 3.7rem;
+  padding: 0.18rem 0.32rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.74rem;
+}
+
+.gps-comparison-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.gps-comparison-badge.improved {
+  border-color: #10b981;
+  color: #10b981;
+}
+
+.gps-comparison-badge.worse {
+  border-color: #f59e0b;
+  color: #f59e0b;
+}
+
+.gps-remove-btn {
+  padding: 0.16rem 0.45rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gps-remove-btn:hover:not(:disabled) {
+  border-color: #ef4444;
+  color: #ef4444;
+}
+
+.gps-remove-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Step 9 accessibility & mobile responsiveness */
+/* !important on outline overrides App.css global input[type="range"] outline:none (specificity 0,6,1) */
+.gps-slider-group input[type='range']:focus-visible,
+.gps-multi-sat-row input[type='range']:focus-visible {
+  outline: 2px solid var(--accent-primary) !important;
+  outline-offset: 4px;
+  box-shadow: 0 0 0 2px var(--bg-card, var(--bg-secondary));
+}
+
+.gps-table-scroll {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 10px;
+}
+
+.gps-table-scroll:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+.gps-data-table--compare {
+  font-size: 0.78rem;
+}
+
+@media (max-width: 480px) {
+  .gps-data-table--compare {
+    font-size: 0.72rem;
+  }
+
+  .gps-data-table--compare th,
+  .gps-data-table--compare td {
+    padding: 0.32rem 0.34rem;
+    overflow-wrap: break-word;
+  }
+}
+
+.gps-matrix-scroll {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 0.45rem 0.6rem;
+  border-radius: 10px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle, var(--border-color));
+}
+
+.gps-matrix-scroll:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+.gps-matrix-scroll .katex-display {
+  margin: 0.2rem 0;
+  width: max-content;
+  min-width: 100%;
+}

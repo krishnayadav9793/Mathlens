@@ -1,23 +1,120 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useReducer, useRef, useState } from 'react';
 import GPSLessonLayout from '../components/GPSLessonLayout.jsx';
 import { MathView } from '../../shared/ui/MathView.jsx';
 import {
   LINEAR_LS_DEFAULTS,
   LINEAR_LS_PRESETS,
+  MAX_MULTI_SATELLITES,
   analyzeStep9LinearLS,
   evaluateLinearResiduals,
+  formatObjectiveSSR,
+  getStep9StatusText,
+  computeNormalEquationsSummary,
+  computePseudoinverseQR,
+  multiplyMatrixVector,
+  computePositionComparison,
+  isPdfDefaultExample,
+  validateMultiSatCoord,
   computeEqualScaleViewport
 } from '../math/index.js';
+import {
+  createInitialMultiSatState,
+  multiSatReducer
+} from './step9MultiSatState.js';
 
-const SAT_COLORS = ['#3b82f6', '#f97316', '#a855f7', '#10b981'];
-const LINE_COLORS = ['#2563eb', '#9333ea', '#ea580c'];
+const SAT_COLORS = [
+  '#3b82f6',
+  '#f97316',
+  '#a855f7',
+  '#10b981',
+  '#ec4899',
+  '#eab308',
+  '#06b6d4',
+  '#f43f5e',
+  '#6366f1',
+  '#14b8a6',
+  '#84cc16',
+  '#d946ef'
+];
+const LINE_COLORS = ['#2563eb', '#9333ea', '#ea580c', '#059669', '#db2777', '#0891b2'];
 
 const SECTIONS = [
-  { id: '9.1', label: 'Errors' },
-  { id: '9.2', label: 'Position Est.' },
-  { id: '9.3', label: '4th Satellite' },
-  { id: '9.4', label: 'Residuals' },
-  { id: '9.5', label: 'Least Squares' }
+  { id: '9.1', label: '9.1 Measurement Errors' },
+  { id: '9.2', label: '9.2 Estimated Position' },
+  { id: '9.3', label: '9.3 Additional Satellite' },
+  { id: '9.4', label: '9.4 Residuals' },
+  { id: '9.5', label: '9.5 Least Squares' },
+  { id: '9.6', label: '9.6 Least-Squares Solution' },
+  { id: '9.8', label: '9.8 Pseudoinverse' },
+  { id: '9.9', label: '9.9 Compare Positions' },
+  { id: '9.10', label: '9.10 Multiple Satellites' }
+];
+
+const NORMAL_EQ_STEPS = [
+  { id: 0, label: '1. Expand E' },
+  { id: 1, label: '2. Differentiate' },
+  { id: 2, label: '3. Normal Eqs' },
+  { id: 3, label: '4. Matrices' },
+  { id: 4, label: '5. Solve X*' }
+];
+
+const MULTI_SAT_PRESETS = [
+  {
+    id: 'pdf-4',
+    label: 'Four Satellites (S3 +0.5)',
+    satellites: [
+      { x: 0, y: 0, label: 'S1' },
+      { x: 6, y: 0, label: 'S2' },
+      { x: 0, y: 8, label: 'S3' },
+      { x: 6, y: 8, label: 'S4' }
+    ],
+    errors: [0, 0, 0.5, 0]
+  },
+  {
+    id: 'ring-6',
+    label: '6-Sat Ring',
+    satellites: [
+      { x: 0, y: 0, label: 'S1' },
+      { x: 6, y: 0, label: 'S2' },
+      { x: 0, y: 8, label: 'S3' },
+      { x: 6, y: 8, label: 'S4' },
+      { x: -2, y: 4, label: 'S5' },
+      { x: 8, y: 4, label: 'S6' }
+    ],
+    errors: [0.15, -0.1, 0.5, -0.15, 0.1, -0.05]
+  },
+  {
+    id: 'noisy-outlier',
+    label: 'Noisy S5 Outlier',
+    satellites: [
+      { x: 0, y: 0, label: 'S1' },
+      { x: 6, y: 0, label: 'S2' },
+      { x: 0, y: 8, label: 'S3' },
+      { x: 6, y: 8, label: 'S4' },
+      { x: 3, y: 10, label: 'S5' }
+    ],
+    errors: [0, 0, 0.5, 0, 1.8]
+  },
+  {
+    id: 'collinear',
+    label: 'Collinear (Rank 1)',
+    satellites: [
+      { x: 0, y: 0, label: 'S1' },
+      { x: 2, y: 0, label: 'S2' },
+      { x: 4, y: 0, label: 'S3' },
+      { x: 6, y: 0, label: 'S4' }
+    ],
+    errors: [0, 0, 0, 0]
+  },
+  {
+    id: 'underdetermined',
+    label: 'Underdetermined (2)',
+    satellites: [
+      { x: 0, y: 0, label: 'S1' },
+      { x: 6, y: 0, label: 'S2' }
+    ],
+    errors: [0, 0]
+  }
 ];
 
 // Isotropic full circle plane viewport (equal pixels-per-unit in X and Y)
@@ -86,8 +183,8 @@ function clipLineToBox(ax, ay, rhs, xMin, xMax, yMin, yMax) {
   return pts.length >= 2 ? [pts[0], pts[1]] : null;
 }
 
-function buildMatrixLatex(A) {
-  const rows = A.map((row) => `${fmt(row[0], 3)} & ${fmt(row[1], 3)}`).join(' \\\\ ');
+function buildMatrixLatex(A, digits = 3) {
+  const rows = A.map((row) => row.map((v) => fmt(v, digits)).join(' & ')).join(' \\\\ ');
   return `\\begin{bmatrix} ${rows} \\end{bmatrix}`;
 }
 
@@ -133,23 +230,53 @@ export default function Step9LinearLeastSquares({ level }) {
   const [dragIdx, setDragIdx] = useState(null);
   const [probeMode, setProbeMode] = useState('ls'); // 'sub' | 'ls' | 'actual' | 'custom'
   const [customProbe, setCustomProbe] = useState({ x: 3.1, y: 3.8 });
+  const [derivationStep, setDerivationStep] = useState(0);
+  // F1: Coherent pure reducer for Section 9.10 satellites, paired errors, drafts, validation, and announcements
+  const [multiSatState, dispatchMultiSat] = useReducer(
+    multiSatReducer,
+    undefined,
+    createInitialMultiSatState
+  );
+  const {
+    entries: multiSatEntries,
+    coordDrafts,
+    coordErrors,
+    announcement: multiSatAnnouncement
+  } = multiSatState;
   const svgRef = useRef(null);
   const tabRefs = useRef([]);
 
   const actualReceiver = LINEAR_LS_DEFAULTS.receiver;
 
   // D2: Keep the active satellite set strictly aligned with what is displayed.
+  const isMultiSatStage = activeSection === '9.10';
   const isFourSatStage =
-    activeSection === '9.3' || activeSection === '9.4' || activeSection === '9.5';
-  const effectiveSatCount = isFourSatStage || showS4InEarlySteps ? 4 : 3;
+    activeSection === '9.3' ||
+    activeSection === '9.4' ||
+    activeSection === '9.5' ||
+    activeSection === '9.6' ||
+    activeSection === '9.8' ||
+    activeSection === '9.9';
+  const isOverdeterminedStage = isFourSatStage || isMultiSatStage;
+  const effectiveSatCount = isMultiSatStage
+    ? multiSatEntries.length
+    : isFourSatStage || showS4InEarlySteps
+      ? 4
+      : 3;
 
   const activeSatellites = useMemo(
-    () => satellites.slice(0, effectiveSatCount),
-    [satellites, effectiveSatCount]
+    () =>
+      isMultiSatStage
+        ? multiSatEntries.map(({ x, y, label }) => ({ x, y, label }))
+        : satellites.slice(0, effectiveSatCount),
+    [isMultiSatStage, multiSatEntries, satellites, effectiveSatCount]
   );
   const activeErrors = useMemo(
-    () => errors.slice(0, effectiveSatCount),
-    [errors, effectiveSatCount]
+    () =>
+      isMultiSatStage
+        ? multiSatEntries.map((entry) => entry.error)
+        : errors.slice(0, effectiveSatCount),
+    [isMultiSatStage, multiSatEntries, errors, effectiveSatCount]
   );
 
   // D2: Analysis runs ONLY on the active satellite set (hidden S4 never leaks into 9.1–9.2).
@@ -159,8 +286,59 @@ export default function Step9LinearLeastSquares({ level }) {
   );
 
   const subSol = analysis.subtractionEstimate?.solution || null;
-  const lsSol = effectiveSatCount === 4 ? analysis.leastSquares?.solution || null : null;
+  const lsSol = effectiveSatCount >= 4 ? analysis.leastSquares?.solution || null : null;
   const activeSystem = analysis.systemFull;
+
+  // Educational normal-equation summary (9.6) & stable QR pseudoinverse (9.8, 9.10)
+  const normalEqSummary = useMemo(() => {
+    if (!activeSystem || activeSystem.equationCount < 1) return null;
+    try {
+      return computeNormalEquationsSummary(activeSystem.A, activeSystem.b);
+    } catch {
+      return null;
+    }
+  }, [activeSystem]);
+
+  const pseudoinverse = useMemo(() => {
+    if (!activeSystem || activeSystem.equationCount < 1) return null;
+    try {
+      return computePseudoinverseQR(activeSystem.A);
+    } catch {
+      return null;
+    }
+  }, [activeSystem]);
+
+  const pseudoinverseEstimate = useMemo(() => {
+    if (!pseudoinverse || pseudoinverse.status !== 'solved' || !pseudoinverse.matrix || !activeSystem) {
+      return null;
+    }
+    try {
+      const prod = multiplyMatrixVector(pseudoinverse.matrix, activeSystem.b);
+      if (prod.hasOverflow) return { hasOverflow: true, local: null, absolute: null, diff: null };
+      const origin = activeSystem.referenceSatellite;
+      const local = { x: prod.values[0], y: prod.values[1] };
+      const absolute = { x: origin.x + local.x, y: origin.y + local.y };
+      const qrAbs = analysis.leastSquares?.solution;
+      const diff = qrAbs ? Math.hypot(absolute.x - qrAbs.x, absolute.y - qrAbs.y) : null;
+      return { hasOverflow: false, local, absolute, diff };
+    } catch {
+      return null;
+    }
+  }, [pseudoinverse, activeSystem, analysis.leastSquares]);
+
+  const comparison = useMemo(() => computePositionComparison(analysis), [analysis]);
+  // F3: Check absolute coordinates, receiver, errors, and matrices (not just relative system)
+  const isPdfExample = useMemo(
+    () => isPdfDefaultExample(activeSystem, activeSatellites, actualReceiver, activeErrors),
+    [activeSystem, activeSatellites, actualReceiver, activeErrors]
+  );
+  const isShiftedOrigin = useMemo(() => {
+    if (!activeSystem?.referenceSatellite) return false;
+    return (
+      Math.abs(activeSystem.referenceSatellite.x) > 1e-9 ||
+      Math.abs(activeSystem.referenceSatellite.y) > 1e-9
+    );
+  }, [activeSystem]);
 
   // Candidate X for Section 9.4 residual inspection
   const probePoint = useMemo(() => {
@@ -207,9 +385,11 @@ export default function Step9LinearLeastSquares({ level }) {
   const handleReset = () => {
     setSatellites(LINEAR_LS_DEFAULTS.satellites.map((s) => ({ ...s })));
     setErrors([...LINEAR_LS_DEFAULTS.errors]);
+    dispatchMultiSat({ type: 'reset' });
     setShowS4InEarlySteps(false);
     setProbeMode('ls');
     setCustomProbe({ x: 3.1, y: 3.8 });
+    setDerivationStep(0);
     setSatelliteAnnouncement('Satellite positions reset to their default coordinates.');
   };
 
@@ -217,18 +397,45 @@ export default function Step9LinearLeastSquares({ level }) {
     setErrors([...preset.errors]);
   };
 
+  const applyMultiPreset = (preset) => {
+    dispatchMultiSat({ type: 'applyPreset', preset });
+  };
+
   const handleErrorChange = (idx, value) => {
     const num = Number(value);
     if (!Number.isFinite(num)) return;
-    setErrors((prev) => prev.map((e, i) => (i === idx ? num : e)));
+    if (isMultiSatStage) {
+      dispatchMultiSat({ type: 'setError', idx, value: num });
+    } else {
+      setErrors((prev) => prev.map((e, i) => (i === idx ? num : e)));
+    }
+  };
+
+  // F4: Validate without silently clamping; never pass invalid/out-of-range values to the solver
+  const handleMultiCoordChange = (idx, axis, rawValue) => {
+    const validation = validateMultiSatCoord(rawValue, SAT_COORD_MIN, SAT_COORD_MAX);
+    dispatchMultiSat({ type: 'setCoordDraft', idx, axis, rawValue, validation });
+  };
+
+  // F1: Pure reducer transitions — always derived from latest queued state, never stale closures
+  const handleAddSatellite = () => {
+    dispatchMultiSat({ type: 'add' });
+  };
+
+  const handleRemoveSatellite = (idx) => {
+    dispatchMultiSat({ type: 'remove', idx });
   };
 
   const handlePointerMove = (evt) => {
     if (dragIdx === null || !svgRef.current) return;
     const nextPt = svgToFull(evt.clientX, evt.clientY, svgRef.current);
-    setSatellites((prev) =>
-      prev.map((s, i) => (i === dragIdx ? { ...s, x: nextPt.x, y: nextPt.y } : s))
-    );
+    if (isMultiSatStage) {
+      dispatchMultiSat({ type: 'moveTo', idx: dragIdx, x: nextPt.x, y: nextPt.y });
+    } else {
+      setSatellites((prev) =>
+        prev.map((s, i) => (i === dragIdx ? { ...s, x: nextPt.x, y: nextPt.y } : s))
+      );
+    }
   };
 
   const handlePointerUp = () => {
@@ -248,7 +455,19 @@ export default function Step9LinearLeastSquares({ level }) {
 
     evt.preventDefault();
     evt.stopPropagation();
+    if (isMultiSatStage) {
+      dispatchMultiSat({
+        type: 'moveBy',
+        idx,
+        dx,
+        dy,
+        clamp: clampSatCoord,
+        format: (v) => fmt(v, 1)
+      });
+      return;
+    }
     const current = satellites[idx];
+    if (!current) return;
     const x = clampSatCoord(current.x + dx);
     const y = clampSatCoord(current.y + dy);
     if (x === current.x && y === current.y) return;
@@ -272,30 +491,27 @@ export default function Step9LinearLeastSquares({ level }) {
     tabRefs.current[nextIdx]?.focus();
   };
 
-  const statusText = !analysis.valid
-    ? 'Invalid Distance Measurement'
-    : effectiveSatCount === 3
-      ? analysis.subtractionEstimate?.status === 'solved'
-        ? '3-Satellite Determined System (2 Equations)'
-        : formatSolverStatus(analysis.subtractionEstimate)
-      : analysis.leastSquares?.status === 'solved'
-        ? analysis.leastSquares.isConsistent
-          ? 'Overdetermined & Consistent (r = 0)'
-          : 'Overdetermined & Inconsistent — Least Squares'
-        : formatSolverStatus(analysis.leastSquares);
+  const statusText = getStep9StatusText({
+    valid: analysis.valid,
+    effectiveSatCount,
+    subtractionEstimate: analysis.subtractionEstimate,
+    leastSquares: analysis.leastSquares
+  });
 
   const statusTone =
     !analysis.valid
       ? '#ef4444'
-      : effectiveSatCount === 3
-        ? analysis.subtractionEstimate?.status === 'solved'
-          ? '#3b82f6'
-          : '#ef4444'
-        : analysis.leastSquares?.status === 'solved'
-          ? analysis.leastSquares.isConsistent
-            ? '#10b981'
-            : '#f59e0b'
-          : '#ef4444';
+      : effectiveSatCount < 3
+        ? '#ef4444'
+        : effectiveSatCount === 3
+          ? analysis.subtractionEstimate?.status === 'solved'
+            ? '#3b82f6'
+            : '#ef4444'
+          : analysis.leastSquares?.status === 'solved'
+            ? analysis.leastSquares.isConsistent
+              ? '#10b981'
+              : '#f59e0b'
+            : '#ef4444';
 
   const maxBarResidual = useMemo(() => {
     const vals = [];
@@ -314,7 +530,7 @@ export default function Step9LinearLeastSquares({ level }) {
   const visualization = (
     <div className="gps-vis-panel">
       <div className="gps-sr-only" role="status" aria-live="polite" aria-atomic="true">
-        {satelliteAnnouncement}
+        {isMultiSatStage ? multiSatAnnouncement : satelliteAnnouncement}
       </div>
       {/* D4: Accessible subsection progression tabs */}
       <div className="gps-subtabs" role="tablist" aria-label="Step 9 Subsections">
@@ -438,7 +654,7 @@ export default function Step9LinearLeastSquares({ level }) {
                   cy={FULL_VIEW.toY(sat.y)}
                   r={Math.max(0, FULL_VIEW.toR(trueR))}
                   fill="none"
-                  stroke={SAT_COLORS[i]}
+                  stroke={SAT_COLORS[i % SAT_COLORS.length]}
                   strokeWidth="1.2"
                   strokeDasharray="4 4"
                   strokeOpacity="0.45"
@@ -450,15 +666,16 @@ export default function Step9LinearLeastSquares({ level }) {
           {activeSatellites.map((sat, i) => {
             const measR = analysis.measurement.measuredDistances[i];
             if (!Number.isFinite(measR) || measR <= 0) return null;
+            const color = SAT_COLORS[i % SAT_COLORS.length];
             return (
               <circle
                 key={`meas-${i}`}
                 cx={FULL_VIEW.toX(sat.x)}
                 cy={FULL_VIEW.toY(sat.y)}
                 r={Math.max(0, FULL_VIEW.toR(measR))}
-                fill={SAT_COLORS[i]}
+                fill={color}
                 fillOpacity="0.05"
-                stroke={SAT_COLORS[i]}
+                stroke={color}
                 strokeWidth="2"
                 strokeOpacity="0.88"
               />
@@ -472,6 +689,19 @@ export default function Step9LinearLeastSquares({ level }) {
               y1={FULL_VIEW.toY(actualReceiver.y)}
               x2={FULL_VIEW.toX(subSol.x)}
               y2={FULL_VIEW.toY(subSol.y)}
+              stroke="#3b82f6"
+              strokeWidth="1.8"
+              strokeDasharray="3 2"
+            />
+          )}
+
+          {/* Error displacement vector: Actual P -> Least-Squares Estimate */}
+          {lsSol && effectiveSatCount >= 4 && (
+            <line
+              x1={FULL_VIEW.toX(actualReceiver.x)}
+              y1={FULL_VIEW.toY(actualReceiver.y)}
+              x2={FULL_VIEW.toX(lsSol.x)}
+              y2={FULL_VIEW.toY(lsSol.y)}
               stroke="#ef4444"
               strokeWidth="2"
               strokeDasharray="3 2"
@@ -479,50 +709,53 @@ export default function Step9LinearLeastSquares({ level }) {
           )}
 
           {/* D3: Pointer + Keyboard-accessible Satellites */}
-          {activeSatellites.map((sat, i) => (
-            <g
-              key={`sat-${i}`}
-              className="gps-sat-handle"
-              role="button"
-              tabIndex={0}
-              aria-roledescription="movable satellite marker"
-              aria-label={`${sat.label} at (${fmt(sat.x, 1)}, ${fmt(sat.y, 1)}). Use arrow keys to move by 0.5 units, Shift plus arrow keys for 1 unit.`}
-              onPointerDown={(e) => {
-                e.currentTarget.setPointerCapture?.(e.pointerId);
-                setDragIdx(i);
-              }}
-              onKeyDown={(e) => handleSatelliteKeyDown(i, e)}
-              style={{ cursor: 'grab' }}
-            >
-              <circle
-                className="gps-sat-focus-ring"
-                cx={FULL_VIEW.toX(sat.x)}
-                cy={FULL_VIEW.toY(sat.y)}
-                r="11.5"
-                fill="none"
-                stroke={SAT_COLORS[i]}
-                strokeWidth="2"
-              />
-              <circle
-                cx={FULL_VIEW.toX(sat.x)}
-                cy={FULL_VIEW.toY(sat.y)}
-                r="7.5"
-                fill={SAT_COLORS[i]}
-                stroke="var(--bg-primary)"
-                strokeWidth="2"
-              />
-              <text
-                x={FULL_VIEW.toX(sat.x) + (sat.x >= 5 ? 10 : -10)}
-                y={FULL_VIEW.toY(sat.y) + (sat.y >= 6 ? -10 : 14)}
-                textAnchor={sat.x >= 5 ? 'start' : 'end'}
-                fontSize="10.5"
-                fontWeight="700"
-                fill={SAT_COLORS[i]}
+          {activeSatellites.map((sat, i) => {
+            const color = SAT_COLORS[i % SAT_COLORS.length];
+            return (
+              <g
+                key={`sat-${i}`}
+                className="gps-sat-handle"
+                role="button"
+                tabIndex={0}
+                aria-roledescription="movable satellite marker"
+                aria-label={`${sat.label} at (${fmt(sat.x, 1)}, ${fmt(sat.y, 1)}). Use arrow keys to move by 0.5 units, Shift plus arrow keys for 1 unit.`}
+                onPointerDown={(e) => {
+                  e.currentTarget.setPointerCapture?.(e.pointerId);
+                  setDragIdx(i);
+                }}
+                onKeyDown={(e) => handleSatelliteKeyDown(i, e)}
+                style={{ cursor: 'grab' }}
               >
-                {sat.label} ({fmt(sat.x, 1)},{fmt(sat.y, 1)})
-              </text>
-            </g>
-          ))}
+                <circle
+                  className="gps-sat-focus-ring"
+                  cx={FULL_VIEW.toX(sat.x)}
+                  cy={FULL_VIEW.toY(sat.y)}
+                  r="11.5"
+                  fill="none"
+                  stroke={color}
+                  strokeWidth="2"
+                />
+                <circle
+                  cx={FULL_VIEW.toX(sat.x)}
+                  cy={FULL_VIEW.toY(sat.y)}
+                  r="7.5"
+                  fill={color}
+                  stroke="var(--bg-primary)"
+                  strokeWidth="2"
+                />
+                <text
+                  x={FULL_VIEW.toX(sat.x) + (sat.x >= 5 ? 10 : -10)}
+                  y={FULL_VIEW.toY(sat.y) + (sat.y >= 6 ? -10 : 14)}
+                  textAnchor={sat.x >= 5 ? 'start' : 'end'}
+                  fontSize="10.5"
+                  fontWeight="700"
+                  fill={color}
+                >
+                  {sat.label} ({fmt(sat.x, 1)},{fmt(sat.y, 1)})
+                </text>
+              </g>
+            );
+          })}
 
           {/* Actual receiver P (fixed ground truth) */}
           <g>
@@ -569,8 +802,8 @@ export default function Step9LinearLeastSquares({ level }) {
             </g>
           )}
 
-          {/* 4-Sat least squares estimate */}
-          {lsSol && effectiveSatCount === 4 && (
+          {/* N-Sat least squares estimate */}
+          {lsSol && effectiveSatCount >= 4 && (
             <g>
               <circle
                 cx={FULL_VIEW.toX(lsSol.x)}
@@ -602,16 +835,16 @@ export default function Step9LinearLeastSquares({ level }) {
         <span className="gps-legend-item">
           <span className="gps-dot" style={{ background: '#3b82f6' }} /> 3-Sat Estimate
         </span>
-        {effectiveSatCount === 4 && (
+        {effectiveSatCount >= 4 && (
           <span className="gps-legend-item">
-            <span className="gps-dot" style={{ background: '#ef4444' }} /> 4-Sat Least Squares
+            <span className="gps-dot" style={{ background: '#ef4444' }} /> {effectiveSatCount}-Sat Least Squares
           </span>
         )}
         <span className="gps-legend-item">Dashed = True dᵢ, Solid = Measured dᵢ′</span>
       </div>
 
-      {/* D1: Isotropic Zoomed Linearized Lines Plot (shown when 4 satellites active) */}
-      {effectiveSatCount === 4 && activeSystem && activeSystem.equations.length >= 2 && (
+      {/* D1: Isotropic Zoomed Linearized Lines Plot (shown when 4+ satellites active) */}
+      {effectiveSatCount >= 4 && activeSystem && activeSystem.equations.length >= 2 && (
         <div style={{ marginTop: '1rem' }}>
           <div
             style={{
@@ -859,7 +1092,7 @@ export default function Step9LinearLeastSquares({ level }) {
             />
             True circles
           </label>
-          {!isFourSatStage && (
+          {!isOverdeterminedStage && (
             <label
               style={{
                 fontSize: '0.75rem',
@@ -881,57 +1114,177 @@ export default function Step9LinearLeastSquares({ level }) {
       </div>
 
       {/* Presets */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
-        {LINEAR_LS_PRESETS.map((preset) => (
-          <button
-            key={preset.id}
-            type="button"
-            className="gps-reset-btn"
-            style={{ fontSize: '0.73rem', padding: '0.32rem 0.65rem' }}
-            onClick={() => applyPreset(preset)}
-            title={preset.description}
-          >
-            {preset.label}
-          </button>
-        ))}
-      </div>
+      {isMultiSatStage ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
+            <button
+              type="button"
+              className="gps-subtab-btn active"
+              onClick={handleAddSatellite}
+              disabled={multiSatEntries.length >= MAX_MULTI_SATELLITES}
+            >
+              + Add Satellite ({multiSatEntries.length}/{MAX_MULTI_SATELLITES})
+            </button>
+            {MULTI_SAT_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                className="gps-reset-btn"
+                style={{ fontSize: '0.72rem', padding: '0.3rem 0.6rem' }}
+                onClick={() => applyMultiPreset(preset)}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+          <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
+            UI supports 2 to {MAX_MULTI_SATELLITES} satellites ({Math.max(1, multiSatEntries.length - 1)} linear equations, 2 unknowns). Coordinate range: {SAT_COORD_MIN} to {SAT_COORD_MAX}. Drag markers or edit coordinates below.
+          </span>
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+          {LINEAR_LS_PRESETS.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              className="gps-reset-btn"
+              style={{ fontSize: '0.73rem', padding: '0.32rem 0.65rem' }}
+              onClick={() => applyPreset(preset)}
+              title={preset.description}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+      )}
 
-      {/* Independent error sliders for ACTIVE satellites only */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
-        {activeSatellites.map((sat, idx) => {
-          const trueD = analysis.measurement.trueDistances[idx];
-          const err = errors[idx];
-          const measD = analysis.measurement.measuredDistances[idx];
-          const sliderId = `step9-error-slider-${idx}`;
-          return (
-            <div key={sat.label} className="gps-slider-group">
-              <div className="gps-slider-label-row">
-                <label
-                  htmlFor={sliderId}
-                  style={{ fontWeight: 700, color: SAT_COLORS[idx], cursor: 'pointer' }}
-                >
-                  {sat.label} ({fmt(sat.x, 1)}, {fmt(sat.y, 1)})
-                </label>
-                <span className="gps-slider-readout">
-                  d={fmt(trueD, 2)} | ε={err >= 0 ? '+' : ''}
-                  {fmt(err, 2)} | d′={fmt(measD, 2)}
-                </span>
+      {/* Independent error sliders (plus editable coords & remove button in 9.10) */}
+      {isMultiSatStage ? (
+        <div className="gps-multi-sat-list">
+          {activeSatellites.map((sat, idx) => {
+            const trueD = analysis.measurement.trueDistances[idx];
+            const err = activeErrors[idx];
+            const measD = analysis.measurement.measuredDistances[idx];
+            const sliderId = `step9-multi-error-slider-${idx}`;
+            const color = SAT_COLORS[idx % SAT_COLORS.length];
+            return (
+              <div key={sat.label} className="gps-multi-sat-row">
+                <div className="gps-multi-sat-header">
+                  <label
+                    htmlFor={sliderId}
+                    style={{ fontWeight: 700, color, fontSize: '0.78rem', cursor: 'pointer' }}
+                  >
+                    {sat.label}
+                  </label>
+                  <div className="gps-coord-inputs">
+                    <label>
+                      x{' '}
+                      <input
+                        type="number"
+                        step="0.5"
+                        min={SAT_COORD_MIN}
+                        max={SAT_COORD_MAX}
+                        value={coordDrafts[`${idx}-x`] ?? sat.x}
+                        aria-label={`${sat.label} x coordinate`}
+                        aria-invalid={Boolean(coordErrors[`${idx}-x`])}
+                        className="gps-coord-input"
+                        onChange={(e) => handleMultiCoordChange(idx, 'x', e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      y{' '}
+                      <input
+                        type="number"
+                        step="0.5"
+                        min={SAT_COORD_MIN}
+                        max={SAT_COORD_MAX}
+                        value={coordDrafts[`${idx}-y`] ?? sat.y}
+                        aria-label={`${sat.label} y coordinate`}
+                        aria-invalid={Boolean(coordErrors[`${idx}-y`])}
+                        className="gps-coord-input"
+                        onChange={(e) => handleMultiCoordChange(idx, 'y', e.target.value)}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="gps-remove-btn"
+                      onClick={() => handleRemoveSatellite(idx)}
+                      disabled={multiSatEntries.length <= 2}
+                      aria-label={`Remove ${sat.label}`}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+                {(coordErrors[`${idx}-x`] || coordErrors[`${idx}-y`]) && (
+                  <div
+                    role="alert"
+                    style={{ fontSize: '0.7rem', color: '#ef4444' }}
+                  >
+                    {coordErrors[`${idx}-x`] || coordErrors[`${idx}-y`]}
+                  </div>
+                )}
+                <div className="gps-slider-label-row">
+                  <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
+                    Error ε{idx + 1}
+                  </span>
+                  <span className="gps-slider-readout">
+                    d={fmt(trueD, 2)} | ε={err >= 0 ? '+' : ''}
+                    {fmt(err, 2)} | d′={fmt(measD, 2)}
+                  </span>
+                </div>
+                <input
+                  id={sliderId}
+                  type="range"
+                  min="-2.0"
+                  max="2.5"
+                  step="0.05"
+                  value={err}
+                  onChange={(e) => handleErrorChange(idx, e.target.value)}
+                  aria-label={`${sat.label} measurement error`}
+                  style={{ width: '100%' }}
+                />
               </div>
-              <input
-                id={sliderId}
-                type="range"
-                min="-2.0"
-                max="2.5"
-                step="0.05"
-                value={err}
-                onChange={(e) => handleErrorChange(idx, e.target.value)}
-                aria-label={`${sat.label} measurement error`}
-                style={{ width: '100%' }}
-              />
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+          {activeSatellites.map((sat, idx) => {
+            const trueD = analysis.measurement.trueDistances[idx];
+            const err = activeErrors[idx];
+            const measD = analysis.measurement.measuredDistances[idx];
+            const sliderId = `step9-error-slider-${idx}`;
+            return (
+              <div key={sat.label} className="gps-slider-group">
+                <div className="gps-slider-label-row">
+                  <label
+                    htmlFor={sliderId}
+                    style={{ fontWeight: 700, color: SAT_COLORS[idx % SAT_COLORS.length], cursor: 'pointer' }}
+                  >
+                    {sat.label} ({fmt(sat.x, 1)}, {fmt(sat.y, 1)})
+                  </label>
+                  <span className="gps-slider-readout">
+                    d={fmt(trueD, 2)} | ε={err >= 0 ? '+' : ''}
+                    {fmt(err, 2)} | d′={fmt(measD, 2)}
+                  </span>
+                </div>
+                <input
+                  id={sliderId}
+                  type="range"
+                  min="-2.0"
+                  max="2.5"
+                  step="0.05"
+                  value={err}
+                  onChange={(e) => handleErrorChange(idx, e.target.value)}
+                  aria-label={`${sat.label} measurement error`}
+                  style={{ width: '100%' }}
+                />
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {!analysis.valid && (
         <div
@@ -1028,6 +1381,10 @@ export default function Step9LinearLeastSquares({ level }) {
         {activeSection === '9.3' && 'OVERDETERMINED MATRIX SYSTEM AX = b (4 SATELLITES)'}
         {activeSection === '9.4' && 'RESIDUAL VECTOR r = AX − b'}
         {activeSection === '9.5' && 'LEAST-SQUARES OBJECTIVE (HOUSEHOLDER QR)'}
+        {activeSection === '9.6' && 'MATHEMATICAL DERIVATION & NORMAL EQUATIONS'}
+        {activeSection === '9.8' && 'MOORE–PENROSE PSEUDOINVERSE (A⁺)'}
+        {activeSection === '9.9' && 'COMPARE ESTIMATED RECEIVER POSITIONS (3 vs 4 SATELLITES)'}
+        {activeSection === '9.10' && `MULTIPLE SATELLITES (${effectiveSatCount} SATELLITES, ${activeSystem ? activeSystem.equationCount : 0}×2)`}
       </span>
 
       {!analysis.valid ? (
@@ -1114,12 +1471,384 @@ export default function Step9LinearLeastSquares({ level }) {
               </p>
             </div>
           )}
+
+          {activeSection === '9.6' && activeSystem && normalEqSummary && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+              <div className="gps-derivation-steps" role="group" aria-label="Least-squares derivation steps">
+                {NORMAL_EQ_STEPS.map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    className={`gps-subtab-btn ${derivationStep === st.id ? 'active' : ''}`}
+                    aria-pressed={derivationStep === st.id}
+                    onClick={() => setDerivationStep(st.id)}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+              </div>
+
+              {derivationStep === 0 && (
+                <div className="gps-derivation-card active">
+                  <span className="gps-stat-label">Step 1 — Expand Squared Residual</span>
+                  <MathView
+                    math="E = \|AX - b\|^2 = (AX - b)^T(AX - b) = X^T A^T A X - 2 X^T A^T b + b^T b"
+                    displayMode={true}
+                  />
+                  <p className="gps-body-text" style={{ fontSize: '0.78rem' }}>
+                    Instead of dragging sliders manually, we express the sum of squared residuals <code style={{ fontSize: '0.74rem' }}>E</code> as a smooth quadratic function of <code style={{ fontSize: '0.74rem' }}>X</code>.
+                  </p>
+                </div>
+              )}
+
+              {derivationStep === 1 && (
+                <div className="gps-derivation-card active">
+                  <span className="gps-stat-label">Step 2 — Differentiate With Respect to X</span>
+                  <MathView
+                    math="\nabla_X E = 2 A^T A X - 2 A^T b"
+                    displayMode={true}
+                  />
+                  <p className="gps-body-text" style={{ fontSize: '0.78rem' }}>
+                    Because <code style={{ fontSize: '0.74rem' }}>AᵀA</code> is symmetric and positive semidefinite, setting the gradient to zero locates the global minimum of <code style={{ fontSize: '0.74rem' }}>E</code>.
+                  </p>
+                </div>
+              )}
+
+              {derivationStep === 2 && (
+                <div className="gps-derivation-card active">
+                  <span className="gps-stat-label">Step 3 — Normal Equations &amp; Full-Rank Solution</span>
+                  <MathView
+                    math="A^T A X = A^T b \implies X = (A^T A)^{-1} A^T b"
+                    displayMode={true}
+                  />
+                  <p className="gps-body-text" style={{ fontSize: '0.78rem' }}>
+                    When <code style={{ fontSize: '0.74rem' }}>A</code> has full column rank (rank 2), <code style={{ fontSize: '0.74rem' }}>AᵀA</code> is invertible. Numerically, this app computes <code style={{ fontSize: '0.74rem' }}>X*</code> with <strong>Householder QR</strong> rather than inverting <code style={{ fontSize: '0.74rem' }}>AᵀA</code> directly.
+                  </p>
+                </div>
+              )}
+
+              {derivationStep === 3 && (
+                <div className="gps-derivation-card active">
+                  <span className="gps-stat-label">
+                    Step 4 — Inspect A, b, Aᵀ, AᵀA, and Aᵀb
+                    {isShiftedOrigin && ` (Relative frame q = P − S₁, S₁ = (${fmt(activeSystem.referenceSatellite.x, 2)}, ${fmt(activeSystem.referenceSatellite.y, 2)}))`}
+                  </span>
+                  <MathView
+                    math={`A = ${buildMatrixLatex(activeSystem.A, 2)}, \\quad b = ${buildVectorLatex(activeSystem.b, 3)}`}
+                    displayMode={true}
+                  />
+                  <MathView
+                    math={`A^T = ${buildMatrixLatex(normalEqSummary.transpose, 2)}`}
+                    displayMode={true}
+                  />
+                  {normalEqSummary.hasOverflow ? (
+                    <p className="gps-body-text" style={{ fontSize: '0.78rem', color: '#ef4444' }}>
+                      Normal-equation products overflowed float64 range for these values.
+                    </p>
+                  ) : (
+                    <MathView
+                      math={`A^T A = ${buildMatrixLatex(normalEqSummary.AtA, 2)}, \\quad A^T b = ${buildVectorLatex(normalEqSummary.Atb, 2)}`}
+                      displayMode={true}
+                    />
+                  )}
+                </div>
+              )}
+
+              {derivationStep === 4 && (
+                <div className="gps-derivation-card active">
+                  <span className="gps-stat-label">Step 5 — Resulting Least-Squares Estimate &amp; Residual</span>
+                  {analysis.leastSquares?.status === 'solved' ? (
+                    <>
+                      {isShiftedOrigin ? (
+                        <>
+                          <MathView
+                            math={`q^* = ${buildVectorLatex([analysis.leastSquares.localSolution.x, analysis.leastSquares.localSolution.y], 6)}, \\quad P^* = S_1 + q^* = ${buildVectorLatex([analysis.leastSquares.solution.x, analysis.leastSquares.solution.y], 6)}`}
+                            displayMode={true}
+                          />
+                          <MathView
+                            math={`r = A q^* - b = ${buildVectorLatex(analysis.leastSquares.residuals, 4)}`}
+                            displayMode={true}
+                          />
+                          <p className="gps-body-text" style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+                            Because reference satellite <code style={{ fontSize: '0.72rem' }}>S₁ = ({fmt(activeSystem.referenceSatellite.x, 2)}, {fmt(activeSystem.referenceSatellite.y, 2)})</code> is not at the origin, the linear system solves for relative offset <code style={{ fontSize: '0.72rem' }}>q*</code> first, then transforms back via <code style={{ fontSize: '0.72rem' }}>P* = S₁ + q*</code>.
+                          </p>
+                        </>
+                      ) : (
+                        <MathView
+                          math={`X^* = ${buildVectorLatex([analysis.leastSquares.solution.x, analysis.leastSquares.solution.y], 6)}, \\quad r = AX^* - b = ${buildVectorLatex(analysis.leastSquares.residuals, 4)}`}
+                          displayMode={true}
+                        />
+                      )}
+                      <p className="gps-body-text" style={{ fontSize: '0.78rem' }}>
+                        Sum of squared residuals: <strong>E = {formatObjectiveSSR(analysis.leastSquares, 4)}</strong>
+                        {analysis.subtractionResidualsOnFull && (
+                          <> (vs. 3-sat estimate <strong>E = {formatObjectiveSSR(analysis.subtractionResidualsOnFull, 4)}</strong>)</>
+                        )}.
+                      </p>
+                      {isPdfExample && (
+                        <p className="gps-body-text" style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+                          Analytical check: <strong>AᵀA = [[288, 192], [192, 512]]</strong>, <strong>Aᵀb = [1632, 2540]ᵀ</strong>, <strong>X* = [151/48, 121/32]ᵀ ≈ [3.145833, 3.78125]ᵀ</strong>, <strong>r = [1.75, 1.75, −1.75]ᵀ</strong>, <strong>E = 9.1875</strong>.
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <p className="gps-body-text" style={{ fontSize: '0.78rem', color: '#ef4444' }}>
+                      {analysis.leastSquares?.message || 'Cannot compute a unique full-column-rank solution.'}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '0.2rem' }}>
+                <button
+                  type="button"
+                  className="gps-reset-btn"
+                  style={{ fontSize: '0.73rem', padding: '0.26rem 0.6rem' }}
+                  disabled={derivationStep === 0}
+                  onClick={() => setDerivationStep((s) => Math.max(0, s - 1))}
+                >
+                  ← Previous
+                </button>
+                <button
+                  type="button"
+                  className="gps-reset-btn"
+                  style={{ fontSize: '0.73rem', padding: '0.26rem 0.6rem' }}
+                  disabled={derivationStep === NORMAL_EQ_STEPS.length - 1}
+                  onClick={() => setDerivationStep((s) => Math.min(NORMAL_EQ_STEPS.length - 1, s + 1))}
+                >
+                  Next →
+                </button>
+              </div>
+            </div>
+          )}
+
+          {activeSection === '9.8' && activeSystem && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+              <p className="gps-body-text" style={{ fontSize: '0.79rem' }}>
+                Here <strong>A</strong> has dimensions <strong>{activeSystem.equationCount} × 2</strong> (rectangular), so its ordinary matrix inverse <code style={{ fontSize: '0.74rem' }}>A⁻¹</code> does not exist. For full column rank, the <strong>Moore–Penrose pseudoinverse</strong> is a <strong>2 × {activeSystem.equationCount}</strong> matrix:
+              </p>
+              <MathView
+                math="A^{+} = (A^T A)^{-1} A^T, \qquad X^{*} = A^{+} b"
+                displayMode={true}
+              />
+
+              {pseudoinverse?.status === 'solved' && pseudoinverse.matrix ? (
+                <>
+                  <MathView
+                    math={`A^{+} = ${buildMatrixLatex(pseudoinverse.matrix, 5)}`}
+                    displayMode={true}
+                  />
+                  {isPdfExample && (
+                    <MathView
+                      math="A^{+}_{\text{exact}} = \begin{bmatrix} \frac{1}{18} & -\frac{1}{36} & \frac{1}{36} \\ -\frac{1}{48} & \frac{1}{24} & \frac{1}{48} \end{bmatrix}"
+                      displayMode={true}
+                    />
+                  )}
+                  {pseudoinverseEstimate && !pseudoinverseEstimate.hasOverflow && (
+                    <div className="gps-derivation-card active">
+                      <span className="gps-stat-label">Verification: A⁺b vs. Householder QR Solver</span>
+                      <MathView
+                        math={`A^{+} b = ${buildVectorLatex([pseudoinverseEstimate.local.x, pseudoinverseEstimate.local.y], 6)}`}
+                        displayMode={true}
+                      />
+                      <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', fontFamily: 'monospace' }}>
+                        Absolute P* (A⁺b + S₁): ({fmtExact6(pseudoinverseEstimate.absolute.x)}, {fmtExact6(pseudoinverseEstimate.absolute.y)})
+                        <br />
+                        |A⁺b − X_QR| = {pseudoinverseEstimate.diff !== null ? pseudoinverseEstimate.diff.toExponential(2) : '—'}
+                      </div>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div
+                  role="alert"
+                  style={{
+                    fontSize: '0.78rem',
+                    color: '#ef4444',
+                    border: '1px solid #ef4444',
+                    borderRadius: '8px',
+                    padding: '0.5rem 0.65rem'
+                  }}
+                >
+                  {pseudoinverse?.message || 'Pseudoinverse is unavailable for this configuration.'}
+                </div>
+              )}
+
+              <p className="gps-body-text" style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                <strong>Numerical note:</strong> While the formula is shown as <code style={{ fontSize: '0.72rem' }}>(AᵀA)⁻¹Aᵀ</code>, this app computes <code style={{ fontSize: '0.72rem' }}>A⁺</code> column-by-column using the existing equilibrated, column-pivoted <strong>Householder QR</strong> solver to preserve numerical stability.
+              </p>
+            </div>
+          )}
+
+          {activeSection === '9.9' && comparison && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+              <div
+                className="gps-table-scroll"
+                role="region"
+                aria-label="Comparison of three-satellite and four-satellite positions"
+                tabIndex={0}
+              >
+                <table className="gps-data-table gps-data-table--compare" style={{ width: '100%' }}>
+                  <thead>
+                    <tr>
+                      <th>Quantity</th>
+                      <th>{comparison.threeSatellite.label}</th>
+                      <th>{comparison.multiSatellite.label}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Actual position</td>
+                      <td style={{ fontFamily: 'monospace' }}>
+                        ({fmt(comparison.actual.x, 3)}, {fmt(comparison.actual.y, 3)})
+                      </td>
+                      <td style={{ fontFamily: 'monospace' }}>
+                        ({fmt(comparison.actual.x, 3)}, {fmt(comparison.actual.y, 3)})
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>Estimated position</td>
+                      <td style={{ fontFamily: 'monospace' }}>
+                        {comparison.threeSatellite.estimated
+                          ? `(${fmt(comparison.threeSatellite.estimated.x, 3)}, ${fmt(comparison.threeSatellite.estimated.y, 3)})`
+                          : '—'}
+                      </td>
+                      <td style={{ fontFamily: 'monospace' }}>
+                        {comparison.multiSatellite.estimated
+                          ? `(${fmt(comparison.multiSatellite.estimated.x, 3)}, ${fmt(comparison.multiSatellite.estimated.y, 3)})`
+                          : '—'}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>Positioning error</td>
+                      <td style={{ fontFamily: 'monospace' }}>
+                        {comparison.threeSatellite.error !== null
+                          ? fmt(comparison.threeSatellite.error, 3)
+                          : '—'}
+                      </td>
+                      <td style={{ fontFamily: 'monospace', fontWeight: 700 }}>
+                        {comparison.multiSatellite.error !== null
+                          ? fmt(comparison.multiSatellite.error, 3)
+                          : '—'}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>Mathematical approach</td>
+                      <td>{comparison.threeSatellite.approach}</td>
+                      <td>{comparison.multiSatellite.approach}</td>
+                    </tr>
+                    <tr>
+                      <td>Numerical solver (app)</td>
+                      <td>{comparison.threeSatellite.numericalMethod}</td>
+                      <td>{comparison.multiSatellite.numericalMethod}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              {comparison.errorDelta !== null && (
+                <div>
+                  <span
+                    className={`gps-comparison-badge ${comparison.improved ? 'improved' : 'worse'}`}
+                  >
+                    {comparison.improved
+                      ? `Error reduced by ${fmt(comparison.errorDelta, 4)} units`
+                      : Math.abs(comparison.errorDelta) < 1e-9
+                        ? 'Equal positioning error'
+                        : `Error increased by ${fmt(Math.abs(comparison.errorDelta), 4)} units`}
+                  </span>
+                </div>
+              )}
+
+              <p className="gps-body-text" style={{ fontSize: '0.79rem' }}>
+                {comparison.threeSatellite.error !== null &&
+                comparison.multiSatellite.error !== null &&
+                comparison.errorDelta !== null ? (
+                  <>
+                    In the current configuration, adding the fourth satellite{' '}
+                    <code style={{ fontSize: '0.74rem' }}>
+                      S4 = ({fmt(activeSatellites[3]?.x, 1)}, {fmt(activeSatellites[3]?.y, 1)})
+                    </code>{' '}
+                    provides redundant information that{' '}
+                    {comparison.improved ? (
+                      <>
+                        lowers the positioning error from{' '}
+                        <strong>{fmt(comparison.threeSatellite.error, 3)}</strong> to{' '}
+                        <strong>{fmt(comparison.multiSatellite.error, 3)}</strong>.
+                      </>
+                    ) : Math.abs(comparison.errorDelta) < 1e-9 ? (
+                      <>
+                        leaves the positioning error unchanged at{' '}
+                        <strong>{fmt(comparison.multiSatellite.error, 3)}</strong>.
+                      </>
+                    ) : (
+                      <>
+                        increases the positioning error from{' '}
+                        <strong>{fmt(comparison.threeSatellite.error, 3)}</strong> to{' '}
+                        <strong>{fmt(comparison.multiSatellite.error, 3)}</strong>.
+                      </>
+                    )}
+                  </>
+                ) : (
+                  'For the current configuration, a numeric positioning-error comparison is unavailable.'
+                )}
+              </p>
+              <p className="gps-body-text" style={{ fontSize: '0.77rem', color: 'var(--text-secondary)' }}>
+                <strong>Important qualification:</strong> Adding more satellites does <em>not</em> guarantee better accuracy in every situation. Measurement quality (noise/bias) and satellite geometry also play critical roles. Try adjusting the error sliders or dragging satellites to observe when a 4th satellite helps or hurts.
+              </p>
+            </div>
+          )}
+
+          {activeSection === '9.10' && activeSystem && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', minWidth: 0 }}>
+              <div
+                className="gps-matrix-scroll"
+                role="region"
+                aria-label="Linear system matrix A and vector b"
+                tabIndex={0}
+              >
+                <MathView
+                  math={`A = ${buildMatrixLatex(activeSystem.A, 2)}, \\quad b = ${buildVectorLatex(activeSystem.b, 2)}`}
+                  displayMode={true}
+                />
+              </div>
+              {pseudoinverse?.status === 'solved' && pseudoinverse.matrix ? (
+                <div
+                  className="gps-matrix-scroll"
+                  role="region"
+                  aria-label="Moore-Penrose pseudoinverse matrix A plus"
+                  tabIndex={0}
+                >
+                  <MathView
+                    math={`A^{+} = ${buildMatrixLatex(pseudoinverse.matrix, 4)}`}
+                    displayMode={true}
+                  />
+                </div>
+              ) : (
+                <div
+                  role="alert"
+                  style={{
+                    fontSize: '0.77rem',
+                    color: '#ef4444',
+                    border: '1px solid #ef4444',
+                    borderRadius: '8px',
+                    padding: '0.45rem 0.6rem'
+                  }}
+                >
+                  {pseudoinverse?.message || 'Pseudoinverse unavailable.'}
+                </div>
+              )}
+              <p className="gps-body-text" style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+                With <strong>{effectiveSatCount}</strong> satellites, subtracting <code style={{ fontSize: '0.72rem' }}>S1</code> yields an <strong>{activeSystem.equationCount} × 2</strong> linear system in relative coordinates <code style={{ fontSize: '0.72rem' }}>q = P − S1</code>. Adding noisy or poorly placed satellites can increase the positioning error even as <code style={{ fontSize: '0.72rem' }}>n</code> grows.
+              </p>
+            </div>
+          )}
         </>
       )}
     </div>
   );
 
-  const primarySolver = effectiveSatCount === 4 ? analysis.leastSquares : analysis.subtractionEstimate;
+  const primarySolver = effectiveSatCount >= 4 ? analysis.leastSquares : analysis.subtractionEstimate;
 
   const results = (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }} aria-live="polite">
@@ -1146,9 +1875,9 @@ export default function Step9LinearLeastSquares({ level }) {
                 {subSol ? `(${fmtExact6(subSol.x)}, ${fmtExact6(subSol.y)})` : formatSolverStatus(analysis.subtractionEstimate)}
               </span>
             </div>
-            {effectiveSatCount === 4 && (
+            {effectiveSatCount >= 4 && (
               <div className="gps-stat-box">
-                <span className="gps-stat-label">4-Sat Least-Squares P*</span>
+                <span className="gps-stat-label">{effectiveSatCount}-Sat Least-Squares P*</span>
                 <span className="gps-stat-value">
                   {lsSol ? `(${fmtExact6(lsSol.x)}, ${fmtExact6(lsSol.y)})` : formatSolverStatus(analysis.leastSquares)}
                 </span>
@@ -1160,7 +1889,7 @@ export default function Step9LinearLeastSquares({ level }) {
                 {analysis.subtractionError ? fmtExact6(analysis.subtractionError.magnitude) : '—'}
               </span>
             </div>
-            {effectiveSatCount === 4 && (
+            {effectiveSatCount >= 4 && (
               <div className="gps-stat-box">
                 <span className="gps-stat-label">LS Error ‖P − P*‖₂</span>
                 <span className="gps-stat-value">
@@ -1185,8 +1914,8 @@ export default function Step9LinearLeastSquares({ level }) {
             </div>
           )}
 
-          {/* Residual comparison table shown in 4-satellite stage */}
-          {effectiveSatCount === 4 && activeSystem && (
+          {/* Residual comparison table shown in 4+ satellite stages */}
+          {effectiveSatCount >= 4 && activeSystem && (
             <div style={{ overflowX: 'auto' }}>
               <table className="gps-data-table" style={{ width: '100%', fontSize: '0.76rem' }}>
                 <thead>
@@ -1225,23 +1954,14 @@ export default function Step9LinearLeastSquares({ level }) {
                   <tr style={{ fontWeight: 700, borderTop: '1px solid var(--border-color)' }}>
                     <td colSpan={2}>Sum of Squares ‖r‖₂²</td>
                     <td style={{ fontFamily: 'monospace' }}>
-                      {analysis.subtractionResidualsOnFull && !analysis.subtractionResidualsOnFull.hasOverflow
-                        ? fmt(analysis.subtractionResidualsOnFull.sumSquaredResiduals, 4)
-                        : '—'}
+                      {formatObjectiveSSR(analysis.subtractionResidualsOnFull, 4)}
                     </td>
-                    <td style={{ fontFamily: 'monospace', color: '#10b981' }}>
-                      {analysis.leastSquares &&
-                      !analysis.leastSquares.hasOverflow &&
-                      analysis.leastSquares.sumSquaredResiduals !== null &&
-                      analysis.leastSquares.sumSquaredResiduals !== undefined
-                        ? fmt(analysis.leastSquares.sumSquaredResiduals, 4)
-                        : '—'}
+                    <td style={{ fontFamily: 'monospace', color: analysis.leastSquares?.hasOverflow ? '#ef4444' : analysis.leastSquares?.objectiveUnderflow ? '#f59e0b' : '#10b981' }}>
+                      {formatObjectiveSSR(analysis.leastSquares, 4)}
                     </td>
                     {activeSection === '9.4' && (
-                      <td style={{ fontFamily: 'monospace', color: '#f59e0b' }}>
-                        {probeResiduals && !probeResiduals.hasOverflow
-                          ? fmt(probeResiduals.sumSquaredResiduals, 4)
-                          : '—'}
+                      <td style={{ fontFamily: 'monospace', color: probeResiduals?.hasOverflow ? '#ef4444' : '#f59e0b' }}>
+                        {formatObjectiveSSR(probeResiduals, 4)}
                       </td>
                     )}
                   </tr>
@@ -1250,8 +1970,8 @@ export default function Step9LinearLeastSquares({ level }) {
             </div>
           )}
 
-          {/* Residual Bar Visualization (4-sat stage only) */}
-          {effectiveSatCount === 4 &&
+          {/* Residual Bar Visualization (4+ sat stage only) */}
+          {effectiveSatCount >= 4 &&
             analysis.leastSquares?.status === 'solved' &&
             analysis.leastSquares.residuals?.length > 0 && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
@@ -1315,15 +2035,33 @@ export default function Step9LinearLeastSquares({ level }) {
           {effectiveSatCount === 3 && (
             <p className="gps-body-text" style={{ fontSize: '0.75rem', opacity: 0.9 }}>
               Viewing the <strong>3-satellite stage</strong>. Switch to{' '}
-              <strong>4th Satellite</strong> (or check <em>Show S4</em>) to introduce{' '}
+              <strong>9.3 Additional Satellite</strong> (or check <em>Show S4</em>) to introduce{' '}
               <strong>S4 = (6, 8)</strong> and form the overdetermined 3×2 system{' '}
               <code style={{ fontSize: '0.74rem' }}>AX = b</code>.
             </p>
           )}
 
+          {/* Important caveat: objective underflow vs exact zero */}
+          {(analysis.leastSquares?.objectiveUnderflow ||
+            analysis.subtractionResidualsOnFull?.objectiveUnderflow ||
+            probeResiduals?.objectiveUnderflow) && (
+            <div
+              role="note"
+              style={{
+                fontSize: '0.75rem',
+                color: '#b45309',
+                border: '1px solid #f59e0b',
+                borderRadius: '8px',
+                padding: '0.5rem 0.65rem'
+              }}
+            >
+              <strong>Objective underflow:</strong> At least one residual is nonzero, but its square is smaller than the smallest positive float64 number (~5×10⁻³²⁴) and rounds to zero. This is not an exact zero-residual fit—inspect the residual vector and norm directly.
+            </div>
+          )}
+
           {/* Important caveat: smaller residual != guaranteed proximity */}
           <p className="gps-body-text" style={{ fontSize: '0.75rem', opacity: 0.9 }}>
-            <strong>Note:</strong> A smaller squared residual ‖AX − b‖₂² means a better algebraic fit to the measured equations, <em>not</em> a guarantee of being closer to the true receiver position when measurements contain systematic bias. In the PDF example, the exact value of y_est is <strong>3.671875</strong> (235/64), which the PDF rounds to 3.67187.
+            <strong>Note:</strong> A smaller squared residual ‖AX − b‖₂² means a better algebraic fit to the measured equations, <em>not</em> a guarantee of being closer to the true receiver position when measurements contain systematic bias. In this example, the exact value of y_est is <strong>3.671875</strong> (235/64), which rounds to 3.67187.
           </p>
 
           {primarySolver && primarySolver.status !== 'solved' && (
