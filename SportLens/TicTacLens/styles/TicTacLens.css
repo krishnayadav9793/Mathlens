@@ -1,9 +1,3 @@
-/* =========================================================================
-   TicTacLens — Sport 03 (Unified Dark Brown Espresso & Olive/Cream Theme)
-   Dark Mode: Deep Espresso (--bg-primary: #0A0806, --bg-secondary: #130F0D, --bg-tertiary: #191411)
-   Light Mode: Warm Olive & Cream ([data-theme="light"], --bg-secondary: #FAF9F2, --accent-primary: #697951)
-   ========================================================================= */
-
 .tic-tac-lens {
   --ttl-card-bg: var(--bg-tertiary, #191411);
   --ttl-inset-bg: var(--bg-secondary, #130F0D);
@@ -2323,5 +2317,108 @@
 
   .ttl-custom-controls {
     align-items: flex-start;
+  }
+}
+
+
+.ttl-bottom-lesson-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--border-color, rgba(148,163,184,.2));
+  border-radius: 12px;
+  background: var(--bg-secondary, rgba(15,23,42,.35));
+}
+
+.ttl-bottom-indicator {
+  color: var(--text-muted, #94a3b8);
+  font-size: .82rem;
+  text-align: center;
+  font-weight: 600;
+}
+
+.ttl-bottom-lesson-nav button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.ttl-custom-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(var(--custom-cols, 3), minmax(0, 1fr));
+  gap: 5px;
+  width: min(100%, 360px);
+  margin: 1rem auto;
+}
+
+.ttl-custom-cell {
+  min-width: 0;
+  aspect-ratio: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border: 1px solid var(--border-color, rgba(148,163,184,.2));
+  border-radius: 7px;
+  background: var(--bg-secondary, rgba(148,163,184,.08));
+  color: var(--text-primary, inherit);
+  font-size: .95rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.ttl-custom-cell.selected {
+  background: rgba(16,185,129,.17);
+  border-color: rgba(16,185,129,.55);
+}
+
+.ttl-custom-cell.x-cell {
+  color: #3B82F6;
+}
+
+.ttl-custom-cell.o-cell {
+  color: #F59E0B;
+}
+
+.ttl-custom-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin: .75rem 0;
+}
+
+.ttl-custom-controls label {
+  display: flex;
+  flex-direction: column;
+  gap: .3rem;
+  color: var(--text-muted, #94a3b8);
+  font-size: .8rem;
+}
+
+.ttl-custom-controls select {
+  min-width: 90px;
+  padding: .5rem .65rem;
+  border: 1px solid var(--border-color, rgba(148,163,184,.25));
+  border-radius: 8px;
+  background: var(--bg-secondary, #1e293b);
+  color: var(--text-primary, #f8fafc);
+}
+
+@media (max-width: 640px) {
+  .ttl-bottom-lesson-nav {
+    justify-content: center;
+  }
+
+  .ttl-bottom-indicator {
+    width: 100%;
+    order: -1;
+  }
+
+  .ttl-custom-grid {
+    gap: 3px;
   }
 }
